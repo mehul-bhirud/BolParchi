@@ -122,6 +122,19 @@
       "afternoon": "Afternoon",
       "evening": "Evening",
       "night": "Night"
-    }
+    },
+    "food": {
+      "empty_stomach": "Empty stomach",
+      "before": "Before food",
+      "after": "After food",
+      "with": "With food"
+    },
+    "days": "days",
+    "day": "day",
+    "ongoing": "Every day",
+    "as_needed": "Only when needed",
+    "special": "Ask doctor",
+    "scan": "Scan to listen again",
+    "print": "Print"
   }
 }

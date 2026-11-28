@@ -46,6 +46,21 @@
   <section id="s1" class="screen hidden" aria-labelledby="s1-title">
     <h1 id="s1-title" class="title">Say the medicines</h1>
     <p id="s1-lead" class="lede"></p>
+
+    <aside id="intro" class="intro sheet hidden" aria-labelledby="intro-title">
+      <div class="intro-head">
+        <h2 id="intro-title">How it works</h2>
+        <button id="intro-close" class="btn-quiet" type="button">Got it</button>
+      </div>
+      <ol class="intro-steps">
+        <li><span class="intro-icon"><span class="icon" style="--icon:url('/static/icons/mic.svg')" aria-hidden="true"></span></span>
+          <span><strong>Speak</strong> the medicines once, the way you already tell the patient.</span></li>
+        <li><span class="intro-icon"><span class="icon" style="--icon:url('/static/icons/tick.svg')" aria-hidden="true"></span></span>
+          <span><strong>Check</strong> the card. Anything missing is marked. Nothing reaches the patient until you confirm.</span></li>
+        <li><span class="intro-icon"><span class="icon" style="--icon:url('/static/icons/play.svg')" aria-hidden="true"></span></span>
+          <span><strong>Hand over.</strong> It speaks in the patient's language, and a QR code lets them hear it again at home.</span></li>
+      </ol>
+    </aside>
     <p id="family-helper" class="note note-plain hidden"><span class="icon" style="--icon:url('/static/icons/speech.svg')" aria-hidden="true"></span>
       <span>Say: <q lang="hi-Latn">Doctor sahab, ek baar dohra deta hoon, sahi hai na?</q></span></p>
 
@@ -84,7 +99,8 @@
   </section>
 
   <!-- S2: check -->
-  <section id="s2" class="screen hidden" aria-labelledby="s2-title">
+  <section id="s2" class="screen screen-split hidden" aria-labelledby="s2-title">
+    <div class="col-main">
     <h1 id="s2-title" class="title">Check the card</h1>
     <p class="lede">This is what was understood. Fix anything marked, then choose the patient's language.</p>
 
@@ -99,7 +115,9 @@
       <button id="add-row" type="button"><span class="icon" style="--icon:url('/static/icons/plus.svg')" aria-hidden="true"></span>Add medicine</button>
       <button id="speak-again" class="btn-quiet" type="button">Speak again</button>
     </div>
+    </div>
 
+    <div class="col-side">
     <h2 class="section-title">Patient's language</h2>
     <div id="languages" class="langs" role="group" aria-label="Patient's language"></div>
 
@@ -131,10 +149,12 @@
         <button id="confirm-memory" class="btn-block" type="button" disabled>I wrote this from memory</button>
       </div>
     </div>
+    </div>
   </section>
 
   <!-- S3: hand over -->
-  <section id="s3" class="screen hidden" aria-labelledby="s3-title">
+  <section id="s3" class="screen screen-split hidden" aria-labelledby="s3-title">
+    <div class="col-main">
     <div class="done-head">
       <span class="done-badge"><span class="icon lg" style="--icon:url('/static/icons/tick.svg')" aria-hidden="true"></span></span>
       <h1 id="s3-title" class="title">Card ready</h1>
@@ -156,12 +176,15 @@
     <div class="row-tools">
       <a id="print" class="btn" target="_blank" rel="noopener"><span class="icon" style="--icon:url('/static/icons/print.svg')" aria-hidden="true"></span>Print picture slip</a>
     </div>
+    </div>
 
+    <div class="col-side">
     <h2 class="section-title">On the card</h2>
     <div id="handoff-preview" class="rows"></div>
 
     <div class="actionbar">
       <button id="next" class="btn-primary btn-lg btn-block" type="button">Next patient</button>
+    </div>
     </div>
   </section>
 

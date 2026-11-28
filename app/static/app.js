@@ -5,6 +5,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const el = BP.el;
   const ROLE_KEY = "bp_role";
+  const INTRO_KEY = "bp_intro_seen";
   const EXAMPLE = "Pan 40 ek goli subah khali pet 5 din. Azee 500 ek goli raat khane ke baad 3 din. Crocin 650 ek goli bukhar ho to, din mein teen se zyada nahi.";
   const UNITS = [["", "Unit"], ["tablet", "tablet"], ["capsule", "capsule"], ["ml", "ml"], ["spoon", "spoon"], ["drops", "drops"], ["puff", "puff"], ["application", "application"]];
   const FOODS = [["empty_stomach", "Empty stomach"], ["before", "Before food"], ["after", "After food"], ["with", "With food"]];
@@ -23,11 +24,14 @@
   // ------------------------------------------------------------ storage (role only)
   function readRole() { try { return localStorage.getItem(ROLE_KEY); } catch (e) { return null; } }
   function writeRole(role) { try { localStorage.setItem(ROLE_KEY, role); } catch (e) { /* private mode */ } }
+  function introSeen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return false; } }
+  function markIntroSeen() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { /* private mode */ } }
 
   const STEP_OF = { s0: 0, s1: 1, s2: 2, s3: 3 };
   function show(id) {
     ["s0", "s1", "s2", "s3"].forEach(function (s) { $(s).classList.toggle("hidden", s !== id); });
     const step = STEP_OF[id];
+    document.body.dataset.screen = id;
     $("steps").classList.toggle("hidden", step === 0);
     document.querySelectorAll("#steps li").forEach(function (li) {
       const n = Number(li.dataset.step);
@@ -81,6 +85,7 @@
     $("family-helper").classList.toggle("hidden", doctor);
     $("confirm-doctor").classList.toggle("hidden", !doctor);
     $("confirm-family").classList.toggle("hidden", doctor);
+    $("intro").classList.toggle("hidden", introSeen());
     show("s1");
     $("dictation").focus();
   }
@@ -89,6 +94,11 @@
     b.addEventListener("click", function () { setRole(b.getAttribute("data-role")); });
   });
   $("change-role").addEventListener("click", function () { show("s0"); });
+  $("intro-close").addEventListener("click", function () {
+    markIntroSeen();
+    $("intro").classList.add("hidden");
+    dictation.focus();
+  });
 
   const dictation = $("dictation");
   dictation.addEventListener("input", function () {

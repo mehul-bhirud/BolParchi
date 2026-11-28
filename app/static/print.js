@@ -1,5 +1,9 @@
 "use strict";
-/* Open the print dialog when the speaker app links here with #print. */
-if (window.location.hash === "#print") {
-  window.addEventListener("load", function () { window.print(); });
-}
+/* Print button on screen; open the print dialog straight away when linked with #print. */
+(function () {
+  const button = document.getElementById("print-now");
+  if (button) button.addEventListener("click", function () { window.print(); });
+  if (window.location.hash === "#print") {
+    window.addEventListener("load", function () { window.print(); });
+  }
+})();

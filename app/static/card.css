@@ -35,7 +35,8 @@
   background: var(--marigold-soft); border-color: transparent; color: var(--marigold-ink); }
 @media (prefers-color-scheme: dark) { .med-play { color: var(--marigold); } }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.chip .icon { width: 24px; height: 24px; }
+.chip { min-height: 44px; padding: 0 var(--s4) 0 var(--s3); font-size: var(--t-md); color: var(--ink); }
+.chip .icon { width: 26px; height: 26px; color: var(--green); }
 .lines { background: var(--sheet-2); border-radius: var(--r-md); padding: var(--s3) var(--s4); color: var(--ink);
   font-size: var(--t-md); display: grid; gap: var(--s2); }
 .closing { color: var(--ink-2); font-size: var(--t-sm); }

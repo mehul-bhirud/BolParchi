@@ -57,18 +57,22 @@
     const head = [el("div", { class: "med-no lg", text: String(item.n) }), el("div", { class: "names" }, names), playBtn];
 
     const parts = [el("div", { class: "med-head" }, head)];
+    // Chips carry an icon and a short word in the patient's language (from app/patterns "page").
     if (item.special) {
-      parts.push(el("div", { class: "chips" }, [chip([BP.icon("question")])]));
+      parts.push(el("div", { class: "chips" }, [chip([BP.icon("question"), el("span", { text: L.special })])]));
     } else if (item.as_needed) {
-      parts.push(el("div", { class: "chips" }, [chip([BP.icon("hand")])]));
+      parts.push(el("div", { class: "chips" }, [chip([BP.icon("hand"), el("span", { text: L.as_needed })])]));
     } else {
       parts.push(BP.dayStrip(item, L.slots));
       const chips = [];
-      if (item.food && (item.not_said || []).indexOf("food") < 0) chips.push(chip([BP.icon("food_" + item.food)]));
+      if (item.food && (item.not_said || []).indexOf("food") < 0) {
+        chips.push(chip([BP.icon("food_" + item.food), el("span", { text: L.food[item.food] })]));
+      }
       if (item.duration_days !== null && item.duration_days !== undefined) {
-        chips.push(chip([BP.icon("calendar"), el("span", { text: String(item.duration_days) })]));
+        chips.push(chip([BP.icon("calendar"), el("span", { class: "num",
+          text: item.duration_days + " " + (item.duration_days === 1 ? L.day : L.days) })]));
       } else if (item.continue) {
-        chips.push(chip([BP.icon("loop")]));
+        chips.push(chip([BP.icon("loop"), el("span", { text: L.ongoing })]));
       }
       if (chips.length) parts.push(el("div", { class: "chips" }, chips));
     }

@@ -206,3 +206,33 @@ select {
 .handoff-med .med-top strong { font-size: var(--t-lg); overflow-wrap: anywhere; }
 .handoff-med p { color: var(--ink-2); }
 .speaking { box-shadow: 0 0 0 3px var(--marigold); }
+
+/* ------------------------------------------------------------------ first-visit explainer */
+.intro { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); background: var(--green-soft); border-color: transparent; }
+.intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.intro-head h2 { font-size: var(--t-md); color: var(--green); }
+.intro-head .btn-quiet { min-height: 40px; }
+.intro-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.intro-steps li { display: flex; gap: var(--s3); align-items: flex-start; font-size: var(--t-sm); color: var(--ink); }
+.intro-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--sheet); color: var(--green); }
+.intro-icon .icon { width: 20px; height: 20px; }
+
+/* ------------------------------------------------------------------ wide screens (clinic PC)
+   Check and Hand over use two columns: the work on the left, the decision on the right. */
+.col-main, .col-side { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+@media (min-width: 1000px) {
+  body[data-screen="s2"] .shell, body[data-screen="s3"] .shell,
+  body[data-screen="s2"] .topbar-inner, body[data-screen="s3"] .topbar-inner { max-width: 1120px; }
+  .screen-split:not(.hidden) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: var(--s8); align-items: start;
+  }
+  .screen-split .col-side {
+    position: sticky; top: 76px;
+    max-height: calc(100dvh - 92px); overflow-y: auto; padding-bottom: var(--s4);
+    overscroll-behavior: contain;
+  }
+  .screen-split .col-side .section-title:first-child { margin-top: 0; }
+  .screen-split .actionbar { position: static; margin: 0; padding: 0; border-top: 0; background: none; }
+  .screen-split .langs { grid-template-columns: repeat(2, 1fr); }
+  #s3 .col-side { order: 0; }
+}
