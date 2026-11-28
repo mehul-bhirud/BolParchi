@@ -35,11 +35,12 @@ window.BP = (function () {
   let audioMap = null;
   const player = typeof Audio === "function" ? new Audio() : null;
 
-  function useHostedAudio(map) {
+  function useHostedAudio(map, prefetchLines) {
     audioMap = map || null;
     if (!audioMap) return;
-    // Warm the server cache two lines at a time so playback has no gaps.
-    const urls = Array.from(new Set(Object.values(audioMap)));
+    // Warm the server cache two lines at a time so playback has no gaps; only the lines Play all says.
+    const lines = prefetchLines || Object.keys(audioMap);
+    const urls = Array.from(new Set(lines.map(function (l) { return audioMap[l]; }).filter(Boolean)));
     let next = 0;
     const pump = function () {
       if (next >= urls.length) return;
@@ -48,12 +49,26 @@ window.BP = (function () {
     pump(); pump();
   }
 
+  let finishCurrent = null;   // resolves the line now playing, so stop() never leaves a run hanging
+
   function playUrl(url, myRun) {
     return new Promise(function (resolve) {
       if (!player || myRun !== runId) { resolve(false); return; }
-      const done = function (ok) { player.onended = player.onerror = null; resolve(ok); };
-      player.onended = function () { done(true); };
-      player.onerror = function () { done(false); };
+      let settled = false;
+      const done = function (ok) {
+        if (settled) return;
+        settled = true;
+        // Only clear handlers this call still owns: a newer run may already have set its own.
+        if (player.onended === onEnded) player.onended = null;
+        if (player.onerror === onError) player.onerror = null;
+        if (finishCurrent === done) finishCurrent = null;
+        resolve(ok);
+      };
+      const onEnded = function () { done(true); };
+      const onError = function () { done(false); };
+      player.onended = onEnded;
+      player.onerror = onError;
+      finishCurrent = done;
       player.src = url;
       player.play().catch(function () { done(false); });
     });
@@ -68,7 +83,8 @@ window.BP = (function () {
   function stop() {
     runId += 1;
     if (synth) synth.cancel();
-    if (player) { player.pause(); player.onended = player.onerror = null; }
+    if (player) player.pause();
+    if (finishCurrent) finishCurrent(false);
   }
 
   function speakLine(line, voice, myRun) {

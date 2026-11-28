@@ -33,10 +33,24 @@ Speak each medicine in this order: name and strength → how much → when → f
 | Feature | Without keys (default) | With keys |
 |---|---|---|
 | Reading the dictated text | Built-in rule-based reader | Language-model reader — not built in this prototype; shows "key not set" |
-| Speech output | The device's own voices | Hosted Indian voices — not built in this prototype; shows "key not set" |
+| Speech output | The device's own voices | Natural Indian voices from Sarvam (Bulbul v3) for every line, cached so each sentence is paid for once; the phone's voice is still the fallback. Sarvam gives ₹100 free credit at sign-up |
 | Speech input | Wispr Flow, typing, or the browser's microphone where available | Same |
 
 Optional settings are listed in `.env.example`. Set `PUBLIC_BASE_URL` (and `TRUSTED_PROXY=1`) when hosting a live link so QR codes point to it.
+
+## Other features
+
+- **Same medicines as last time:** enter an earlier card's 6-digit code or link, change only what is different, confirm a new card. Private cards cannot be copied (they keep no names).
+- **Clinic name:** typed once on a doctor's device; shown on its cards, print slip and doctor view. Never spoken, never on family cards.
+- **WhatsApp:** the hand-over screen and the patient page send the card link with a neutral line in the patient's language. No medicine names in the message; audio files are never shared.
+
+## Live link on Vercel + Neon (free, no sleep)
+
+1. On vercel.com (sign in with GitHub), **Add New → Project**, import this repository. Vercel detects the FastAPI app in `app/main.py`; no settings needed.
+2. In the project, **Storage → Create Database → Neon** (free plan, permanent, no card). It adds `DATABASE_URL` / `POSTGRES_URL` to the project.
+3. Optional: **Settings → Environment Variables → `SARVAM_API_KEY`** for natural Indian voices. Redeploy.
+
+QR codes use the project's production address automatically. Vercel functions start in about a second, so there is no one-minute wake-up.
 
 ## Live link on Render (free)
 

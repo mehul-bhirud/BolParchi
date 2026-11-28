@@ -8,6 +8,7 @@ Each line is cached by a hash of model, speaker, pace, language and text, so a l
 import base64
 import hashlib
 import json
+import threading
 import urllib.request
 from datetime import datetime, timezone
 
@@ -44,6 +45,7 @@ class Voice:
     def __init__(self, settings, store, client=None):
         self.settings, self.store = settings, store
         self.client = client or (SarvamClient(settings.sarvam_api_key) if settings.hosted_tts else None)
+        self._lock = threading.Lock()
 
     def key(self, language: str, text: str) -> str:
         s = self.settings
@@ -55,6 +57,13 @@ class Voice:
             raise VoiceUnavailable("key not set")
         key = self.key(language, text)
         cached = self.store.tts_get(key)
+        if cached is not None:
+            return cached
+        with self._lock:
+            return self._make(key, language, text)
+
+    def _make(self, key: str, language: str, text: str) -> bytes:
+        cached = self.store.tts_get(key)   # another request may have made it while we waited
         if cached is not None:
             return cached
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")

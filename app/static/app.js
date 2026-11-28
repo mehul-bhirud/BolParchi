@@ -519,7 +519,8 @@
       state.card = card;
       state.preview = preview;
       try { state.full = await BP.api("/api/cards/" + card.id); } catch (e) { state.full = null; }
-      BP.useHostedAudio(state.full ? state.full.audio : null);
+      BP.useHostedAudio(state.full ? state.full.audio : null, state.full ? [state.full.opening].concat(
+        state.full.sentences.reduce(function (all, s) { return all.concat(s.lines); }, []), [state.full.closing]) : null);
       renderHandoff();
       show("s3");
       play();

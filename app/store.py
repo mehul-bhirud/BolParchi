@@ -80,10 +80,14 @@ class Store:
                     conn.execute(statement)
         # Databases created before these columns existed get them added.
         for column in ("clinic_label", "repeat_of"):
-            try:
-                self._run(f"ALTER TABLE cards ADD COLUMN {column} TEXT")
-            except Exception:   # the column is already there
-                pass
+            self._add_column(column)
+
+    def _add_column(self, column: str) -> None:
+        try:
+            self._run(f"ALTER TABLE cards ADD COLUMN {column} TEXT")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc):
+                raise
 
     def _new_short_code(self) -> str:
         for _ in range(50):
@@ -171,6 +175,9 @@ class SqliteStore(Store):
 class PostgresStore(Store):
     placeholder = "%s"
     event_id = "BIGSERIAL PRIMARY KEY"
+
+    def _add_column(self, column: str) -> None:
+        self._run(f"ALTER TABLE cards ADD COLUMN IF NOT EXISTS {column} TEXT")
 
     def __init__(self, database_url: str):
         import psycopg   # only needed when DATABASE_URL is set

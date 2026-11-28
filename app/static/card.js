@@ -343,7 +343,9 @@
   BP.api("/api/cards/" + encodeURIComponent(cardId)).then(function (data) {
     card = data;
     L = card.page;
-    BP.useHostedAudio(card.audio);   // hosted Indian voices when the server has them; else phone voices
+    // Hosted Indian voices when the server has them; else phone voices. Warm only what Play all says.
+    BP.useHostedAudio(card.audio, [card.opening].concat(
+      card.sentences.reduce(function (all, s) { return all.concat(s.lines); }, []), [card.closing]));
     document.documentElement.lang = card.language;
     renderCard();
   }).catch(notFound);

@@ -1,6 +1,8 @@
 """BolParchi web app: speaker app, patient pages and JSON API (docs/02-technical-design.md)."""
 
 import copy
+import logging
+import os
 import time
 import unicodedata
 from pathlib import Path
@@ -261,6 +263,9 @@ def spoken_lines(card: dict) -> list:
 
 def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
     settings = settings or load_settings()
+    if os.environ.get("VERCEL") and not settings.database_url:
+        logging.getLogger("bolparchi").warning(
+            "Running on Vercel without DATABASE_URL: cards live in /tmp and disappear. Add Neon Postgres.")
     app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = open_store(settings.data_dir, settings.database_url)
@@ -270,12 +275,18 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
     write_limit = _RateLimiter(120, 60)
     code_limit = _RateLimiter(20, 60)
     audio_limit = _RateLimiter(300, 60)
+    repeat_limit = _RateLimiter(10, 60)
 
     def client_key(request: Request) -> str:
         if settings.trusted_proxy:
-            forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-            if forwarded:
-                return forwarded
+            # Set by the platform, not the visitor: Vercel's own header, else the last hop the proxy added.
+            for header in ("x-vercel-forwarded-for", "x-real-ip"):
+                value = request.headers.get(header, "").split(",")[0].strip()
+                if value:
+                    return value
+            hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+            if hops:
+                return hops[-1]
         return request.client.host if request.client else "unknown"
 
     def base_url(request: Request) -> str:
@@ -373,7 +384,7 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
     @app.get("/api/repeat")
     def repeat(ref: str, request: Request):
         """Medicines of an earlier card, to start a new card from (same medicines again)."""
-        if not code_limit.allow(client_key(request)):
+        if not repeat_limit.allow(client_key(request)):
             _fail(429, "rate_limited", "too many attempts, wait a minute")
         ref = ref.strip().rstrip("/")
         if ref.isdigit():
@@ -472,7 +483,7 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
             "page": sentences.page_labels(lang),
             "source_text": card["source_text"],
             # Hosted audio per spoken line; None means the phone's own voice is used.
-            "audio": ({line: f"/api/cards/{card['id']}/audio/{k}"
+            "audio": ({line: f"/api/cards/{card['id']}/audio/{k}?v={app.state.voice.key(lang, line)[:12]}"
                        for k, line in enumerate(spoken_lines(card))}
                       if app.state.voice else None),
         }
