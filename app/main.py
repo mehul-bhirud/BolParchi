@@ -19,6 +19,7 @@ from app.printview import render_print
 from app.qr import qr_svg
 from app.reader import SLOT_KEYS, new_item
 from app.store import open_store
+from app.tts import Voice, VoiceUnavailable
 
 APP_DIR = Path(__file__).parent
 STATIC_DIR = APP_DIR / "static"
@@ -228,15 +229,31 @@ class _RateLimiter:
 
 # ---------------------------------------------------------------- application
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def spoken_lines(card: dict) -> list:
+    """Every line a patient can hear for this card, in a fixed order, without repeats.
+
+    The audio route serves these by index, so text never comes from the client."""
+    lang = card["language"]
+    lines = [sentences.opening_line(lang, card["source"])]
+    for item in card["items"]:
+        lines += sentences.medicine_lines(item, lang)
+    lines.append(sentences.closing_line(lang))
+    lines += [q["question"] for q in check_questions(card["items"], lang)]
+    lines += [sentences.ui_text(key, lang) for key in ("right", "wrong")]
+    return list(dict.fromkeys(lines))
+
+
+def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = open_store(settings.data_dir, settings.database_url)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")
+    app.state.voice = Voice(settings, app.state.store, tts_client) if settings.hosted_tts else None
     parse_limit = _RateLimiter(60, 60)
     write_limit = _RateLimiter(120, 60)
     code_limit = _RateLimiter(20, 60)
+    audio_limit = _RateLimiter(300, 60)
 
     def client_key(request: Request) -> str:
         if settings.trusted_proxy:
@@ -411,6 +428,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "ui": {key: sentences.ui_text(key, lang) for key in ("right", "wrong", "no_voice")},
             "page": sentences.page_labels(lang),
             "source_text": card["source_text"],
+            # Hosted audio per spoken line; None means the phone's own voice is used.
+            "audio": ({line: f"/api/cards/{card['id']}/audio/{k}"
+                       for k, line in enumerate(spoken_lines(card))}
+                      if app.state.voice else None),
         }
 
     @app.get("/api/cards/{card_id}/qr.svg")
@@ -423,8 +444,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/cards/{card_id}/audio")
     def card_audio(card_id: str):
         get_card_or_404(card_id)
-        # Hosted voices are not built in this prototype (docs/DECISIONS.md D1).
-        _fail(503, "key_not_set", "hosted voices: key not set")
+        if not app.state.voice:
+            _fail(503, "key_not_set", "hosted voices: key not set")
+        _fail(404, "not_found", "ask for one line: /audio/{index}")
+
+    @app.get("/api/cards/{card_id}/audio/{index}")
+    def card_audio_line(card_id: str, index: int, request: Request):
+        card = get_card_or_404(card_id)
+        if not app.state.voice:
+            _fail(503, "key_not_set", "hosted voices: key not set")
+        if not audio_limit.allow(client_key(request)):
+            _fail(429, "rate_limited", "too many requests, wait a minute")
+        lines = spoken_lines(card)
+        if not 0 <= index < len(lines):
+            _fail(404, "not_found", "no such line")
+        try:
+            audio = app.state.voice.audio(card["language"], lines[index])
+        except VoiceUnavailable as exc:
+            _fail(503, "tts_unavailable", str(exc))
+        # Same index on the same card is always the same audio, so it can be cached by the browser.
+        return Response(audio, media_type="audio/mpeg",
+                        headers={"Cache-Control": "private, max-age=604800"})
 
     @app.post("/api/cards/{card_id}/events")
     def card_event(card_id: str, body: EventRequest, request: Request):

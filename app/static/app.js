@@ -454,6 +454,7 @@
         edits: state.edits, seconds_to_confirm: state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0 } });
       state.card = card;
       state.preview = preview;
+      try { BP.useHostedAudio((await BP.api("/api/cards/" + card.id)).audio); } catch (e) { BP.useHostedAudio(null); }
       renderHandoff();
       show("s3");
       play();
@@ -524,6 +525,7 @@
 
   $("next").addEventListener("click", function () {
     BP.stop();
+    BP.useHostedAudio(null);
     dictation.value = "";
     $("private").checked = false;
     $("play-only").checked = false;

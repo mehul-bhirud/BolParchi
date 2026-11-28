@@ -335,6 +335,7 @@
   BP.api("/api/cards/" + encodeURIComponent(cardId)).then(function (data) {
     card = data;
     L = card.page;
+    BP.useHostedAudio(card.audio);   // hosted Indian voices when the server has them; else phone voices
     document.documentElement.lang = card.language;
     renderCard();
   }).catch(notFound);

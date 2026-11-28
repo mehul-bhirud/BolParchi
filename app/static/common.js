@@ -30,7 +30,37 @@ window.BP = (function () {
     return null;
   }
 
+  /* Hosted voices: a map from each spoken line to its audio URL (from the card API), or null.
+     One shared <audio> element, so phones that need a tap for each new player still allow the chain. */
+  let audioMap = null;
+  const player = typeof Audio === "function" ? new Audio() : null;
+
+  function useHostedAudio(map) {
+    audioMap = map || null;
+    if (!audioMap) return;
+    // Warm the server cache two lines at a time so playback has no gaps.
+    const urls = Array.from(new Set(Object.values(audioMap)));
+    let next = 0;
+    const pump = function () {
+      if (next >= urls.length) return;
+      fetch(urls[next++]).catch(function () {}).finally(pump);
+    };
+    pump(); pump();
+  }
+
+  function playUrl(url, myRun) {
+    return new Promise(function (resolve) {
+      if (!player || myRun !== runId) { resolve(false); return; }
+      const done = function (ok) { player.onended = player.onerror = null; resolve(ok); };
+      player.onended = function () { done(true); };
+      player.onerror = function () { done(false); };
+      player.src = url;
+      player.play().catch(function () { done(false); });
+    });
+  }
+
   async function canSpeak(lang) {
+    if (audioMap && player) return true;
     await loadVoices();
     return Boolean(synth && voiceFor(lang));
   }
@@ -38,6 +68,20 @@ window.BP = (function () {
   function stop() {
     runId += 1;
     if (synth) synth.cancel();
+    if (player) { player.pause(); player.onended = player.onerror = null; }
+  }
+
+  function speakLine(line, voice, myRun) {
+    if (!synth || !voice || myRun !== runId) return Promise.resolve();
+    return new Promise(function (resolve) {
+      const u = new SpeechSynthesisUtterance(line);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = 0.85;
+      u.onend = resolve;
+      u.onerror = resolve;
+      synth.speak(u);
+    });
   }
 
   /* groups: array of arrays of lines. Speaks each line as its own utterance,
@@ -48,21 +92,15 @@ window.BP = (function () {
     const myRun = runId;
     await loadVoices();
     const voice = voiceFor(lang);
-    if (!synth || !voice) { if (handlers.onEnd) handlers.onEnd(false); return false; }
+    if (!audioMap && (!synth || !voice)) { if (handlers.onEnd) handlers.onEnd(false); return false; }
     for (let g = 0; g < groups.length; g += 1) {
       if (myRun !== runId) return false;
       if (handlers.onGroup) handlers.onGroup(g);
       for (const line of groups[g]) {
         if (myRun !== runId) return false;
-        await new Promise(function (resolve) {
-          const u = new SpeechSynthesisUtterance(line);
-          u.voice = voice;
-          u.lang = voice.lang;
-          u.rate = 0.85;
-          u.onend = resolve;
-          u.onerror = resolve;
-          synth.speak(u);
-        });
+        // Hosted audio first; if it is missing or fails, the phone's voice says the same line.
+        const played = audioMap && audioMap[line] ? await playUrl(audioMap[line], myRun) : false;
+        if (!played) await speakLine(line, voice, myRun);
       }
       await new Promise(function (resolve) { setTimeout(resolve, 600); });
     }
@@ -142,5 +180,6 @@ window.BP = (function () {
   }
 
   return { loadVoices: loadVoices, voiceFor: voiceFor, canSpeak: canSpeak, speakGroups: speakGroups, stop: stop,
+           useHostedAudio: useHostedAudio,
            recognition: recognition, api: api, el: el, icon: icon, dayStrip: dayStrip, SLOT_KEYS: SLOT_KEYS };
 })();

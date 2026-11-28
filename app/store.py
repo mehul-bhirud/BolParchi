@@ -4,6 +4,7 @@ SQLite (a file in DATA_DIR) by default. Postgres when DATABASE_URL is set, for h
 filesystem does not last, such as free Render web services.
 """
 
+import base64
 import json
 import secrets
 import sqlite3
@@ -32,6 +33,12 @@ CREATE TABLE IF NOT EXISTS events (
     kind TEXT NOT NULL,
     item_n INTEGER,
     correct INTEGER,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tts_cache (
+    key TEXT PRIMARY KEY,
+    audio TEXT NOT NULL,
+    chars INTEGER NOT NULL,
     created_at TEXT NOT NULL
 );
 """
@@ -116,7 +123,23 @@ class Store:
     def events(self, card_id: str) -> list[dict]:
         return self._run("SELECT * FROM events WHERE card_id = ? ORDER BY id", (card_id,), "all")
 
+    # ---- hosted voice cache (audio kept as base64 text so both databases store it the same way)
+    def tts_get(self, key: str) -> bytes | None:
+        row = self._run("SELECT audio FROM tts_cache WHERE key = ?", (key,), "one")
+        return base64.b64decode(row["audio"]) if row else None
+
+    def tts_put(self, key: str, audio: bytes, chars: int) -> None:
+        self._run("INSERT INTO tts_cache (key, audio, chars, created_at) VALUES (?, ?, ?, ?)"
+                  " ON CONFLICT (key) DO NOTHING",
+                  (key, base64.b64encode(audio).decode("ascii"), chars, _now()))
+
+    def tts_chars_since(self, day: str) -> int:
+        row = self._run("SELECT COALESCE(SUM(chars), 0) AS total FROM tts_cache WHERE created_at >= ?",
+                        (day,), "one")
+        return int(row["total"])
+
     def reset_for_tests(self) -> None:
+        self._run("DELETE FROM tts_cache")
         self._run("DELETE FROM events")
         self._run("DELETE FROM cards")
 
