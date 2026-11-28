@@ -36,23 +36,32 @@ One submission per team. It can be made only once. Deadline: **30 Nov 2026, 11:5
 
 ## 4. Demo video script (3 minutes or less)
 
+Dictate this with Wispr Flow (Hinglish). It was checked against the live reader:
+
+> Dolo 650 ek goli subah aur raat khane ke baad 5 din. Pan 40 ek goli subah khali pet 10 din. Azithromycin 500 ek goli raat ko. Aur paani zyada peena.
+
+What the reader does with it: Dolo is matched to Paracetamol and Pan to Pantoprazole. Azithromycin is marked "duration missing" (no days said) and "name not matched" (not in `app/data/drugs.csv`). "Aur paani zyada peena" is shown as not used.
+
 | Time | Shown | Said |
 |---|---|---|
-| 0:00 to 0:20 | Title, then two figures on screen | Medicine instructions are given once, in about 20 seconds. In one rural study about one in four patients left without knowing the dosage |
-| 0:20 to 0:50 | Doctor screen; Flow typing as the doctor tells the patient three medicines in Hinglish | The doctor says it once, to the patient. Wispr Flow writes the card from the same words |
-| 0:50 to 1:15 | Review screen; one amber flag fixed; one "not used" phrase visible | The app shows exactly what it understood and what it did not |
-| 1:15 to 1:45 | Bengali chosen; each Bengali line shown with English beside it; Confirm; device speaks | The doctor can check a language they do not read. Nothing reaches the patient until the doctor confirms |
-| 1:45 to 2:25 | Second phone scans the code; play one medicine; self-check answered wrong; replay | No app, no login, no phone number. The patient can listen again at home and check themselves |
-| 2:25 to 2:35 | Doctor view | The next doctor sees the medicines with generic names |
-| 2:35 to 2:48 | Family mode: the two confirm buttons; the amber "from memory" card | If the doctor does not use it, the family can. The card always says where it came from |
-| 2:48 to 3:00 | Three short lines of text | It only relays what was said. A human confirms every card. Patient sentences are fixed and reviewed, never written by a model |
+| 0:00 to 0:15 | Deck cover, then the problem figures | Doctors explain medicines once, in about 20 seconds. In one study, one in four patients left not knowing the dose |
+| 0:15 to 0:40 | Doctor screen on the laptop, clinic name filled in; Flow's indicator visible while dictating | The doctor tells the patient the medicines as usual. Wispr Flow types the same words into BolParchi |
+| 0:40 to 1:05 | Review card: brands matched to generic names; the amber "duration missing" flag fixed with the stepper; the unused phrase visible | It shows what it understood and what it did not. Nothing is guessed: a missing duration is marked, and the doctor fills it in |
+| 1:05 to 1:30 | Bengali (or Marathi) chosen; each line shown with English beside it; Confirm; the laptop speaks in the natural voice | The doctor can check a language they do not read. Nothing reaches the patient until the doctor confirms |
+| 1:30 to 2:05 | A second phone scans the QR code; play medicine 2; the day strip; self-check answered wrong, then replay | No app, no login, no phone number. At home the patient replays it in their language and checks themselves |
+| 2:05 to 2:20 | WhatsApp share tapped; then the print slip | One tap sends it to family in another city. A patient with no smartphone gets a printed picture slip |
+| 2:20 to 2:35 | Doctor view; then "Same medicines again" on the doctor screen | The next doctor sees generic names. A repeat visit takes one step |
+| 2:35 to 2:48 | Family mode: the two confirm buttons; the "from memory" card | If the doctor does not use it, the family can. The card always says where it came from |
+| 2:48 to 3:00 | Three short lines of text | It only relays what the doctor said. A person confirms every card. No AI writes what the patient hears |
 
 Recording notes:
 
-- Record in a quiet room. Keep a typed run as a backup take.
-- Use the hosted link so that the second phone can scan the code.
-- Show Flow's own indicator on screen while dictating.
-- Keep the cursor and taps visible.
+- Use https://bolparchi.vercel.app on both devices, on mobile data if possible.
+- Play the card once before recording. Each spoken line is then cached, so playback on camera starts at once and uses no extra voice credit.
+- Record a typed run as a backup take, in case Flow fails.
+- Record the phone with its own screen recorder (with sound), or film it with a second camera. Keep taps and the cursor visible.
+- Record in a quiet room. Record the voice-over separately if editing afterwards.
+- Upload to YouTube as unlisted. Check the link opens in a private browser window.
 
 ## 5. Pitch deck: required words
 
@@ -118,6 +127,7 @@ Wording that the evidence supports: "Private doctors and clinics handle about 43
 
 ## 6. Live link (optional)
 
+- Live now: https://bolparchi.vercel.app (Vercel Hobby, Mumbai, with Neon free Postgres). QR codes and short codes use this address automatically.
 - Host the same container anywhere that gives a public HTTPS address.
 - Set `PUBLIC_BASE_URL` to that address so that QR codes point to it.
 - Keep it running until at least 2 Dec, the shortlist date.
