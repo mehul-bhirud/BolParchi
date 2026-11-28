@@ -219,8 +219,11 @@
     const p = problems(item);
     const has = function (code) { return p.indexOf(code) !== -1; };
 
-    const nameInput = el("input", { type: "text", class: "med-name", value: item.name_heard, placeholder: "Medicine name",
+    // A one-line text area that grows, so long brand names wrap instead of being cut off.
+    const nameInput = el("textarea", { class: "med-name", rows: "1", text: item.name_heard, placeholder: "Medicine name",
       "aria-label": "Medicine " + item.n + " name", autocomplete: "off", spellcheck: "false",
+      oninput: function (e) { growToFit(e.target); },
+      onkeydown: function (e) { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } },
       onchange: function (e) {
         item.name_heard = e.target.value.trim(); item.name_core = item.name_heard;
         item.name_matched = null; item.generic = null; item.match_status = "unmatched"; item.match_options = [];
@@ -302,10 +305,16 @@
     return el("article", { class: "med-card sheet" + (p.length ? " attention" : ""), "aria-label": "Medicine " + item.n }, parts);
   }
 
+  function growToFit(area) {
+    area.style.height = "auto";
+    area.style.height = area.scrollHeight + "px";
+  }
+
   function renderRows() {
     const rows = $("rows");
     rows.textContent = "";
     state.items.forEach(function (item, i) { rows.appendChild(rowFor(item, i)); });
+    rows.querySelectorAll(".med-name").forEach(growToFit);
     if (!state.items.length) {
       rows.appendChild(el("p", { class: "note note-plain", text: "No medicines were recognised. Add one below, or speak again." }));
     }

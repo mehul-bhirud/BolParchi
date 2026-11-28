@@ -79,6 +79,17 @@
 .doc th, .doc td { border-bottom: 1px solid var(--rule); padding: var(--s2) var(--s3); text-align: left; vertical-align: top; }
 .doc tbody tr:last-child td { border-bottom: 0; }
 .doc th { background: var(--sheet-2); white-space: nowrap; font-weight: 700; }
+/* Narrow screens: one labelled block per medicine, no sideways scrolling. */
+@media (max-width: 600px) {
+  .tablewrap { overflow: visible; border: 0; }
+  .doc thead { display: none; }   /* each cell carries its own label below */
+  .doc table, .doc tbody, .doc tr, .doc td { display: block; width: 100%; }
+  .doc tr { border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--s2) var(--s3); margin-bottom: var(--s2); }
+  .doc td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s2); padding: 4px 0; border-bottom: 0; overflow-wrap: anywhere; }
+  .doc td::before { content: attr(data-label); color: var(--ink-2); font-weight: 600; }
+  .doc td:empty { display: none; }
+  .doc td:first-child { font-weight: 800; }
+}
 .doc .said { background: var(--sheet-2); border-radius: var(--r-md); padding: var(--s3); overflow-wrap: anywhere; }
 .doc .notice { font-weight: 700; }
 

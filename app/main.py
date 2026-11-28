@@ -266,6 +266,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path.startswith(("/c/", "/api/cards/", "/k/")):
             response.headers["X-Robots-Tag"] = "noindex"
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path.startswith("/static/") or request.url.path == "/":
+            # Revalidate (ETag) on every load so a new deploy is never mixed with old CSS or JS.
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.exception_handler(HTTPException)

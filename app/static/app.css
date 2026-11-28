@@ -104,8 +104,9 @@ textarea::placeholder { color: var(--ink-3); }
 .med-card.attention { border-color: var(--attention-rule); box-shadow: 0 0 0 3px var(--attention-bg); }
 .med-top { display: flex; align-items: center; gap: var(--s3); }
 .med-name {
-  flex: 1; min-width: 0; font: inherit; font-size: var(--t-lg); font-weight: 800; color: var(--ink);
+  flex: 1; min-width: 0; font: inherit; font-size: var(--t-lg); font-weight: 800; color: var(--ink); line-height: 1.3;
   border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; padding: 6px 8px; margin-left: -8px;
+  resize: none; overflow: hidden; min-height: 0; overflow-wrap: anywhere; field-sizing: content;
 }
 .med-name:focus { border-color: var(--rule-strong); background: var(--sheet-2); outline: 0; }
 .med-remove { min-height: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent; color: var(--ink-3); }
@@ -189,6 +190,10 @@ select {
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 .pair.single { grid-template-columns: 1fr; }
 .pair .en { color: var(--ink-3); font-size: var(--t-sm); }
+.pair > span, .handoff-med p, .handoff-med strong, #said-text, .unused-chip { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1000px) {
+  .screen-split .pair { grid-template-columns: 1fr; gap: 0; }   /* narrow side column: patient line, then English */
+}
 .preview-plain { color: var(--ink-2); font-size: var(--t-sm); }
 @media (max-width: 480px) { .pair { grid-template-columns: 1fr; gap: 0; } }
 

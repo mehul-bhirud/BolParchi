@@ -327,3 +327,9 @@ def test_patient_page_labels_come_from_patterns(client, lang):
     for key in ("play", "stop", "share", "check", "doctor", "back", "done", "copied", "play_item", "repeat"):
         assert page[key]
     assert set(page["slots"]) == {"morning", "afternoon", "evening", "night"}
+
+
+def test_static_files_revalidate_so_deploys_are_picked_up(client):
+    r = client.get("/static/app.css")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-cache"

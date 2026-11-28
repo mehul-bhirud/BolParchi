@@ -313,7 +313,8 @@
       const duration = it.duration_days !== null && it.duration_days !== undefined ? it.duration_days + " days" : it.continue ? "continue" : "";
       const food = it.food && (it.not_said || []).indexOf("food") < 0 ? FOOD_EN[it.food] : "";
       const cells = [String(it.n), it.name_matched || it.name_heard || "", it.generic || "", it.strength || "", amount, times, food, duration];
-      return el("tr", {}, cells.map(function (c) { return el("td", { text: c }); }));
+      // data-label lets narrow screens show each row as a labelled block instead of a wide table.
+      return el("tr", {}, cells.map(function (c, i) { return el("td", { text: c, "data-label": cols[i] }); }));
     });
     const table = el("table", {}, [
       el("thead", {}, [el("tr", {}, cols.map(function (c) { return el("th", { text: c }); }))]),
