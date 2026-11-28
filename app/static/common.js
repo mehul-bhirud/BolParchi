@@ -113,19 +113,31 @@ window.BP = (function () {
     return node;
   }
 
-  function icon(name, label) {
-    return el("img", { src: "/static/icons/" + name + ".svg", alt: label || "", class: "icon", width: 48, height: 48 });
+  /* Icons are CSS masks so they take the text colour (see .icon in base.css).
+     Pass a label only when the icon carries meaning on its own. */
+  function icon(name, label, size) {
+    const node = el("span", { class: "icon" + (size ? " " + size : ""), role: label ? "img" : null,
+      "aria-label": label || null, "aria-hidden": label ? null : "true" });
+    node.style.setProperty("--icon", "url('/static/icons/" + name + ".svg')");
+    return node;
   }
 
   const SLOT_KEYS = ["morning", "afternoon", "evening", "night"];
 
-  /* Day strip: four fixed positions; active ones show the amount. */
-  function dayStrip(item) {
+  /* Day strip: four fixed positions; active ones show the amount.
+     labels: optional {morning: "...", ...} shown under each icon. */
+  function dayStrip(item, labels) {
     const amount = item.amount === null || item.amount === undefined ? "●" : String(item.amount);
-    return el("div", { class: "strip", role: "img", "aria-label": SLOT_KEYS.filter(function (k) { return item.slots[k]; }).join(", ") },
+    const on = SLOT_KEYS.filter(function (k) { return item.slots[k]; });
+    const spoken = on.map(function (k) { return labels ? labels[k] : k; }).join(", ");
+    return el("div", { class: "strip", role: "img", "aria-label": spoken },
       SLOT_KEYS.map(function (key) {
-        const on = Boolean(item.slots[key]);
-        return el("div", { class: "slot " + (on ? "on" : "off") }, [icon(key), el("span", { class: "dose", text: on ? amount : "" })]);
+        const active = Boolean(item.slots[key]);
+        return el("div", { class: "slot " + (active ? "on" : "off") }, [
+          icon(key, null, "lg"),
+          el("span", { class: "dose", text: active ? amount : "" }),
+          labels ? el("span", { class: "slot-label", text: labels[key] }) : null,
+        ]);
       }));
   }
 

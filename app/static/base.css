@@ -1,53 +1,215 @@
-/* Shared tokens and components. System fonts render Devanagari and Bengali with the device's own fonts. */
+/* BolParchi design system.
+   Idea: a pharmacy "parchi" — warm paper, deep green ink, marigold only for listening.
+   System fonts so Devanagari and Bengali use the phone's own fonts. */
+
 :root {
-  --bg: #ffffff;
-  --fg: #111111;
-  --muted: #444444;
-  --line: #c9c9c9;
-  --panel: #f4f4f1;
-  --accent: #0b4f9c;
-  --accent-fg: #ffffff;
-  --amber: #8a5300;
-  --amber-bg: #fff3dc;
-  --red: #a4161a;
-  --red-bg: #fde8e8;
-  --ok: #1b6e2e;
-  --radius: 12px;
-  --tap: 56px;
-  font-size: 18px;
+  color-scheme: light dark;
+
+  /* Paper and ink */
+  --paper: #f7f3ea;          /* page */
+  --sheet: #fffdf8;          /* cards */
+  --sheet-2: #f1ecdf;        /* sunken areas, inactive controls */
+  --ink: #14251e;            /* primary text */
+  --ink-2: #4a5a53;          /* secondary text (7:1 on --sheet) */
+  --ink-3: #6b7972;          /* tertiary, only for large text and icons */
+  --rule: #e2dccd;           /* hairlines */
+  --rule-strong: #cfc7b4;
+
+  /* Brand */
+  --green: #0f5b45;          /* pharmacy green: primary actions */
+  --green-ink: #ffffff;
+  --green-soft: #e3efe8;
+  --marigold: #f2a516;       /* listening / play only */
+  --marigold-ink: #1d1503;
+  --marigold-soft: #fdf0d2;
+
+  /* Status */
+  --attention: #8a4b00;
+  --attention-bg: #fff1d9;
+  --attention-rule: #e9b25c;
+  --danger: #a3221c;
+  --danger-bg: #fde9e7;
+  --ok: #1d6b3c;
+
+  /* Shape and depth */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+  --shadow-1: 0 1px 0 rgba(20, 37, 30, 0.04), 0 1px 3px rgba(20, 37, 30, 0.06);
+  --shadow-2: 0 1px 0 rgba(20, 37, 30, 0.04), 0 8px 24px -8px rgba(20, 37, 30, 0.18);
+
+  /* Type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
+          "Noto Sans Bengali", "Nirmala UI", sans-serif;
+  --t-xs: 0.8125rem;   /* 13 */
+  --t-sm: 0.9375rem;   /* 15 */
+  --t-md: 1.0625rem;   /* 17 */
+  --t-lg: 1.25rem;     /* 20 */
+  --t-xl: 1.625rem;    /* 26 */
+  --t-2xl: 2.125rem;   /* 34 */
+
+  /* Space (4px grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+
+  /* Touch */
+  --tap: 52px;
+  --tap-lg: 64px;
+
+  /* Motion: short, ease-out, only where it confirms an action */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --fast: 140ms;
+  --base: 200ms;
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111214; --fg: #f2f2f2; --muted: #c4c4c4; --line: #4a4a4a; --panel: #1d1f22;
-    --accent: #6aa8ff; --accent-fg: #0b1220; --amber: #ffc46b; --amber-bg: #3a2a0d;
-    --red: #ff8a8a; --red-bg: #3a1214; --ok: #7fdc93;
+    --paper: #0f1512;
+    --sheet: #171f1b;
+    --sheet-2: #1f2924;
+    --ink: #eef2ee;
+    --ink-2: #b9c4be;
+    --ink-3: #8d9a93;
+    --rule: #2a3530;
+    --rule-strong: #3a4741;
+    --green: #5fc39b;
+    --green-ink: #06140e;
+    --green-soft: #183328;
+    --marigold: #f5b43a;
+    --marigold-ink: #1d1503;
+    --marigold-soft: #3a2c0d;
+    --attention: #ffc875;
+    --attention-bg: #33240a;
+    --attention-rule: #8a6420;
+    --danger: #ff9c94;
+    --danger-bg: #3a1513;
+    --ok: #7fd6a0;
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --shadow-2: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   }
-  .icon { filter: invert(1); }
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; line-height: 1.45; }
-.wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 1.6rem; margin: 0 0 4px; }
-h2 { font-size: 1.2rem; margin: 20px 0 8px; }
-p { margin: 6px 0; }
-.muted { color: var(--muted); font-size: 0.9rem; }
+
+/* ------------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  font-size: 17px;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+img { display: block; }
 .hidden { display: none !important; }
-button, .button {
-  font: inherit; min-height: var(--tap); min-width: var(--tap); padding: 10px 18px; border-radius: var(--radius);
-  border: 2px solid var(--accent); background: var(--bg); color: var(--accent); cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
-button.primary, .button.primary { background: var(--accent); color: var(--accent-fg); font-weight: 700; }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
-button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.icon { width: 36px; height: 36px; flex: none; }
-.banner { padding: 12px 14px; border-radius: var(--radius); margin: 10px 0; }
-.banner.amber { background: var(--amber-bg); color: var(--amber); border: 2px solid var(--amber); }
-.banner.red { background: var(--red-bg); color: var(--red); border: 2px solid var(--red); }
-.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
-.slot { border: 2px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; align-items: center; padding: 6px 2px; min-height: 76px; }
-.slot.on { border-color: var(--fg); border-width: 3px; background: var(--panel); }
-.slot.off .icon { opacity: 0.25; }
-.slot .dose { font-weight: 800; font-size: 1.2rem; min-height: 1.4em; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------ icons
+   Icons are masks, so they take the text colour and work in dark mode. */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 24px; height: 24px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.icon.lg { width: 32px; height: 32px; }
+.icon.xl { width: 40px; height: 40px; }
+
+/* ------------------------------------------------------------------ buttons */
+button, .btn {
+  -webkit-appearance: none; appearance: none;
+  font: inherit; font-weight: 600; font-size: var(--t-md); line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--tap); padding: 0 var(--s5);
+  border: 1px solid var(--rule-strong); border-radius: var(--r-md);
+  background: var(--sheet); color: var(--ink);
+  cursor: pointer; text-decoration: none; text-align: center;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: transform var(--fast) var(--ease-out), background-color var(--base) ease,
+              border-color var(--base) ease, color var(--base) ease;
+}
+button:active:not(:disabled), .btn:active { transform: scale(0.97); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: var(--green); border-color: var(--green); color: var(--green-ink); }
+.btn-listen { background: var(--marigold); border-color: var(--marigold); color: var(--marigold-ink); }
+.btn-quiet { background: transparent; border-color: transparent; color: var(--green); padding: 0 var(--s3); }
+.btn-block { width: 100%; }
+.btn-lg { min-height: var(--tap-lg); font-size: var(--t-lg); border-radius: var(--r-lg); }
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled), .btn:hover { border-color: var(--ink-3); }
+  .btn-primary:hover:not(:disabled) { border-color: var(--green); filter: brightness(1.08); }
+  .btn-listen:hover:not(:disabled) { border-color: var(--marigold); filter: brightness(1.05); }
+  .btn-quiet:hover:not(:disabled) { border-color: transparent; background: var(--green-soft); }
+}
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* ------------------------------------------------------------------ surfaces */
+.sheet {
+  background: var(--sheet);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  border: 1px solid var(--rule);
+}
+.note {
+  display: flex; gap: var(--s3); align-items: flex-start;
+  padding: var(--s3) var(--s4); border-radius: var(--r-md);
+  font-size: var(--t-sm); line-height: 1.45;
+}
+.note .icon { margin-top: 1px; width: 20px; height: 20px; }
+.note-attention { background: var(--attention-bg); color: var(--attention); border: 1px solid var(--attention-rule); }
+.note-danger { background: var(--danger-bg); color: var(--danger); }
+.note-plain { background: var(--sheet-2); color: var(--ink-2); }
+
+/* Medicine number: a filled disc like the number a chemist writes on the strip */
+.med-no {
+  flex: none;
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--paper);
+  font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums;
+}
+.med-no.lg { width: 60px; height: 60px; font-size: 2rem; }
+
+/* ------------------------------------------------------------------ day strip
+   Four fixed positions, morning to night. Active ones are filled ink; the dose sits inside. */
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 84px; padding: var(--s2) var(--s1);
+  border-radius: var(--r-md);
+  background: var(--sheet-2); color: var(--ink-3);
+  border: 1px solid transparent;
+}
+.slot .slot-label { font-size: var(--t-xs); font-weight: 600; }
+.slot .dose { font-size: var(--t-lg); font-weight: 800; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.slot.on { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+.slot.on .dose { color: var(--ink); }
+.slot.off .icon { opacity: 0.45; }
+
+/* ------------------------------------------------------------------ chips */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-height: 36px; padding: 0 var(--s3);
+  border-radius: var(--r-pill); background: var(--sheet-2); color: var(--ink-2);
+  font-size: var(--t-sm); font-weight: 600;
+}
+.chip .icon { width: 20px; height: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; scroll-behavior: auto !important; }
+}

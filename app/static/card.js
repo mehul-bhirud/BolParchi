@@ -33,63 +33,73 @@
 
   function notFound() {
     document.documentElement.lang = "en";
-    show([el("p", { class: "q-text", lang: "hi", text: "यह पर्ची नहीं मिली।" }),
-          el("p", { class: "q-text", lang: "en", text: "This card was not found." })]);
+    show([el("div", { class: "sheet empty" }, [
+      el("p", { class: "q-text", lang: "hi", text: "यह पर्ची नहीं मिली।" }),
+      el("p", { class: "q-text", lang: "en", text: "This card was not found." })])]);
   }
 
   /* ------------------------------------------------------------ card view */
 
-  function itemOf(n) { return card.items.find(function (i) { return i.n === n; }); }
   function linesOf(n) {
     const s = card.sentences.find(function (x) { return x.n === n; });
     return s ? s.lines : [];
   }
 
+  function chip(children) { return el("span", { class: "chip" }, children); }
+
   function medicineCard(item) {
     const lines = linesOf(item.n);
-    const head = [el("div", { class: "num", text: String(item.n) })];
     const names = [];
     if (item.name_heard) names.push(el("div", { class: "name", text: item.name_heard }));
     if (item.generic) names.push(el("div", { class: "generic", text: item.generic }));
-    head.push(el("div", { class: "names" }, names));
-    const playBtn = el("button", { type: "button", class: "med-play", "aria-label": L.play_item + " " + item.n });
-    playBtn.appendChild(BP.icon("play"));
+    const playBtn = el("button", { type: "button", class: "med-play", "aria-label": L.play_item + " " + item.n }, [BP.icon("play", null, "lg")]);
     playBtn.dataset.n = String(item.n);
-    head.push(playBtn);
+    const head = [el("div", { class: "med-no lg", text: String(item.n) }), el("div", { class: "names" }, names), playBtn];
 
     const parts = [el("div", { class: "med-head" }, head)];
     if (item.special) {
-      parts.push(el("div", { class: "extras" }, [BP.icon("question")]));
+      parts.push(el("div", { class: "chips" }, [chip([BP.icon("question")])]));
     } else if (item.as_needed) {
-      parts.push(el("div", { class: "extras" }, [BP.icon("hand")]));
+      parts.push(el("div", { class: "chips" }, [chip([BP.icon("hand")])]));
     } else {
-      parts.push(BP.dayStrip(item));
-      const extras = [];
-      if (item.food && (item.not_said || []).indexOf("food") < 0) extras.push(el("span", { class: "extra" }, [BP.icon("food_" + item.food)]));
+      parts.push(BP.dayStrip(item, L.slots));
+      const chips = [];
+      if (item.food && (item.not_said || []).indexOf("food") < 0) chips.push(chip([BP.icon("food_" + item.food)]));
       if (item.duration_days !== null && item.duration_days !== undefined) {
-        extras.push(el("span", { class: "extra" }, [BP.icon("calendar"), el("span", { text: String(item.duration_days) })]));
+        chips.push(chip([BP.icon("calendar"), el("span", { text: String(item.duration_days) })]));
       } else if (item.continue) {
-        extras.push(el("span", { class: "extra" }, [BP.icon("loop")]));
+        chips.push(chip([BP.icon("loop")]));
       }
-      if (extras.length) parts.push(el("div", { class: "extras" }, extras));
+      if (chips.length) parts.push(el("div", { class: "chips" }, chips));
     }
     parts.push(el("div", { class: "lines", lang: card.language }, lines.map(function (t) { return el("p", { text: t }); })));
-    const node = el("section", { class: "med", "data-n": String(item.n) }, parts);
-    return node;
+    return el("section", { class: "med sheet", "data-n": String(item.n) }, parts);
+  }
+
+  function cardDate() {
+    try {
+      const d = new Date(card.created_at);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleDateString(card.language + "-IN", { day: "numeric", month: "short", year: "numeric" });
+    } catch (e) { return ""; }
   }
 
   function renderCard() {
     const lang = card.language;
     const unconfirmed = card.source === "family_unconfirmed";
     const nodes = [];
+    nodes.push(el("div", { class: "topbar" }, [
+      el("span", { class: "wordmark", text: "BolParchi" }),
+      el("span", { class: "date", text: cardDate() })
+    ]));
     if (unconfirmed) {
-      nodes.push(el("div", { class: "banner amber caution", lang: lang }, [BP.icon("caution"), el("span", { text: card.opening })]));
+      nodes.push(el("div", { class: "note note-attention caution", lang: lang }, [BP.icon("caution", null, "lg"), el("span", { text: card.opening })]));
     } else {
-      nodes.push(el("p", { class: "opening", lang: lang, text: card.opening }));
+      nodes.push(el("h1", { class: "opening", lang: lang, text: card.opening }));
     }
 
-    const playAll = el("button", { type: "button", class: "primary big-btn", "aria-label": L.play });
-    const noVoice = el("p", { class: "banner amber novoice hidden", lang: lang, text: card.ui.no_voice });
+    const playAll = el("button", { type: "button", class: "btn-listen btn-lg btn-block play-all" });
+    const noVoice = el("p", { class: "note note-plain novoice hidden", lang: lang, text: card.ui.no_voice });
     nodes.push(playAll, noVoice);
 
     const list = el("div", { class: "meds" }, card.items.map(medicineCard));
@@ -102,9 +112,7 @@
     if (card.handoff !== "play_only") acts.push(actionButton("share", L.share, function () { share(toast); }));
     acts.push(actionButton("tick", L.check, startCheck));
     if (!card.private) acts.push(actionButton("doctor", L.doctor, renderDoctor));
-    const actions = el("div", { class: "actions" }, acts);
-    if (acts.length < 3) actions.style.gridTemplateColumns = "repeat(" + acts.length + ", 1fr)";
-    nodes.push(actions, toast);
+    nodes.push(el("div", { class: "actionbar" }, [toast, el("div", { class: "actions" }, acts)]));
 
     show(nodes);
 
@@ -123,7 +131,9 @@
     }
     function setPlaying(on) {
       playing = on;
-      playAll.replaceChildren(BP.icon(on ? "stop" : "play"), el("span", { text: on ? L.stop : L.play }));
+      playAll.replaceChildren(BP.icon(on ? "stop" : "play", null, "xl"), el("span", { text: on ? L.stop : L.play }));
+      playAll.classList.toggle("btn-listen", !on);
+      playAll.classList.toggle("is-stop", on);
       playAll.setAttribute("aria-label", on ? L.stop : L.play);
       if (!on) clearHighlight();
     }
@@ -160,7 +170,7 @@
   }
 
   function actionButton(iconName, label, handler) {
-    return el("button", { type: "button", onclick: handler }, [BP.icon(iconName), el("span", { text: label })]);
+    return el("button", { type: "button", onclick: handler }, [BP.icon(iconName, null, "lg"), el("span", { text: label })]);
   }
 
   function share(toast) {
@@ -193,12 +203,17 @@
 
     function speak(lines) { return BP.speakGroups([lines], card.language); }
 
-    function drawQuestion() {
+    function feedbackNote(text, kind) {
+      return el("p", { class: "note note-" + kind + " feedback", role: "status", lang: card.language },
+        [BP.icon(kind === "ok" ? "tick" : "caution"), el("span", { text: text })]);
+    }
+
+    function drawQuestion(retryNote) {
       const q = card.check[idx];
       chosen = new Set();
       const buttons = BP.SLOT_KEYS.map(function (key) {
-        const b = el("button", { type: "button", class: "slotbtn", "aria-pressed": "false", "aria-label": L.slots[key] },
-          [BP.icon(key), el("span", { text: L.slots[key] })]);
+        const b = el("button", { type: "button", class: "slotbtn", "aria-pressed": "false" },
+          [BP.icon(key, null, "lg"), el("span", { text: L.slots[key] }), el("span", { class: "tick" }, [BP.icon("tick")])]);
         b.addEventListener("click", function () {
           if (busy) return;
           if (chosen.has(key)) chosen.delete(key); else chosen.add(key);
@@ -206,20 +221,18 @@
         });
         return b;
       });
-      const done = el("button", { type: "button", class: "primary big-btn", "aria-label": L.done, onclick: function () { submit(q); } },
-        [BP.icon("tick"), el("span", { text: L.done })]);
-      const replay = el("button", { type: "button", "aria-label": L.repeat, onclick: function () { if (!busy) speak([q.question]); } }, [BP.icon("play")]);
-      show([
-        el("div", { class: "q-head" }, [
-          el("div", { class: "num", text: String(q.n) }),
-          el("div", { class: "names" }, [BP.icon("question")]),
-          replay
-        ]),
-        el("p", { class: "q-text", lang: card.language, text: q.question }),
-        el("div", { class: "slots" }, buttons),
-        done,
-        el("button", { type: "button", class: "back", onclick: renderCard }, [BP.icon("play"), el("span", { text: L.back })])
-      ]);
+      const done = el("button", { type: "button", class: "btn-primary btn-lg btn-block", onclick: function () { submit(q); } },
+        [BP.icon("tick", null, "lg"), el("span", { text: L.done })]);
+      const replay = el("button", { type: "button", class: "btn-quiet", "aria-label": L.repeat, onclick: function () { if (!busy) speak([q.question]); } },
+        [BP.icon("play"), el("span", { text: L.repeat })]);
+      const nodes = [el("div", { class: "sheet qcard" }, [
+        el("div", { class: "q-head" }, [el("div", { class: "med-no lg", text: String(q.n) }), replay]),
+        el("p", { class: "q-text", lang: card.language, text: q.question })
+      ])];
+      if (retryNote) nodes.push(feedbackNote(retryNote, "attention"));
+      nodes.push(el("div", { class: "slots" }, buttons), done,
+        el("button", { type: "button", class: "back btn-block", onclick: renderCard }, [el("span", { text: L.back })]));
+      show(nodes);
       liveId = view; /* this screen is the live one; leaving it bumps view */
       if (canSpeak) speak([q.question]);
     }
@@ -239,6 +252,8 @@
       busy = true;
       if (correct) {
         if (attempt === 2) results[idx] = true;
+        const fb = feedbackNote(card.ui.right, "ok");
+        root.querySelector(".slots").before(fb);
         if (canSpeak) await speak([card.ui.right]);
         if (!stillHere()) return;
         next();
@@ -251,7 +266,7 @@
         }
         attempt = 2;
         busy = false;
-        drawQuestion();
+        drawQuestion(card.ui.wrong);
       } else {
         next();
       }
@@ -266,11 +281,12 @@
 
     function drawSummary() {
       const marks = card.check.map(function (q, i) {
-        return el("div", { class: "sum-item" }, [el("div", { class: "num small", text: String(q.n) }), results[i] ? BP.icon("tick") : null]);
+        return el("div", { class: "sum-item sheet" }, [el("div", { class: "med-no lg", text: String(q.n) }),
+          results[i] ? BP.icon("tick", null, "xl") : null]);
       });
       show([
         el("div", { class: "summary" }, marks),
-        el("button", { type: "button", class: "primary big-btn", onclick: renderCard }, [el("span", { text: L.back })])
+        el("button", { type: "button", class: "btn-primary btn-lg btn-block", onclick: renderCard }, [el("span", { text: L.back })])
       ]);
     }
 
@@ -283,7 +299,7 @@
     const date = String(card.created_at || "").slice(0, 10);
     const head = [el("h2", { text: "Medicines as told on " + date })];
     if (card.clinic_name) head.push(el("p", { text: card.clinic_name }));
-    head.push(el("p", { text: SOURCE_EN[card.source] || card.source }));
+    head.push(el("p", { class: "src", text: SOURCE_EN[card.source] || card.source }));
 
     const cols = ["#", "Brand", "Generic", "Strength", "Amount", "M-A-E-N", "Food", "Duration"];
     const rows = card.items.map(function (it) {
@@ -300,12 +316,12 @@
       el("tbody", {}, rows)
     ]);
 
-    show([el("div", { class: "doc", lang: "en" }, [
-      el("div", {}, head),
+    show([el("div", { class: "doc sheet", lang: "en" }, [
+      el("div", { class: "doc-head" }, head),
       el("div", { class: "tablewrap" }, [table]),
       el("p", { class: "said", text: "Speaker said: " + (card.source_text || "") }),
       el("p", { class: "notice", text: "This card relays what the patient was told. It is not a prescription." }),
-      el("button", { type: "button", class: "back", onclick: renderCard }, [el("span", { text: "Back" })])
+      el("button", { type: "button", class: "back btn-block", onclick: renderCard }, [el("span", { text: "Back" })])
     ])]);
   }
 

@@ -2,101 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f3ea">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1512">
 <title>BolParchi</title>
-<link rel="icon" href="/static/icons/play.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icons/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/base.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<div class="wrap">
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>BolParchi</span></div>
+    <ol class="steps" id="steps" aria-label="Progress">
+      <li data-step="1">Speak</li>
+      <li data-step="2">Check</li>
+      <li data-step="3">Hand over</li>
+    </ol>
+    <button id="change-role" class="role-chip hidden" type="button" aria-label="Change who is speaking"></button>
+  </div>
+</header>
+
+<main class="shell">
 
   <!-- S0: who is speaking -->
   <section id="s0" class="screen hidden" aria-labelledby="s0-title">
-    <h1 id="s0-title">BolParchi</h1>
-    <p>Who is using this device?</p>
-    <div class="stack">
-      <button class="primary big" data-role="doctor">I am the doctor / clinic</button>
-      <button class="big" data-role="family">I am family</button>
+    <h1 id="s0-title" class="title">Spoken once. Understood at home.</h1>
+    <p class="lede">Turn the medicine instructions you say aloud into a card the patient can hear again, in their own language.</p>
+    <p class="eyebrow">Who is using this phone?</p>
+    <div class="choices">
+      <button class="choice" data-role="doctor" type="button">
+        <span class="choice-icon"><span class="icon lg" style="--icon:url('/static/icons/doctor.svg')" aria-hidden="true"></span></span>
+        <span class="choice-text"><strong>Doctor or clinic</strong><span>You tell the patient the medicines.</span></span>
+      </button>
+      <button class="choice" data-role="family" type="button">
+        <span class="choice-icon"><span class="icon lg" style="--icon:url('/static/icons/family.svg')" aria-hidden="true"></span></span>
+        <span class="choice-text"><strong>Family member</strong><span>You repeat the medicines back to the doctor or chemist.</span></span>
+      </button>
     </div>
   </section>
 
-  <!-- S1: dictate -->
+  <!-- S1: speak -->
   <section id="s1" class="screen hidden" aria-labelledby="s1-title">
-    <div class="topline">
-      <h1 id="s1-title">BolParchi</h1>
-      <button id="change-role" class="link">Change: <span id="role-label"></span></button>
+    <h1 id="s1-title" class="title">Say the medicines</h1>
+    <p id="s1-lead" class="lede"></p>
+    <p id="family-helper" class="note note-plain hidden"><span class="icon" style="--icon:url('/static/icons/speech.svg')" aria-hidden="true"></span>
+      <span>Say: <q lang="hi-Latn">Doctor sahab, ek baar dohra deta hoon, sahi hai na?</q></span></p>
+
+    <div class="dictate sheet">
+      <label for="dictation" class="dictate-label">
+        <span class="icon" style="--icon:url('/static/icons/mic.svg')" aria-hidden="true"></span>
+        Speak with Wispr Flow, or type
+      </label>
+      <textarea id="dictation" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="Pan 40 ek goli subah khali pet 5 din."></textarea>
+      <div class="dictate-tools">
+        <button id="example" class="btn-quiet" type="button">Try an example</button>
+        <button id="mic" class="btn-quiet hidden" type="button"><span class="icon" style="--icon:url('/static/icons/mic.svg')" aria-hidden="true"></span><span>Browser mic</span></button>
+      </div>
     </div>
-    <p id="s1-lead"></p>
-    <p id="family-helper" class="muted hidden">Say: <q lang="hi-Latn">Doctor sahab, ek baar dohra deta hoon, sahi hai na?</q></p>
-    <p class="order"><strong>Name and strength → how much → when → food → days</strong><br>
-      <span lang="hi">नाम → कितनी → कब → खाने से पहले या बाद → कितने दिन</span></p>
-    <label for="dictation" class="visually-hidden">Medicines</label>
-    <textarea id="dictation" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false"
-      placeholder="Pan 40 ek goli subah khali pet 5 din."></textarea>
-    <p class="muted">Do not say the patient's name. Use Wispr Flow to speak into the box, or type.</p>
-    <div class="row">
-      <button id="mic" class="hidden"><img class="icon" src="/static/icons/mic.svg" alt="">Use browser mic</button>
-      <button id="make-card" class="primary">Make card</button>
+
+    <div class="order" aria-label="Say each medicine in this order">
+      <span class="order-title">For each medicine, say</span>
+      <ol>
+        <li><b>1</b>Name &amp; strength</li>
+        <li><b>2</b>How much</li>
+        <li><b>3</b>When</li>
+        <li><b>4</b>Food</li>
+        <li><b>5</b>Days</li>
+      </ol>
+      <span class="order-hi" lang="hi">नाम · कितनी · कब · खाने से पहले/बाद · कितने दिन</span>
     </div>
-    <p id="s1-error" class="banner red hidden" role="alert"></p>
-    <p id="mode-note" class="muted"></p>
+
+    <p class="fineprint"><span class="icon" style="--icon:url('/static/icons/lock.svg')" aria-hidden="true"></span>Don't say the patient's name. Nothing personal is stored.</p>
+    <p id="s1-error" class="note note-danger hidden" role="alert"></p>
+    <p id="mode-note" class="fineprint muted"></p>
+
+    <div class="actionbar">
+      <button id="make-card" class="btn-primary btn-lg btn-block" type="button">Make card</button>
+    </div>
   </section>
 
-  <!-- S2: review -->
+  <!-- S2: check -->
   <section id="s2" class="screen hidden" aria-labelledby="s2-title">
-    <h1 id="s2-title">Check the card</h1>
-    <div class="said"><div class="muted">You said</div><p id="said-text"></p></div>
+    <h1 id="s2-title" class="title">Check the card</h1>
+    <p class="lede">This is what was understood. Fix anything marked, then choose the patient's language.</p>
+
+    <div class="said sheet">
+      <div class="said-head"><span class="icon" style="--icon:url('/static/icons/speech.svg')" aria-hidden="true"></span>You said</div>
+      <p id="said-text"></p>
+    </div>
     <div id="unused" class="hidden"></div>
-    <div id="rows"></div>
-    <div class="row">
-      <button id="add-row">Add medicine</button>
-      <button id="speak-again">Speak again</button>
+
+    <div id="rows" class="rows"></div>
+    <div class="row-tools">
+      <button id="add-row" type="button"><span class="icon" style="--icon:url('/static/icons/plus.svg')" aria-hidden="true"></span>Add medicine</button>
+      <button id="speak-again" class="btn-quiet" type="button">Speak again</button>
     </div>
 
-    <h2>Patient's language</h2>
-    <div id="languages" class="row wrap-row" role="group" aria-label="Patient's language"></div>
+    <h2 class="section-title">Patient's language</h2>
+    <div id="languages" class="langs" role="group" aria-label="Patient's language"></div>
 
-    <div class="switches">
-      <label class="switch"><input type="checkbox" id="private"> <span><strong>Private card: leave medicine names out</strong><br>
-        <span class="muted">For medicines the patient may not want others to see. The patient matches by the number on the strip.</span></span></label>
-      <label class="switch"><input type="checkbox" id="play-only"> <span><strong>Play here only: no link, no QR code</strong></span></label>
+    <div class="options sheet">
+      <label class="option">
+        <span class="option-text"><strong>Private card</strong><span>Leave medicine names out. The patient matches by the number on the strip.</span></span>
+        <input type="checkbox" id="private" class="switch">
+      </label>
+      <label class="option">
+        <span class="option-text"><strong>Play here only</strong><span>No link or QR code. Play and print on this device.</span></span>
+        <input type="checkbox" id="play-only" class="switch">
+      </label>
     </div>
 
-    <div id="preview" class="hidden" aria-live="polite">
-      <h2>The patient will hear this</h2>
+    <div id="preview" class="preview sheet hidden" aria-live="polite">
+      <div class="preview-head"><span class="icon" style="--icon:url('/static/icons/play.svg')" aria-hidden="true"></span><h2>The patient will hear</h2></div>
       <div id="preview-body"></div>
     </div>
 
-    <p id="s2-error" class="banner red hidden" role="alert"></p>
-    <div id="confirm-doctor" class="row">
-      <button id="confirm" class="primary big" disabled>Confirm and speak</button>
-    </div>
-    <div id="confirm-family" class="stack hidden">
-      <button id="confirm-yes" class="primary big" disabled>Doctor or chemist heard this and said yes</button>
-      <button id="confirm-memory" class="big quiet" disabled>I wrote this from memory</button>
+    <p id="s2-error" class="note note-danger hidden" role="alert"></p>
+
+    <div class="actionbar">
+      <p id="confirm-hint" class="actionbar-hint"></p>
+      <div id="confirm-doctor">
+        <button id="confirm" class="btn-primary btn-lg btn-block" type="button" disabled>Confirm and speak</button>
+      </div>
+      <div id="confirm-family" class="stack hidden">
+        <button id="confirm-yes" class="btn-primary btn-lg btn-block" type="button" disabled>Doctor or chemist said yes</button>
+        <button id="confirm-memory" class="btn-block" type="button" disabled>I wrote this from memory</button>
+      </div>
     </div>
   </section>
 
-  <!-- S3: hand-off -->
+  <!-- S3: hand over -->
   <section id="s3" class="screen hidden" aria-labelledby="s3-title">
-    <h1 id="s3-title">Card ready</h1>
-    <button id="play" class="primary huge"><img class="icon" src="/static/icons/play.svg" alt="">Play</button>
-    <p id="no-voice" class="banner amber hidden"></p>
-    <p class="banner amber" id="number-reminder">Write 1, 2, 3 on the strips to match the card.</p>
-    <div id="handoff-link">
+    <div class="done-head">
+      <span class="done-badge"><span class="icon lg" style="--icon:url('/static/icons/tick.svg')" aria-hidden="true"></span></span>
+      <h1 id="s3-title" class="title">Card ready</h1>
+    </div>
+    <button id="play" class="btn-listen btn-lg btn-block" type="button"><span class="icon xl" style="--icon:url('/static/icons/play.svg')" aria-hidden="true"></span><span>Play for the patient</span></button>
+    <p id="no-voice" class="note note-attention hidden"></p>
+    <p class="note note-plain"><span class="icon" style="--icon:url('/static/icons/pen.svg')" aria-hidden="true"></span><span>Write <b>1, 2, 3</b> on the strips so they match the card.</span></p>
+
+    <div id="handoff-link" class="qr-card sheet">
       <div class="qrbox" id="qr"></div>
-      <p class="code-line">Code <strong id="short-code"></strong><br><span class="muted">or open: <span id="code-url"></span></span></p>
-      <a id="open-card" class="button" target="_blank" rel="noopener">Open patient page</a>
+      <div class="qr-text">
+        <span class="eyebrow">Patient scans this, or opens</span>
+        <span class="code num" id="short-code"></span>
+        <span class="code-url" id="code-url"></span>
+        <a id="open-card" class="btn btn-quiet" target="_blank" rel="noopener">Open patient page</a>
+      </div>
     </div>
-    <div class="row">
-      <a id="print" class="button" target="_blank" rel="noopener"><img class="icon" src="/static/icons/print.svg" alt="">Print slip</a>
-      <button id="next" class="primary">Next patient</button>
+
+    <div class="row-tools">
+      <a id="print" class="btn" target="_blank" rel="noopener"><span class="icon" style="--icon:url('/static/icons/print.svg')" aria-hidden="true"></span>Print picture slip</a>
     </div>
-    <div id="handoff-preview"></div>
+
+    <h2 class="section-title">On the card</h2>
+    <div id="handoff-preview" class="rows"></div>
+
+    <div class="actionbar">
+      <button id="next" class="btn-primary btn-lg btn-block" type="button">Next patient</button>
+    </div>
   </section>
 
-</div>
+</main>
 <script src="/static/common.js"></script>
 <script src="/static/app.js"></script>
 </body>
