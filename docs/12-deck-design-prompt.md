@@ -1,10 +1,10 @@
 # Prompt for Claude Design: BolParchi pitch deck
 
-Copy everything below the line into Claude Design. Attach 3 or 4 phone screenshots of the live app (doctor review card, patient page, print slip) if you have them.
+Copy everything below the line into Claude Design. Attach the logo `app/static/icons/logo.svg` and these screenshots from `docs/screenshots/`: `02-doctor-review-mobile.png`, `06-doctor-handoff-qr-mobile.png`, `07-patient-card-mobile.png`, `09-print-slip.png` (optionally `05-doctor-bengali-check-desktop.png`).
 
 ---
 
-Design a 12-slide, 16:9 pitch deck for **BolParchi**, a hackathon entry (Scaler x Wispr "India Runs on Voice", theme: Healthcare access). It will be exported to PDF and read by judges who score the **words**, so every slide must stand on its own without a speaker. Text must stay real, selectable text, never baked into images.
+Design a 12-slide, 16:9 pitch deck for **BolParchi** (logo and app screenshots attached), a hackathon entry (Scaler x Wispr "India Runs on Voice", theme: Healthcare access). It will be exported to PDF and read by judges who score the **words**, so every slide must stand on its own without a speaker. Text must stay real, selectable text, never baked into images.
 
 ## Who reads it and what they must take away
 
@@ -19,15 +19,17 @@ Judges skim the PDF. In under 2 minutes they must understand: the problem is rea
   - pharmacy green `#0f5b45` (primary; dark section slides), green-soft `#e3efe8`
   - marigold `#f2a516` (accent only: sound, listening, one highlight per slide), marigold-soft `#fdf0d2`
   - amber attention `#8a4b00` on `#fff1d9` (only for "missing" or "not proven")
-- Type: DM Sans for everything; Noto Sans Devanagari / Noto Sans Bengali for Indian-language lines. Big confident headlines (one sentence each), body never below 18 pt in the PDF.
+- Logo (attached as `logo.svg`): a rounded green tile `#0f5b45` with a cream speech bubble shaped like a prescription slip ("parchi"), a folded marigold corner `#f2a516` and four green voice bars inside. Use the file as given; do not redraw, recolour or stretch it. Put it on the cover (large) and small beside the wordmark in each slide's footer.
+- Wordmark: "BolParchi" set in Baloo 2 ExtraBold (800), two-tone: "Bol" in green `#0f5b45`, "Parchi" in ink `#14251e` (on green slides, "Bol" in marigold `#f2a516` and "Parchi" in cream `#fffdf8`). Always one word, capital B and P.
+- Type: headlines and big numbers in **Baloo 2** (Google Fonts; Bold 700, ExtraBold 800 for the cover and stats), tight line height (about 1.15). Body and labels in **Noto Sans** (400/500). Indian-language lines: Baloo 2 for Hindi/Marathi (it covers Devanagari), Noto Sans Bengali for Bengali. Big confident headlines (one sentence each), body never below 18 pt in the PDF.
 - Use simple line icons (sun-to-moon day strip, speaker, QR, printer, family, lock). No stock photos of doctors, no emoji, no gradients, no 3D, no clip art.
 - Stats as large numerals with a one-line label. Sources in small text at the foot of the slide, still readable.
-- Where a screenshot is attached, place it inside a plain phone frame; otherwise draw a clean, simple mock of the card (numbered medicine, day strip, food chip, days).
+- Use the attached screenshots: the review card (02) on slide 4 or 10, the "Card ready" QR screen (06) on slide 4, the Bengali patient page (07) on slide 5, the print slip (09) on slide 8. Place phone shots in a plain phone frame, crop to the relevant part, never shrink them so small the text cannot be read. Do not redraw the app.
 - Consistent grid: eyebrow label, headline, content, footnote. Slide number bottom-right.
 
 ## Do not
 
-- Do not add claims, numbers, logos, testimonials or partner names that are not below.
+- Do not add claims, numbers, testimonials, partner names or any logo other than the attached BolParchi logo.
 - Do not say "AI-powered". The reader is rule-based on purpose.
 - Do not shrink text to fit; cut words or split instead. Nothing may overlap or run off the slide.
 
