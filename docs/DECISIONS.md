@@ -16,3 +16,4 @@ Choices made during the build where the specs were unclear or were narrowed.
 | D11 | 28 Nov | `TRUSTED_PROXY=1` makes rate limits use the first `X-Forwarded-For` address. Off by default. Set it for a hosted live link | Behind a proxy every visitor otherwise shares one rate-limit bucket |
 | D12 | 28 Nov | Part-day durations ("1.5 din") are not read; the words are shown as unused | Never round a value the speaker said |
 | D10 | 28 Nov | Brand and generic names on stored cards are re-derived from the drug list on the server; the client value is ignored | Review finding: client text could reach the patient |
+| D13 | 28 Nov | Cards are stored in Postgres when `DATABASE_URL` is set; SQLite otherwise. `render.yaml` deploys the free Render web service with a free Render Postgres | Free Render web services lose their filesystem on every sleep, restart and redeploy |

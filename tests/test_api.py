@@ -1,5 +1,6 @@
 """API tests (docs/06-test-plan.md section 2.4). No keys, no network."""
 
+import os
 import re
 
 import pytest
@@ -12,9 +13,16 @@ from app.sentences import medicine_lines, opening_line
 EXAMPLE = "Pan 40 ek goli subah khali pet 5 din. Azee 500 ek goli raat khane ke baad 3 din."
 
 
-@pytest.fixture
-def client(tmp_path):
-    app = create_app(Settings(data_dir=tmp_path, public_base_url="", clinic_name="Test Clinic"))
+PG_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+@pytest.fixture(params=["sqlite"] + (["postgres"] if PG_URL else []))
+def client(request, tmp_path):
+    url = PG_URL if request.param == "postgres" else ""
+    app = create_app(Settings(data_dir=tmp_path, public_base_url="", clinic_name="Test Clinic",
+                              database_url=url))
+    if url:
+        app.state.store.reset_for_tests()
     with TestClient(app) as c:
         yield c
 

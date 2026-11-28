@@ -1,0 +1,24 @@
+# Render Blueprint for the BolParchi live link (free plan).
+# Free web services sleep after 15 minutes idle and have no lasting disk, so cards are
+# stored in a free Render Postgres database. That database expires 30 days after creation.
+services:
+  - type: web
+    runtime: docker
+    name: bolparchi
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: TRUSTED_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bolparchi-db
+          property: connectionString
+
+databases:
+  - name: bolparchi-db
+    plan: free
+    databaseName: bolparchi
+    user: bolparchi

@@ -18,7 +18,7 @@ from app.pipeline import read_text
 from app.printview import render_print
 from app.qr import qr_svg
 from app.reader import SLOT_KEYS, new_item
-from app.store import Store
+from app.store import open_store
 
 APP_DIR = Path(__file__).parent
 STATIC_DIR = APP_DIR / "static"
@@ -232,7 +232,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
-    app.state.store = Store(settings.data_dir)
+    app.state.store = open_store(settings.data_dir, settings.database_url)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")
     parse_limit = _RateLimiter(60, 60)
     write_limit = _RateLimiter(120, 60)

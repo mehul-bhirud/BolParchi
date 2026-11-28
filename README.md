@@ -38,6 +38,15 @@ Speak each medicine in this order: name and strength → how much → when → f
 
 Optional settings are listed in `.env.example`. Set `PUBLIC_BASE_URL` (and `TRUSTED_PROXY=1`) when hosting a live link so QR codes point to it.
 
+## Live link on Render (free)
+
+`render.yaml` is a Render Blueprint: a free Docker web service plus a free Postgres database.
+
+1. On render.com, choose **New → Blueprint**, connect GitHub, pick this repository, and apply.
+2. Render builds the Docker image, creates the database and sets `DATABASE_URL` itself. QR codes use Render's own address (`RENDER_EXTERNAL_URL`) unless `PUBLIC_BASE_URL` is set.
+
+Free limits: the service sleeps after 15 minutes idle and takes about a minute to wake; the free database expires 30 days after creation. Cards are kept in Postgres, so they survive sleep and restarts.
+
 ## Safety design
 
 - **Relay only.** No diagnosis, advice, dose checking or chatbot.

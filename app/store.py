@@ -1,8 +1,13 @@
-"""SQLite storage for cards and events. Standard library only."""
+"""Storage for cards and events.
+
+SQLite (a file in DATA_DIR) by default. Postgres when DATABASE_URL is set, for hosts whose
+filesystem does not last, such as free Render web services.
+"""
 
 import json
 import secrets
 import sqlite3
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,7 +27,7 @@ CREATE TABLE IF NOT EXISTS cards (
     seconds_to_confirm INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id {event_id},
     card_id TEXT NOT NULL REFERENCES cards(id),
     kind TEXT NOT NULL,
     item_n INTEGER,
@@ -37,21 +42,38 @@ def _now() -> str:
 
 
 class Store:
-    def __init__(self, data_dir: Path):
-        data_dir.mkdir(parents=True, exist_ok=True)
-        self.path = data_dir / "bolparchi.db"
+    """Shared logic. Subclasses supply connections, placeholder style and schema details."""
+
+    placeholder = "?"
+    event_id = "INTEGER PRIMARY KEY AUTOINCREMENT"
+    integrity_errors: tuple = (sqlite3.IntegrityError,)
+
+    def _connect(self):
+        raise NotImplementedError
+
+    def _sql(self, sql: str) -> str:
+        return sql.replace("?", self.placeholder)
+
+    def _run(self, sql: str, params: tuple = (), fetch: str | None = None):
         with self._connect() as conn:
-            conn.executescript(_SCHEMA)
+            cursor = conn.execute(self._sql(sql), params)
+            if fetch == "one":
+                row = cursor.fetchone()
+                return dict(row) if row else None
+            if fetch == "all":
+                return [dict(r) for r in cursor.fetchall()]
+            return None
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path)
-        conn.row_factory = sqlite3.Row
-        return conn
+    def _create_schema(self) -> None:
+        with self._connect() as conn:
+            for statement in _SCHEMA.format(event_id=self.event_id).split(";"):
+                if statement.strip():
+                    conn.execute(statement)
 
-    def _new_short_code(self, conn: sqlite3.Connection) -> str:
+    def _new_short_code(self) -> str:
         for _ in range(50):
             code = f"{secrets.randbelow(1_000_000):06d}"
-            if not conn.execute("SELECT 1 FROM cards WHERE short_code = ?", (code,)).fetchone():
+            if not self._run("SELECT 1 AS hit FROM cards WHERE short_code = ?", (code,), "one"):
                 return code
         raise RuntimeError("could not allocate a short code")
 
@@ -60,51 +82,77 @@ class Store:
                     edits: int, seconds_to_confirm: int) -> dict:
         card_id = secrets.token_urlsafe(16)  # 22 characters
         for attempt in range(5):
+            short_code = None if handoff == "play_only" else self._new_short_code()
             try:
-                self._insert(card_id, language, source, private, handoff, source_text, items,
-                             reader_mode, edits, seconds_to_confirm)
+                self._run(
+                    "INSERT INTO cards (id, short_code, created_at, language, source, private, handoff,"
+                    " source_text, items_json, reader_mode, edits, seconds_to_confirm)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (card_id, short_code, _now(), language, source, int(private), handoff,
+                     source_text, json.dumps(items, ensure_ascii=False), reader_mode,
+                     edits, seconds_to_confirm))
                 break
-            except sqlite3.IntegrityError:   # a short code was taken between check and insert
+            except self.integrity_errors:   # a short code was taken between check and insert
                 if attempt == 4:
                     raise
         return self.get_card(card_id)
 
-    def _insert(self, card_id, language, source, private, handoff, source_text, items,
-                reader_mode, edits, seconds_to_confirm) -> None:
-        with self._connect() as conn:
-            short_code = None if handoff == "play_only" else self._new_short_code(conn)
-            conn.execute(
-                "INSERT INTO cards (id, short_code, created_at, language, source, private, handoff,"
-                " source_text, items_json, reader_mode, edits, seconds_to_confirm)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (card_id, short_code, _now(), language, source, int(private), handoff,
-                 source_text, json.dumps(items, ensure_ascii=False), reader_mode,
-                 edits, seconds_to_confirm),
-            )
-
     def get_card(self, card_id: str) -> dict | None:
-        with self._connect() as conn:
-            row = conn.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
-        if row is None:
+        card = self._run("SELECT * FROM cards WHERE id = ?", (card_id,), "one")
+        if card is None:
             return None
-        card = dict(row)
         card["items"] = json.loads(card.pop("items_json"))
         card["private"] = bool(card["private"])
         return card
 
     def find_by_short_code(self, short_code: str) -> str | None:
-        with self._connect() as conn:
-            row = conn.execute("SELECT id FROM cards WHERE short_code = ?", (short_code,)).fetchone()
+        row = self._run("SELECT id FROM cards WHERE short_code = ?", (short_code,), "one")
         return row["id"] if row else None
 
     def add_event(self, card_id: str, kind: str, item_n: int | None, correct: bool | None) -> None:
-        with self._connect() as conn:
-            conn.execute(
-                "INSERT INTO events (card_id, kind, item_n, correct, created_at) VALUES (?, ?, ?, ?, ?)",
-                (card_id, kind, item_n, None if correct is None else int(correct), _now()),
-            )
+        self._run("INSERT INTO events (card_id, kind, item_n, correct, created_at) VALUES (?, ?, ?, ?, ?)",
+                  (card_id, kind, item_n, None if correct is None else int(correct), _now()))
 
     def events(self, card_id: str) -> list[dict]:
-        with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM events WHERE card_id = ? ORDER BY id", (card_id,)).fetchall()
-        return [dict(r) for r in rows]
+        return self._run("SELECT * FROM events WHERE card_id = ? ORDER BY id", (card_id,), "all")
+
+    def reset_for_tests(self) -> None:
+        self._run("DELETE FROM events")
+        self._run("DELETE FROM cards")
+
+
+class SqliteStore(Store):
+    def __init__(self, data_dir: Path):
+        data_dir.mkdir(parents=True, exist_ok=True)
+        self.path = data_dir / "bolparchi.db"
+        self._create_schema()
+
+    @contextmanager
+    def _connect(self):
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.row_factory = sqlite3.Row
+            with conn:   # commit on success, roll back on error
+                yield conn
+
+
+class PostgresStore(Store):
+    placeholder = "%s"
+    event_id = "BIGSERIAL PRIMARY KEY"
+
+    def __init__(self, database_url: str):
+        import psycopg   # only needed when DATABASE_URL is set
+        from psycopg.rows import dict_row
+
+        self._psycopg, self._dict_row, self.url = psycopg, dict_row, database_url
+        self.integrity_errors = (psycopg.errors.IntegrityError,)
+        self._create_schema()
+
+    def _connect(self):
+        # psycopg's connection context manager commits on success and closes the connection.
+        return self._psycopg.connect(self.url, row_factory=self._dict_row)
+
+
+def open_store(data_dir: Path, database_url: str = "") -> Store:
+    if database_url:
+        return PostgresStore(database_url)
+    return SqliteStore(data_dir)
