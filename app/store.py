@@ -59,6 +59,18 @@ class Store:
                     source_text: str, items: list, reader_mode: str,
                     edits: int, seconds_to_confirm: int) -> dict:
         card_id = secrets.token_urlsafe(16)  # 22 characters
+        for attempt in range(5):
+            try:
+                self._insert(card_id, language, source, private, handoff, source_text, items,
+                             reader_mode, edits, seconds_to_confirm)
+                break
+            except sqlite3.IntegrityError:   # a short code was taken between check and insert
+                if attempt == 4:
+                    raise
+        return self.get_card(card_id)
+
+    def _insert(self, card_id, language, source, private, handoff, source_text, items,
+                reader_mode, edits, seconds_to_confirm) -> None:
         with self._connect() as conn:
             short_code = None if handoff == "play_only" else self._new_short_code(conn)
             conn.execute(
@@ -69,7 +81,6 @@ class Store:
                  source_text, json.dumps(items, ensure_ascii=False), reader_mode,
                  edits, seconds_to_confirm),
             )
-        return self.get_card(card_id)
 
     def get_card(self, card_id: str) -> dict | None:
         with self._connect() as conn:

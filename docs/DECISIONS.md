@@ -11,3 +11,6 @@ Choices made during the build where the specs were unclear or were narrowed.
 | D5 | 28 Nov | Drug-name spoken forms are not used; names are spoken as written | Fixture lines in `04-language-templates.md` show names as written. Fewer moving parts |
 | D6 | 28 Nov | Amounts with unit `ml` are spoken as digits | Fixture S4 shows `10 ml`; measures read better as digits |
 | D7 | 28 Nov | `subah shaam` is treated as explicit slot words (morning and evening) | Matches parser spec 5.4 note and fixture F18 |
+| D8 | 28 Nov | Request-size limit checks Content-Length only; chunked bodies are not capped. Uvicorn runs without proxy headers, so behind a hosting proxy set `PUBLIC_BASE_URL` for correct QR links | Low risk for a prototype; trusting forwarded headers made the rate limiter spoofable |
+| D9 | 28 Nov | Conflicting values in one medicine are never resolved by the reader: two amounts mark it special; two durations or two food phrases leave the field empty and show the words as unused | Review finding: the first version kept the first value silently |
+| D10 | 28 Nov | Brand and generic names on stored cards are re-derived from the drug list on the server; the client value is ignored | Review finding: client text could reach the patient |

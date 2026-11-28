@@ -10,6 +10,7 @@ from app import vocab
 from app.vocab import fold
 
 MAX_ITEMS = 12
+MAX_DAYS = 365
 SLOT_KEYS = ("morning", "afternoon", "evening", "night")
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -154,16 +155,19 @@ def _match_at(tokens: list, i: int, pattern: tuple):
 
 
 def _scan(tokens: list, table: list) -> list:
-    """Consume every occurrence of any phrase in `table`. Returns (value, captured) hits."""
+    """Consume every occurrence of any phrase in `table`.
+
+    Returns (value, captured, tokens) hits."""
     hits = []
     i = 0
     while i < len(tokens):
         for pattern, value in table:
             captured = _match_at(tokens, i, pattern)
             if captured is not None:
-                for t in tokens[i:i + len(pattern)]:
+                matched = tokens[i:i + len(pattern)]
+                for t in matched:
                     t.used = True
-                hits.append((value, captured))
+                hits.append((value, captured, matched))
                 i += len(pattern) - 1
                 break
         i += 1
@@ -206,7 +210,9 @@ def _read_name(tokens: list, item: dict) -> None:
     item["name_heard"] = " ".join(heard)
 
 
-def _read_amounts(tokens: list, item: dict) -> None:
+def _read_amounts(tokens: list, item: dict) -> bool:
+    """Read "<number> <unit>". Returns True when two different amounts were said."""
+    conflict = False
     for i in range(len(tokens) - 1):
         a, b = tokens[i], tokens[i + 1]
         if a.used or b.used or b.key not in _UNITS:
@@ -219,9 +225,16 @@ def _read_amounts(tokens: list, item: dict) -> None:
             item["amount"] = value
             item["unit"] = _UNITS[b.key]
             item["unit_source"] = "said"
+        elif (item["amount"], item["unit"]) != (value, _UNITS[b.key]):
+            conflict = True
+    return conflict
 
 
-def _read_durations(tokens: list, item: dict) -> None:
+def _read_durations(tokens: list, item: dict) -> bool:
+    """Read "<number> <day|week|month>". Out-of-range values stay unused.
+
+    Returns True when two different durations were said; the field is then left empty."""
+    days_said = []
     for i in range(len(tokens) - 1):
         a, b = tokens[i], tokens[i + 1]
         if a.used or b.used or b.key not in _DURATION_UNITS:
@@ -229,9 +242,18 @@ def _read_durations(tokens: list, item: dict) -> None:
         value = _number(a)
         if value is None:
             continue
-        a.used = b.used = True
-        if item["duration_days"] is None:
-            item["duration_days"] = int(value * _DURATION_UNITS[b.key])
+        days = round(value * _DURATION_UNITS[b.key])
+        if not 1 <= days <= MAX_DAYS:
+            continue
+        days_said.append((days, a, b))
+    distinct = {d for d, _, _ in days_said}
+    if len(distinct) == 1:
+        for _, a, b in days_said:
+            a.used = b.used = True
+        item["duration_days"] = days_said[0][0]
+    elif len(distinct) > 1:
+        return True   # every duration phrase stays unused, so the speaker sees them all
+    return False
 
 
 def _read_segment(tokens: list, n: int, source_text: str):
@@ -242,18 +264,23 @@ def _read_segment(tokens: list, n: int, source_text: str):
     if _scan(rest, _SPECIAL):
         item["special"] = True
 
-    for _, captured in _scan(rest, _LIMITS):
+    for _, captured, _ in _scan(rest, _LIMITS):
         item["max_per_day"] = int(captured[0])
         item["as_needed"] = True
-    for reason, _ in _scan(rest, _REASONS):
+    for reason, _, _ in _scan(rest, _REASONS):
         item["as_needed"] = True
         item["as_needed_reason"] = reason
     if _scan(rest, _AS_NEEDED):
         item["as_needed"] = True
 
     food_hits = _scan(rest, _FOOD)
-    if food_hits:
+    if len({value for value, _, _ in food_hits}) == 1:
         item["food"] = food_hits[0][0]
+    else:
+        # Conflicting food words: guess nothing and show them all to the speaker.
+        for _, _, matched in food_hits:
+            for t in matched:
+                t.used = False
 
     pattern_slots, pattern_amounts = set(), []
     for t in rest:
@@ -266,25 +293,25 @@ def _read_segment(tokens: list, n: int, source_text: str):
 
     # Multi-word time phrases ("subah shaam", "sone se pehle") go before frequency phrases.
     explicit_slots = set()
-    for slots, _ in _scan(rest, [p for p in _SLOTS if len(p[0]) > 1]):
+    for slots, _, _ in _scan(rest, [p for p in _SLOTS if len(p[0]) > 1]):
         explicit_slots |= set(slots)
     frequency_slots = set()
     frequency_said = False
-    for slots, _ in _scan(rest, _FREQUENCY):
+    for slots, _, _ in _scan(rest, _FREQUENCY):
         frequency_slots |= set(slots)
         frequency_said = True
 
-    _read_amounts(rest, item)
-    _read_durations(rest, item)
+    amount_conflict = _read_amounts(rest, item)
+    duration_conflict = _read_durations(rest, item)
 
     if _scan(rest, _CONTINUE_ALWAYS):
         item["continue"] = True
     continue_if_no_duration = bool(_scan(rest, _CONTINUE_IF_NO_DURATION))
 
-    for slots, _ in _scan(rest, _SLOTS):
+    for slots, _, _ in _scan(rest, _SLOTS):
         explicit_slots |= set(slots)
 
-    if continue_if_no_duration and item["duration_days"] is None:
+    if continue_if_no_duration and item["duration_days"] is None and not duration_conflict:
         item["continue"] = True
 
     # Resolve times of day.
@@ -302,8 +329,8 @@ def _read_segment(tokens: list, n: int, source_text: str):
     for k in SLOT_KEYS:
         item["slots"][k] = k in chosen
 
-    if pattern_amounts:
-        if len(set(pattern_amounts)) > 1:
+    if amount_conflict or pattern_amounts:
+        if amount_conflict or len(set(pattern_amounts)) > 1:
             item["special"] = True
             item["amount"] = None
             item["unit"] = None

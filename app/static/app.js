@@ -39,7 +39,20 @@
   }
   function allClear() { return state.items.length > 0 && state.items.every(function (it) { return problems(it).length === 0; }); }
 
-  function touched() { state.edits += 1; renderRows(); schedulePreview(); }
+  // "Not said" only stands while the field is empty; filling the field withdraws it.
+  function clearFilledNotSaid(item) {
+    const filled = { amount: item.amount !== null, unit: Boolean(item.unit),
+      slots: BP.SLOT_KEYS.some(function (k) { return item.slots[k]; }), food: Boolean(item.food),
+      duration_days: item.duration_days !== null };
+    item.not_said = item.not_said.filter(function (f) { return !filled[f]; });
+  }
+
+  function touched() {
+    state.edits += 1;
+    state.items.forEach(clearFilledNotSaid);
+    renderRows();
+    schedulePreview();
+  }
 
   // ------------------------------------------------------------ S0 / S1
   function setRole(role) {
@@ -178,6 +191,7 @@
       onchange: function (e) {
         item.name_heard = e.target.value.trim(); item.name_core = item.name_heard;
         item.name_matched = null; item.generic = null; item.match_status = "unmatched"; item.match_options = [];
+        item.strength = null;
         touched();
       } });
     const tags = [];
@@ -327,6 +341,9 @@
     const error = $("s2-error");
     error.classList.add("hidden");
     const source = sourceFor(kind);
+    const buttons = ["confirm", "confirm-yes", "confirm-memory"].map($);
+    if (buttons.some(function (b) { return b.dataset.busy; })) return;   // no double cards
+    buttons.forEach(function (b) { b.dataset.busy = "1"; b.disabled = true; });
     try {
       const preview = await BP.api("/api/preview", { method: "POST", body: {
         items: state.items, language: state.language, source: source, private: $("private").checked } });
@@ -342,6 +359,9 @@
     } catch (err) {
       error.textContent = "Card not saved. Try again. (" + err.message + ")";
       error.classList.remove("hidden");
+    } finally {
+      buttons.forEach(function (b) { delete b.dataset.busy; });
+      renderRows();
     }
   }
   $("confirm").addEventListener("click", function () { confirm("yes"); });
@@ -380,10 +400,9 @@
     const ok = await BP.canSpeak(lang);
     const note = $("no-voice");
     if (!ok) {
-      try {
-        const data = await BP.api("/api/cards/" + state.card.id);
-        note.textContent = data.ui.no_voice;
-      } catch (e) { note.textContent = "Sound is not available on this device."; }
+      // Shown to the speaker, so in English: they may not read the patient's language.
+      const name = (state.config.languages.find(function (l) { return l.code === lang; }) || {}).name_native || lang;
+      note.textContent = "This device has no " + name + " voice. Print the slip, or let the patient play the card on their own phone.";
       note.classList.remove("hidden");
       return;
     }

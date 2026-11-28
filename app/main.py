@@ -2,13 +2,14 @@
 
 import copy
 import time
+import unicodedata
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from app import sentences
 from app.config import Settings, load_settings
@@ -72,7 +73,7 @@ class CardRequest(BaseModel):
     source: str | None = None
     private: bool = False
     handoff: str = "link"
-    confirmed: bool = False
+    confirmed: StrictBool = False
     edits: int = Field(default=0, ge=0, le=10_000)
     seconds_to_confirm: int = Field(default=0, ge=0, le=86_400)
 
@@ -103,6 +104,19 @@ def _number(value, field, lo, hi, integer=False):
     return int(value) if integer else float(value)
 
 
+_NAME_EXTRA = set(" -.+/%()'")
+
+
+def _name(value, field):
+    """A medicine name: letters (any script), digits and a few joiners; at most 6 words."""
+    text = _text(value, field, 60) or ""
+    ok = all(c.isalnum() or c in _NAME_EXTRA or unicodedata.category(c).startswith("M")
+             for c in text)
+    if not ok or len(text.split()) > 6:
+        _fail(422, "invalid_item", f"{field} is not a medicine name")
+    return text
+
+
 def _text(value, field, limit=120):
     if value is None:
         return None
@@ -111,16 +125,23 @@ def _text(value, field, limit=120):
     return value
 
 
-def clean_item(raw: dict, n: int) -> dict:
-    """Rebuild an item from client data, keeping only known fields with valid values."""
+def clean_item(raw: dict, n: int, drugs: list) -> dict:
+    """Rebuild an item from client data, keeping only known fields with valid values.
+
+    The brand and generic name are re-derived from the drug list, never taken from the client."""
     item = new_item(n, _text(raw.get("source_text"), "source_text", MAX_TEXT) or "")
-    item["name_heard"] = _text(raw.get("name_heard"), "name_heard") or ""
-    item["name_core"] = _text(raw.get("name_core"), "name_core") or ""
-    item["name_matched"] = _text(raw.get("name_matched"), "name_matched")
-    item["generic"] = _text(raw.get("generic"), "generic", 200)
-    item["match_status"] = _choice(raw.get("match_status"), ("matched", "ambiguous", "unmatched"),
-                                   "match_status")
-    item["strength"] = _text(raw.get("strength"), "strength", 30)
+    item["name_heard"] = _name(raw.get("name_heard"), "name_heard")
+    item["name_core"] = _name(raw.get("name_core"), "name_core")
+    status = _choice(raw.get("match_status"), ("matched", "ambiguous", "unmatched"), "match_status")
+    brand = _text(raw.get("name_matched"), "name_matched")
+    drug = next((d for d in drugs if d["brand"] == brand), None)
+    if status == "ambiguous":
+        item["match_status"] = "ambiguous"
+    elif drug is not None:
+        item.update(name_matched=drug["brand"], generic=drug["generic"], match_status="matched")
+    else:
+        item["match_status"] = "unmatched"
+    item["strength"] = _name(raw.get("strength"), "strength") or None
     item["form"] = _choice(raw.get("form"), FORMS, "form")
     item["amount"] = _number(raw.get("amount"), "amount", 0.25, 100)
     item["unit"] = _choice(raw.get("unit"), UNITS, "unit")
@@ -135,12 +156,17 @@ def clean_item(raw: dict, n: int) -> dict:
     item["continue"] = bool(raw.get("continue"))
     item["as_needed"] = bool(raw.get("as_needed"))
     item["as_needed_reason"] = _choice(raw.get("as_needed_reason"), REASONS, "as_needed_reason")
-    item["max_per_day"] = _number(raw.get("max_per_day"), "max_per_day", 1, 12, integer=True)
+    if item["as_needed"]:
+        item["max_per_day"] = _number(raw.get("max_per_day"), "max_per_day", 1, 12, integer=True)
     item["special"] = bool(raw.get("special"))
     not_said = raw.get("not_said") or []
     if not isinstance(not_said, list):
         _fail(422, "invalid_item", "not_said is not valid")
-    item["not_said"] = [f for f in NOT_SAID_FIELDS if f in not_said]
+    # "Not said" only stands while the field is still empty.
+    filled = {"amount": item["amount"] is not None, "unit": item["unit"] is not None,
+              "slots": any(item["slots"].values()), "food": item["food"] is not None,
+              "duration_days": item["duration_days"] is not None}
+    item["not_said"] = [f for f in NOT_SAID_FIELDS if f in not_said and not filled[f]]
     return item
 
 
@@ -209,6 +235,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store = Store(settings.data_dir)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")
     parse_limit = _RateLimiter(60, 60)
+    write_limit = _RateLimiter(120, 60)
     code_limit = _RateLimiter(20, 60)
 
     def client_key(request: Request) -> str:
@@ -266,7 +293,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/c/{card_id}/print")
     def print_page(card_id: str, request: Request):
-        card = get_card_or_404(card_id)
+        card = app.state.store.get_card(card_id) if len(card_id) <= 64 else None
+        if card is None:
+            return FileResponse(STATIC_DIR / "notfound.html", status_code=404)
         url = f"{base_url(request)}/c/{card['id']}"
         qr = qr_svg(url) if card["handoff"] == "link" else None
         html = render_print(card, qr, url if qr else None, settings.clinic_name)
@@ -307,10 +336,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             for d in hits[:8]]}
 
     @app.post("/api/preview")
-    def preview(body: PreviewRequest):
+    def preview(body: PreviewRequest, request: Request):
+        if not write_limit.allow(client_key(request)):
+            _fail(429, "rate_limited", "too many requests, wait a minute")
         if body.language not in sentences.LANGUAGES or body.source not in SOURCES:
             _fail(422, "invalid_request", "unknown language or source")
-        items = [clean_item(raw, n) for n, raw in enumerate(body.items, start=1)]
+        items = [clean_item(raw, n, app.state.drugs) for n, raw in enumerate(body.items, start=1)]
         if body.private:
             items = [make_private(it) for it in items]
 
@@ -331,6 +362,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/cards")
     def create_card(body: CardRequest, request: Request):
+        if not write_limit.allow(client_key(request)):
+            _fail(429, "rate_limited", "too many requests, wait a minute")
         if body.confirmed is not True:
             _fail(422, "not_confirmed", "the speaker has not confirmed this card")
         if body.language not in sentences.LANGUAGES:
@@ -339,7 +372,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             _fail(422, "invalid_request", "unknown source")
         if body.handoff not in HANDOFFS:
             _fail(422, "invalid_request", "unknown hand-off")
-        items = [clean_item(raw, n) for n, raw in enumerate(body.items, start=1)]
+        items = [clean_item(raw, n, app.state.drugs) for n, raw in enumerate(body.items, start=1)]
         problems = {n: p for n, p in ((it["n"], blocking_problems(it)) for it in items) if p}
         if problems:
             _fail(422, "unresolved_flags", f"unresolved items: {sorted(problems)}")
@@ -386,7 +419,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         _fail(503, "key_not_set", "hosted voices: key not set")
 
     @app.post("/api/cards/{card_id}/events")
-    def card_event(card_id: str, body: EventRequest):
+    def card_event(card_id: str, body: EventRequest, request: Request):
+        if not write_limit.allow(client_key(request)):
+            _fail(429, "rate_limited", "too many requests, wait a minute")
         card = get_card_or_404(card_id)
         if body.kind not in EVENT_KINDS:
             _fail(422, "invalid_request", "unknown event kind")

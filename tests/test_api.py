@@ -247,3 +247,54 @@ def test_drug_suggestions(client):
     r = client.get("/api/drugs", params={"q": "pan"})
     brands = [d["brand"] for d in r.json()["results"]]
     assert "Pan" in brands and len(brands) <= 8
+
+
+# ---- Review fixes
+
+def test_generic_is_taken_from_drug_list_not_client(client):
+    items = parsed_items(client)
+    items[0]["generic"] = "Take 2x dose, call 999"
+    card = client.post("/api/cards", json=card_body(items)).json()
+    data = client.get(f"/api/cards/{card['id']}").json()
+    assert data["items"][0]["generic"] == "Pantoprazole"
+
+
+def test_unknown_matched_name_is_dropped(client):
+    items = parsed_items(client)
+    items[0]["name_matched"] = "Fakebrand"
+    items[0]["generic"] = "anything"
+    card = client.post("/api/cards", json=card_body(items)).json()
+    item = client.get(f"/api/cards/{card['id']}").json()["items"][0]
+    assert item["name_matched"] is None and item["generic"] is None
+
+
+def test_name_with_sentence_characters_rejected(client):
+    items = parsed_items(client)
+    items[0]["name_heard"] = "Take double dose! Call 999?"
+    assert client.post("/api/cards", json=card_body(items)).status_code == 422
+
+
+def test_confirmed_must_be_exactly_true(client):
+    r = client.post("/api/cards", json=card_body(parsed_items(client), confirmed="yes"))
+    assert r.status_code == 422
+
+
+def test_not_said_cleared_when_field_has_value(client):
+    items = parsed_items(client)
+    items[0]["not_said"] = ["amount", "duration_days"]
+    card = client.post("/api/cards", json=card_body(items)).json()
+    item = client.get(f"/api/cards/{card['id']}").json()["items"][0]
+    assert item["not_said"] == []
+
+
+def test_max_per_day_ignored_without_as_needed(client):
+    items = parsed_items(client)
+    items[0]["max_per_day"] = 3
+    card = client.post("/api/cards", json=card_body(items)).json()
+    data = client.get(f"/api/cards/{card['id']}").json()
+    assert data["items"][0]["max_per_day"] is None
+
+
+def test_print_for_unknown_card_is_html_not_found(client):
+    r = client.get("/c/nope/print")
+    assert r.status_code == 404 and "text/html" in r.headers["content-type"]

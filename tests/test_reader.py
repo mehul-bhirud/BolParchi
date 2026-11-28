@@ -264,3 +264,39 @@ def test_mixed_script_reads_same_as_latin():
 @pytest.mark.parametrize("text", ["", "   ", "\n", " \n \t "])
 def test_empty_or_whitespace_text(text):
     assert parse(text) == {"items": [], "unused": []}
+
+
+# ---- Review fixes: conflicting values must never be dropped silently.
+
+def test_two_different_amounts_mark_special():
+    item = parse("Pan 40 ek goli subah 2 goli shaam 5 din.")["items"][0]
+    assert item["special"] is True
+    assert "special_schedule" in item["flags"]
+
+
+def test_same_amount_twice_is_fine():
+    item = parse("Pan 40 ek goli subah ek goli shaam 5 din.")["items"][0]
+    assert item["special"] is False and item["amount"] == 1
+
+
+def test_two_durations_leave_duration_empty_and_flagged():
+    result = parse("Pan 40 ek goli subah 5 din 7 din.")
+    item = result["items"][0]
+    assert item["duration_days"] is None
+    assert "duration_missing" in item["flags"]
+    assert any("7 din" in run for run in result["unused"])
+
+
+def test_conflicting_food_is_not_guessed():
+    result = parse("Pan 40 ek goli subah khane se pehle khane ke baad 5 din.")
+    item = result["items"][0]
+    assert item["food"] is None
+    assert result["unused"], "conflicting food words must be shown to the speaker"
+
+
+def test_duration_outside_range_is_not_read():
+    result = parse("Pan 40 ek goli subah 2 saal.")
+    assert result["items"][0]["duration_days"] is None
+    result = parse("Pan 40 ek goli subah 0 din.")
+    assert result["items"][0]["duration_days"] is None
+    assert any("0 din" in run for run in result["unused"])

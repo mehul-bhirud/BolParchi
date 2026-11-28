@@ -112,13 +112,13 @@
     nodes.push(el("p", { class: "closing", lang: lang, text: card.closing }));
 
     const toast = el("p", { class: "toast hidden", role: "status" });
-    const acts = [
-      actionButton("share", L.share, function () { share(toast); }),
-      actionButton("tick", L.check, startCheck)
-    ];
+    const acts = [];
+    // A play-here-only card has no link worth sharing.
+    if (card.handoff !== "play_only") acts.push(actionButton("share", L.share, function () { share(toast); }));
+    acts.push(actionButton("tick", L.check, startCheck));
     if (!card.private) acts.push(actionButton("doctor", L.doctor, renderDoctor));
     const actions = el("div", { class: "actions" }, acts);
-    if (acts.length === 2) actions.style.gridTemplateColumns = "repeat(2, 1fr)";
+    if (acts.length < 3) actions.style.gridTemplateColumns = "repeat(" + acts.length + ", 1fr)";
     nodes.push(actions, toast);
 
     show(nodes);
