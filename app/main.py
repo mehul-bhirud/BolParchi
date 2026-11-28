@@ -2,6 +2,7 @@
 
 import copy
 import logging
+import mimetypes
 import os
 import time
 import unicodedata
@@ -22,6 +23,9 @@ from app.qr import qr_svg
 from app.reader import SLOT_KEYS, new_item
 from app.store import open_store
 from app.tts import Voice, VoiceUnavailable
+
+# Some systems (Windows) do not know .woff2; the self-hosted heading font needs the right type.
+mimetypes.add_type("font/woff2", ".woff2")
 
 APP_DIR = Path(__file__).parent
 STATIC_DIR = APP_DIR / "static"

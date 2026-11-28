@@ -93,7 +93,10 @@
     const unconfirmed = card.source === "family_unconfirmed";
     const nodes = [];
     nodes.push(el("div", { class: "topbar" }, [
-      el("span", { class: "wordmark", text: "BolParchi" }),
+      el("span", { class: "brand" }, [
+        el("span", { class: "brand-mark", "aria-hidden": "true" }),
+        el("span", { class: "wordmark" }, [el("span", { class: "wm-bol", text: "Bol" }), document.createTextNode("Parchi")])
+      ]),
       el("span", { class: "date", text: cardDate() })
     ]));
     if (unconfirmed) {

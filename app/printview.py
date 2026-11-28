@@ -82,13 +82,14 @@ def render_print(card: dict, qr: str | None, url: str | None, clinic_name: str) 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>BolParchi</title>
+<link rel="icon" href="/static/icons/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/print.css">
 </head>
 <body>
 <div class="toolbar"><button type="button" id="print-now">{escape(labels["print"])}</button></div>
 <article class="slip">
 <header class="masthead">
-<span class="brand">BolParchi</span>{clinic}<span class="date">{escape(card["created_at"][:10])}</span>
+<span class="brand"><img src="/static/icons/logo.svg" alt="" width="18" height="18">BolParchi</span>{clinic}<span class="date">{escape(card["created_at"][:10])}</span>
 </header>
 <p class="opening{caution}">{opening}</p>
 <main>{meds}</main>

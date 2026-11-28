@@ -1,6 +1,9 @@
 /* Printed picture slip: black on white, A5, one page for up to six medicines.
    On screen it sits on the paper colour with a Print button; in print only the slip remains. */
 @page { size: A5; margin: 7mm; }
+/* Baloo 2 for the wordmark only (SIL OFL, see /static/fonts/OFL.txt). */
+@font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 500 800; font-display: swap;
+  src: url("/static/fonts/baloo2-latin.woff2") format("woff2"); unicode-range: U+0000-00FF; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body {
@@ -21,7 +24,8 @@ svg { width: 26px; height: 26px; flex: none; }
 
 /* Masthead */
 .masthead { display: flex; align-items: baseline; gap: 10px; padding-bottom: 5px; border-bottom: 2.5px solid #000; }
-.brand { font-weight: 800; font-size: 15pt; letter-spacing: -0.02em; }
+.brand { display: inline-flex; align-items: center; gap: 5px; align-self: center; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 15pt; letter-spacing: -0.015em; line-height: 1; }
+.brand img { width: 18px; height: 18px; }
 .clinic { font-weight: 600; font-size: 11pt; }
 .date { margin-left: auto; font-size: 10pt; font-variant-numeric: tabular-nums; }
 .opening { margin: 7px 0 4px; font-size: 13pt; font-weight: 700; }

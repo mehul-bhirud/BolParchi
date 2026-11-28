@@ -13,14 +13,8 @@
   display: flex; align-items: center; gap: var(--s3);
   padding: var(--s3) max(var(--s4), env(safe-area-inset-right)) var(--s3) max(var(--s4), env(safe-area-inset-left));
 }
-.brand { display: flex; align-items: center; gap: var(--s2); font-weight: 800; font-size: var(--t-lg); color: var(--green); letter-spacing: -0.02em; }
-.brand-mark {
-  width: 28px; height: 28px; border-radius: 8px; background: var(--green); position: relative;
-}
-.brand-mark::after {
-  content: ""; position: absolute; inset: 4px; background: var(--green-ink);
-  -webkit-mask: url('/static/icons/logo.svg') center / contain no-repeat; mask: url('/static/icons/logo.svg') center / contain no-repeat;
-}
+.brand { display: flex; align-items: center; gap: var(--s2); font-size: 1.4rem; }
+.brand-mark { width: 30px; height: 30px; flex: none; background: url("/static/icons/logo.svg") center / contain no-repeat; }
 .steps { display: flex; gap: var(--s1); list-style: none; margin: 0 0 0 auto; padding: 0; }
 .steps li {
   font-size: var(--t-xs); font-weight: 600; color: var(--ink-3);
