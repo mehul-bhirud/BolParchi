@@ -1,0 +1,30 @@
+/* Printed picture slip: black on white, one A5 page for up to six medicines. */
+@page { size: A5; margin: 8mm; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 8px; background: #fff; color: #000; font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: 14pt; line-height: 1.3; }
+header { margin-bottom: 6px; }
+.clinic { font-weight: 700; font-size: 12pt; }
+.opening { font-size: 13pt; }
+.opening.caution { border: 2.5px solid #000; padding: 6px; font-weight: 700; }
+.med { display: flex; gap: 8px; border-top: 1.5px solid #000; padding: 6px 0; break-inside: avoid; }
+.num { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #000; color: #fff; font-size: 24pt; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.main { flex: 1; min-width: 0; }
+.name { font-size: 15pt; font-weight: 800; }
+.generic { font-size: 10pt; }
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0; }
+.slot { border: 1.5px dashed #888; border-radius: 6px; text-align: center; padding: 2px; }
+.slot svg { width: 28px; height: 28px; }
+.slot.off svg { opacity: 0.2; }
+.slot.on { border: 3px solid #000; }
+.dose { display: block; font-weight: 800; font-size: 14pt; min-height: 1.2em; }
+.extras { display: flex; gap: 12px; align-items: center; }
+.extra { display: inline-flex; align-items: center; gap: 4px; font-size: 14pt; }
+.extra svg, .flagline svg { width: 28px; height: 28px; }
+.lines p { margin: 2px 0; font-size: 14pt; }
+footer { border-top: 1.5px solid #000; padding-top: 6px; }
+.closing { margin: 2px 0; }
+.date { font-size: 10pt; }
+.qr { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.qr svg { width: 110px; height: 110px; }
+.code { font-size: 20pt; font-weight: 800; letter-spacing: 2px; }
+.url { font-size: 8pt; word-break: break-all; }

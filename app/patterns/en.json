@@ -1,0 +1,69 @@
+{
+  "numbers": {
+    "0.5": "half", "1": "one", "1.5": "one and a half", "2": "two", "2.5": "two and a half",
+    "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten"
+  },
+  "numbers_initial": {
+    "0.5": "Half", "1": "One", "1.5": "One and a half", "2": "Two", "2.5": "Two and a half",
+    "3": "Three", "4": "Four", "5": "Five", "6": "Six", "7": "Seven", "8": "Eight", "9": "Nine", "10": "Ten"
+  },
+  "units": {
+    "tablet": {"one": "tablet", "many": "tablets"},
+    "capsule": {"one": "capsule", "many": "capsules"},
+    "ml": "ml",
+    "spoon": {"one": "spoon", "many": "spoons"},
+    "drops": {"one": "drop", "many": "drops"},
+    "puff": {"one": "puff", "many": "puffs"},
+    "application": {"one": "application", "many": "application"}
+  },
+  "slots": {
+    "morning": "in the morning",
+    "afternoon": "in the afternoon",
+    "evening": "in the evening",
+    "night": "at night",
+    "night_bedtime": "at night before sleeping",
+    "join": "and"
+  },
+  "reasons": {
+    "fever": "when there is fever",
+    "pain": "when there is pain",
+    "acidity": "when there is acidity",
+    "cough": "when there is cough",
+    "vomiting": "when there is vomiting"
+  },
+  "food": {
+    "empty_stomach": "On an empty stomach.",
+    "before": "Before food.",
+    "after": "After food.",
+    "with": "With food."
+  },
+  "lines": {
+    "name": "Medicine number {n}: {name}.",
+    "number_only": "Medicine number {n}.",
+    "amount_times": "{amount} {unit}, {times}.",
+    "amount_only": "{amount} {unit}.",
+    "bare_amount_times": "{amount}, {times}.",
+    "bare_amount": "{amount}.",
+    "times_only": "{times}.",
+    "duration": "For {days} days.",
+    "duration_one": "For 1 day.",
+    "continue": "Keep taking this every day.",
+    "as_needed": "Only when needed.",
+    "as_needed_reason": "Only {reason}.",
+    "daily_limit": "Not more than {max} in a day.",
+    "special": "This medicine has a special schedule. Please ask your doctor or chemist."
+  },
+  "opening": {
+    "clinician": "Your medicines, as told by your doctor.",
+    "family_confirmed": "Your medicines. Your family wrote this down and checked it with the doctor or chemist.",
+    "family_unconfirmed": "Your medicines. Your family wrote this from memory. Please check once with your doctor or chemist."
+  },
+  "closing": "If anything is unclear, ask your doctor or chemist.",
+  "check_question": "Medicine number {n}: when do you take it?",
+  "ui": {
+    "right": "Correct.",
+    "wrong": "Listen once more.",
+    "no_voice": "Sound is not available on this phone.",
+    "not_found": "This card was not found."
+  }
+}

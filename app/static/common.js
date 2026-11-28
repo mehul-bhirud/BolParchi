@@ -1,0 +1,134 @@
+/* Shared helpers for the speaker app and the patient page.
+   Speaker and card text is always inserted as text (textContent), never as HTML. */
+"use strict";
+
+window.BP = (function () {
+  const VOICE_TAGS = { hi: ["hi-IN", "hi"], mr: ["mr-IN", "mr", "hi-IN", "hi"], en: ["en-IN", "en-GB", "en-US", "en"], bn: ["bn-IN", "bn-BD", "bn"] };
+  const synth = window.speechSynthesis || null;
+  let voices = [];
+  let runId = 0;
+
+  function loadVoices() {
+    if (!synth) return Promise.resolve([]);
+    voices = synth.getVoices();
+    if (voices.length) return Promise.resolve(voices);
+    return new Promise(function (resolve) {
+      const done = function () { voices = synth.getVoices(); resolve(voices); };
+      synth.addEventListener("voiceschanged", done, { once: true });
+      setTimeout(done, 1500);
+    });
+  }
+
+  function voiceFor(lang) {
+    const tags = VOICE_TAGS[lang] || [lang];
+    for (const tag of tags) {
+      const exact = voices.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === tag.toLowerCase(); });
+      if (exact) return exact;
+      const prefix = voices.find(function (v) { return v.lang.toLowerCase().startsWith(tag.toLowerCase()); });
+      if (prefix) return prefix;
+    }
+    return null;
+  }
+
+  async function canSpeak(lang) {
+    await loadVoices();
+    return Boolean(synth && voiceFor(lang));
+  }
+
+  function stop() {
+    runId += 1;
+    if (synth) synth.cancel();
+  }
+
+  /* groups: array of arrays of lines. Speaks each line as its own utterance,
+     with a pause between groups. Calls onGroup(index) as each group starts. */
+  async function speakGroups(groups, lang, handlers) {
+    handlers = handlers || {};
+    stop();
+    const myRun = runId;
+    await loadVoices();
+    const voice = voiceFor(lang);
+    if (!synth || !voice) { if (handlers.onEnd) handlers.onEnd(false); return false; }
+    for (let g = 0; g < groups.length; g += 1) {
+      if (myRun !== runId) return false;
+      if (handlers.onGroup) handlers.onGroup(g);
+      for (const line of groups[g]) {
+        if (myRun !== runId) return false;
+        await new Promise(function (resolve) {
+          const u = new SpeechSynthesisUtterance(line);
+          u.voice = voice;
+          u.lang = voice.lang;
+          u.rate = 0.85;
+          u.onend = resolve;
+          u.onerror = resolve;
+          synth.speak(u);
+        });
+      }
+      await new Promise(function (resolve) { setTimeout(resolve, 600); });
+    }
+    if (myRun === runId && handlers.onEnd) handlers.onEnd(true);
+    return true;
+  }
+
+  function recognition() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  async function api(path, options) {
+    options = options || {};
+    const init = { method: options.method || "GET", headers: {} };
+    if (options.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(options.body);
+    }
+    const response = await fetch(path, init);
+    let data = null;
+    try { data = await response.json(); } catch (e) { data = null; }
+    if (!response.ok) {
+      const message = data && data.error ? data.error.message : "request failed";
+      const error = new Error(message);
+      error.status = response.status;
+      error.code = data && data.error ? data.error.code : "error";
+      throw error;
+    }
+    return data;
+  }
+
+  /* el("div", {class: "x", text: "hello", onclick: fn}, [children]) */
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (key) {
+      const value = attrs[key];
+      if (value === null || value === undefined || value === false) return;
+      if (key === "text") node.textContent = value;
+      else if (key === "class") node.className = value;
+      else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? "" : value);
+    });
+    (children || []).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function icon(name, label) {
+    return el("img", { src: "/static/icons/" + name + ".svg", alt: label || "", class: "icon", width: 48, height: 48 });
+  }
+
+  const SLOT_KEYS = ["morning", "afternoon", "evening", "night"];
+
+  /* Day strip: four fixed positions; active ones show the amount. */
+  function dayStrip(item) {
+    const amount = item.amount === null || item.amount === undefined ? "●" : String(item.amount);
+    return el("div", { class: "strip", role: "img", "aria-label": SLOT_KEYS.filter(function (k) { return item.slots[k]; }).join(", ") },
+      SLOT_KEYS.map(function (key) {
+        const on = Boolean(item.slots[key]);
+        return el("div", { class: "slot " + (on ? "on" : "off") }, [icon(key), el("span", { class: "dose", text: on ? amount : "" })]);
+      }));
+  }
+
+  return { loadVoices: loadVoices, voiceFor: voiceFor, canSpeak: canSpeak, speakGroups: speakGroups, stop: stop,
+           recognition: recognition, api: api, el: el, icon: icon, dayStrip: dayStrip, SLOT_KEYS: SLOT_KEYS };
+})();

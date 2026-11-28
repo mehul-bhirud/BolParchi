@@ -1,0 +1,56 @@
+/* Patient page. Tokens come from base.css. */
+body { font-size: 1.05rem; }
+.wrap { padding-bottom: 32px; }
+.notfound p { font-size: 1.5rem; font-weight: 700; margin: 24px 0; }
+.opening { font-size: 1.2rem; font-weight: 600; margin: 4px 0 12px; }
+.banner.caution { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: 700; }
+.banner.caution .icon { width: 44px; height: 44px; }
+.banner.amber .icon { filter: none; }
+@media (prefers-color-scheme: dark) { .banner.amber .icon { filter: invert(1); } }
+.big-btn { width: 100%; min-height: 72px; font-size: 1.3rem; font-weight: 700; margin: 6px 0; }
+.big-btn .icon { width: 44px; height: 44px; }
+.big-btn.primary .icon { filter: invert(1); }
+@media (prefers-color-scheme: dark) { .big-btn.primary .icon { filter: none; } }
+.novoice { margin: 8px 0; }
+.meds { display: grid; gap: 14px; margin: 14px 0; }
+.med { border: 2px solid var(--line); border-radius: var(--radius); padding: 12px; background: var(--bg); }
+.med.speaking { border-color: var(--accent); border-width: 4px; padding: 10px; background: var(--panel); }
+.med-head { display: flex; align-items: center; gap: 12px; }
+.num { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--fg); color: var(--bg);
+  display: flex; align-items: center; justify-content: center; font-size: 2.6rem; font-weight: 800; }
+.num.small { width: 64px; height: 64px; font-size: 2.2rem; }
+.names { flex: 1; min-width: 0; }
+.name { font-size: 1.35rem; font-weight: 800; overflow-wrap: anywhere; }
+.generic { font-size: 1rem; color: var(--muted); overflow-wrap: anywhere; }
+.med-play { flex: none; padding: 6px; }
+.extras { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 4px 0; }
+.extra { display: inline-flex; align-items: center; gap: 6px; font-size: 1.4rem; font-weight: 800; }
+.extra .icon { width: 44px; height: 44px; }
+.lines { margin-top: 6px; }
+.lines p { margin: 2px 0; font-size: 1.05rem; }
+.closing { margin: 12px 0; font-size: 1.05rem; }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.actions button { flex-direction: column; min-height: 88px; padding: 8px 4px; font-size: 1rem; font-weight: 700; gap: 4px; text-align: center; }
+.actions .icon { width: 40px; height: 40px; }
+.toast { margin: 8px 0; font-weight: 700; color: var(--ok); }
+.back { margin-top: 16px; }
+/* Self-check */
+.q-text { font-size: 1.3rem; font-weight: 700; margin: 12px 0; }
+.q-head { display: flex; align-items: center; gap: 12px; }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.slotbtn { flex-direction: column; min-height: 104px; padding: 6px 2px; border-color: var(--line); color: var(--fg); font-size: 0.85rem; gap: 2px; }
+.slotbtn .icon { width: 48px; height: 48px; }
+.slotbtn[aria-pressed="true"] { border-color: var(--fg); border-width: 4px; background: var(--panel); font-weight: 800; }
+.slotbtn[aria-pressed="true"]::after { content: "\2713"; font-size: 1.3rem; font-weight: 800; }
+.summary { display: flex; flex-wrap: wrap; gap: 14px; margin: 18px 0; }
+.sum-item { display: flex; align-items: center; gap: 4px; }
+/* Doctor view */
+.doc { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.doc h2 { margin-top: 4px; }
+.tablewrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; }
+.doc table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.doc th, .doc td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.doc th { background: var(--panel); white-space: nowrap; }
+.doc .said { background: var(--panel); border-radius: 8px; padding: 10px; margin: 10px 0; overflow-wrap: anywhere; }
+.doc .notice { font-weight: 700; margin: 10px 0; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

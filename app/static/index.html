@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolParchi</title>
+<link rel="icon" href="/static/icons/play.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- S0: who is speaking -->
+  <section id="s0" class="screen hidden" aria-labelledby="s0-title">
+    <h1 id="s0-title">BolParchi</h1>
+    <p>Who is using this device?</p>
+    <div class="stack">
+      <button class="primary big" data-role="doctor">I am the doctor / clinic</button>
+      <button class="big" data-role="family">I am family</button>
+    </div>
+  </section>
+
+  <!-- S1: dictate -->
+  <section id="s1" class="screen hidden" aria-labelledby="s1-title">
+    <div class="topline">
+      <h1 id="s1-title">BolParchi</h1>
+      <button id="change-role" class="link">Change: <span id="role-label"></span></button>
+    </div>
+    <p id="s1-lead"></p>
+    <p id="family-helper" class="muted hidden">Say: <q lang="hi-Latn">Doctor sahab, ek baar dohra deta hoon, sahi hai na?</q></p>
+    <p class="order"><strong>Name and strength → how much → when → food → days</strong><br>
+      <span lang="hi">नाम → कितनी → कब → खाने से पहले या बाद → कितने दिन</span></p>
+    <label for="dictation" class="visually-hidden">Medicines</label>
+    <textarea id="dictation" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="Pan 40 ek goli subah khali pet 5 din."></textarea>
+    <p class="muted">Do not say the patient's name. Use Wispr Flow to speak into the box, or type.</p>
+    <div class="row">
+      <button id="mic" class="hidden"><img class="icon" src="/static/icons/mic.svg" alt="">Use browser mic</button>
+      <button id="make-card" class="primary" disabled>Make card</button>
+    </div>
+    <p id="s1-error" class="banner red hidden" role="alert"></p>
+    <p id="mode-note" class="muted"></p>
+  </section>
+
+  <!-- S2: review -->
+  <section id="s2" class="screen hidden" aria-labelledby="s2-title">
+    <h1 id="s2-title">Check the card</h1>
+    <div class="said"><div class="muted">You said</div><p id="said-text"></p></div>
+    <div id="unused" class="hidden"></div>
+    <div id="rows"></div>
+    <div class="row">
+      <button id="add-row">Add medicine</button>
+      <button id="speak-again">Speak again</button>
+    </div>
+
+    <h2>Patient's language</h2>
+    <div id="languages" class="row wrap-row" role="group" aria-label="Patient's language"></div>
+
+    <div class="switches">
+      <label class="switch"><input type="checkbox" id="private"> <span><strong>Private card: leave medicine names out</strong><br>
+        <span class="muted">For medicines the patient may not want others to see. The patient matches by the number on the strip.</span></span></label>
+      <label class="switch"><input type="checkbox" id="play-only"> <span><strong>Play here only: no link, no QR code</strong></span></label>
+    </div>
+
+    <div id="preview" class="hidden" aria-live="polite">
+      <h2>The patient will hear this</h2>
+      <div id="preview-body"></div>
+    </div>
+
+    <p id="s2-error" class="banner red hidden" role="alert"></p>
+    <div id="confirm-doctor" class="row">
+      <button id="confirm" class="primary big" disabled>Confirm and speak</button>
+    </div>
+    <div id="confirm-family" class="stack hidden">
+      <button id="confirm-yes" class="primary big" disabled>Doctor or chemist heard this and said yes</button>
+      <button id="confirm-memory" class="big quiet" disabled>I wrote this from memory</button>
+    </div>
+  </section>
+
+  <!-- S3: hand-off -->
+  <section id="s3" class="screen hidden" aria-labelledby="s3-title">
+    <h1 id="s3-title">Card ready</h1>
+    <button id="play" class="primary huge"><img class="icon" src="/static/icons/play.svg" alt="">Play</button>
+    <p id="no-voice" class="banner amber hidden"></p>
+    <p class="banner amber" id="number-reminder">Write 1, 2, 3 on the strips to match the card.</p>
+    <div id="handoff-link">
+      <div class="qrbox" id="qr"></div>
+      <p class="code-line">Code <strong id="short-code"></strong><br><span class="muted">or open: <span id="code-url"></span></span></p>
+      <a id="open-card" class="button" target="_blank" rel="noopener">Open patient page</a>
+    </div>
+    <div class="row">
+      <a id="print" class="button" target="_blank" rel="noopener"><img class="icon" src="/static/icons/print.svg" alt="">Print slip</a>
+      <button id="next" class="primary">Next patient</button>
+    </div>
+    <div id="handoff-preview"></div>
+  </section>
+
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

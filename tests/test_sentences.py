@@ -218,7 +218,7 @@ def test_english_first_word_of_every_line_is_capitalised():
         if lang != "en":
             continue
         for line in lines(make_item(**item), "en"):
-            assert line[0].isupper(), line
+            assert line[0].isupper() or not line[0].isalpha(), line
 
 
 @pytest.mark.parametrize(

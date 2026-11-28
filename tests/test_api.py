@@ -1,0 +1,249 @@
+"""API tests (docs/06-test-plan.md section 2.4). No keys, no network."""
+
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+from app.sentences import medicine_lines, opening_line
+
+EXAMPLE = "Pan 40 ek goli subah khali pet 5 din. Azee 500 ek goli raat khane ke baad 3 din."
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(Settings(data_dir=tmp_path, public_base_url="", clinic_name="Test Clinic"))
+    with TestClient(app) as c:
+        yield c
+
+
+def parsed_items(client, text=EXAMPLE):
+    r = client.post("/api/parse", json={"text": text})
+    assert r.status_code == 200
+    return r.json()["items"]
+
+
+def card_body(items, **overrides):
+    body = {
+        "source_text": EXAMPLE, "items": items, "language": "hi", "source": "clinician",
+        "private": False, "handoff": "link", "confirmed": True, "edits": 0,
+        "seconds_to_confirm": 12,
+    }
+    body.update(overrides)
+    return body
+
+
+def create(client, **overrides):
+    r = client.post("/api/cards", json=card_body(parsed_items(client), **overrides))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"ok": True}
+
+
+def test_main_screen_without_keys(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+
+
+def test_config_reports_keyed_features_off(client):
+    cfg = client.get("/api/config").json()
+    assert cfg["reader_model"] is False and cfg["hosted_tts"] is False
+    langs = {lang["code"]: lang for lang in cfg["languages"]}
+    assert set(langs) == {"hi", "mr", "en", "bn"}
+    assert langs["bn"]["reviewed"] is False
+
+
+def test_parse_example_gives_two_clean_items(client):
+    items = parsed_items(client)
+    assert len(items) == 2
+    assert all(item["flags"] == [] for item in items)
+    assert items[0]["name_matched"] == "Pan" and items[1]["name_matched"] == "Azee"
+
+
+def test_card_requires_confirmed_true(client):
+    r = client.post("/api/cards", json=card_body(parsed_items(client), confirmed=False))
+    assert r.status_code in (400, 422)
+
+
+def test_card_rejects_unresolved_blocking_flag(client):
+    items = parsed_items(client, "Pan 40 ek goli subah khali pet.")
+    r = client.post("/api/cards", json=card_body(items))
+    assert r.status_code == 422
+
+
+def test_card_accepts_flag_resolved_by_not_said(client):
+    items = parsed_items(client, "Pan 40 ek goli subah khali pet.")
+    items[0]["not_said"] = ["duration_days"]
+    r = client.post("/api/cards", json=card_body(items))
+    assert r.status_code == 200, r.text
+
+
+def test_server_recomputes_flags_ignoring_client_flags(client):
+    items = parsed_items(client, "Pan 40 ek goli subah khali pet.")
+    items[0]["flags"] = []
+    r = client.post("/api/cards", json=card_body(items))
+    assert r.status_code == 422
+
+
+def test_card_rejects_unknown_source_and_language(client):
+    items = parsed_items(client)
+    assert client.post("/api/cards", json=card_body(items, source="pharma")).status_code == 422
+    assert client.post("/api/cards", json=card_body(items, source=None)).status_code == 422
+    assert client.post("/api/cards", json=card_body(items, language="xx")).status_code == 422
+
+
+def test_card_rejects_ambiguous_name(client):
+    items = parsed_items(client)
+    items[0]["match_status"] = "ambiguous"
+    assert client.post("/api/cards", json=card_body(items)).status_code == 422
+
+
+def test_create_card_returns_id_and_code(client):
+    card = create(client)
+    assert len(card["id"]) == 22
+    assert re.fullmatch(r"\d{6}", card["short_code"])
+    assert card["url"].endswith("/c/" + card["id"])
+
+
+def test_get_card_sentences_come_from_sentences_module(client):
+    card = create(client)
+    data = client.get(f"/api/cards/{card['id']}").json()
+    for item, block in zip(data["items"], data["sentences"]):
+        assert block["lines"] == medicine_lines(item, "hi")
+    assert data["opening"] == opening_line("hi", "clinician")
+
+
+@pytest.mark.parametrize("source", ["clinician", "family_confirmed", "family_unconfirmed"])
+def test_opening_line_follows_source(client, source):
+    card = create(client, source=source)
+    data = client.get(f"/api/cards/{card['id']}").json()
+    assert data["opening"] == opening_line("hi", source)
+    assert data["source"] == source
+
+
+def test_clinic_name_only_for_clinician_cards(client):
+    a = client.get(f"/api/cards/{create(client)['id']}").json()
+    b = client.get(f"/api/cards/{create(client, source='family_confirmed')['id']}").json()
+    assert a["clinic_name"] == "Test Clinic" and b["clinic_name"] is None
+
+
+def test_short_code_redirects(client):
+    card = create(client)
+    r = client.get(f"/k/{card['short_code']}", follow_redirects=False)
+    assert r.status_code in (302, 303, 307)
+    assert r.headers["location"].endswith(f"/c/{card['id']}")
+
+
+def test_unknown_card_is_404(client):
+    assert client.get("/api/cards/nope").status_code == 404
+    assert client.get("/c/nope").status_code == 404
+    assert client.get("/k/000000", follow_redirects=False).status_code == 404
+
+
+def test_qr_svg(client):
+    card = create(client)
+    r = client.get(f"/api/cards/{card['id']}/qr.svg")
+    assert r.status_code == 200 and "<svg" in r.text
+
+
+def test_audio_without_key(client):
+    card = create(client)
+    r = client.get(f"/api/cards/{card['id']}/audio")
+    assert r.status_code == 503
+    assert r.json()["error"]["code"] == "key_not_set"
+
+
+def test_events_recorded(client):
+    card = create(client)
+    r = client.post(f"/api/cards/{card['id']}/events",
+                    json={"kind": "check", "item_n": 1, "correct": False})
+    assert r.status_code == 200
+    events = client.app.state.store.events(card["id"])
+    assert events[-1]["kind"] == "check" and events[-1]["correct"] == 0
+
+
+def test_bad_event_kind_rejected(client):
+    card = create(client)
+    r = client.post(f"/api/cards/{card['id']}/events", json={"kind": "hack", "item_n": 1})
+    assert r.status_code == 422
+
+
+def test_html_in_speaker_text_is_inert(client):
+    text = "<script>alert(1)</script> Pan 40 ek goli subah 5 din."
+    r = client.post("/api/parse", json={"text": text})
+    assert r.status_code == 200
+    card = create(client)
+    page = client.get(f"/c/{card['id']}/print").text
+    assert "<script>alert(1)</script>" not in page
+
+
+def test_oversized_body_rejected(client):
+    r = client.post("/api/parse", content=b'{"text":"' + b"a" * 70_000 + b'"}',
+                    headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_private_card_holds_no_names(client):
+    card = create(client, private=True)
+    row = client.app.state.store.get_card(card["id"])
+    assert row["source_text"] == ""
+    for item in row["items"]:
+        assert item["name_heard"] == "" and item["name_matched"] is None
+        assert item["generic"] is None and item["strength"] is None
+    api = client.get(f"/api/cards/{card['id']}").text
+    page = client.get(f"/c/{card['id']}/print").text
+    for name in ("Pan", "Azee", "Pantoprazole", "Azithromycin"):
+        assert name not in api and name not in page
+
+
+def test_private_card_lines_are_number_only(client):
+    card = create(client, private=True)
+    data = client.get(f"/api/cards/{card['id']}").json()
+    assert data["sentences"][0]["lines"][0] == "दवा नंबर एक।"
+
+
+def test_play_only_card(client):
+    card = create(client, handoff="play_only")
+    assert card["short_code"] is None
+    assert client.get(f"/api/cards/{card['id']}/qr.svg").status_code == 404
+    assert client.get(f"/api/cards/{card['id']}").status_code == 200
+
+
+def test_print_page(client):
+    card = create(client)
+    page = client.get(f"/c/{card['id']}/print").text
+    assert 'class="qr"' in page and "Pan 40" in page and card["short_code"] in page
+    play_only = create(client, handoff="play_only")
+    assert 'class="qr"' not in client.get(f"/c/{play_only['id']}/print").text
+
+
+def test_patient_page_title_has_no_medicine_name(client):
+    card = create(client)
+    html = client.get(f"/c/{card['id']}").text
+    title = re.search(r"<title>(.*?)</title>", html, re.S).group(1).strip()
+    assert title == "BolParchi"
+    assert client.get(f"/c/{card['id']}").headers.get("x-robots-tag") == "noindex"
+
+
+def test_preview_pairs_patient_and_english_lines(client):
+    items = parsed_items(client)
+    r = client.post("/api/preview", json={"items": items, "language": "hi", "source": "clinician"})
+    assert r.status_code == 200
+    data = r.json()
+    first = data["medicines"][0]["lines"]
+    assert [line["text"] for line in first] == medicine_lines(items[0], "hi")
+    assert [line["english"] for line in first] == medicine_lines(items[0], "en")
+    assert data["opening"]["english"] == opening_line("en", "clinician")
+
+
+def test_drug_suggestions(client):
+    r = client.get("/api/drugs", params={"q": "pan"})
+    brands = [d["brand"] for d in r.json()["results"]]
+    assert "Pan" in brands and len(brands) <= 8
