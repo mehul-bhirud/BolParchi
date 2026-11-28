@@ -5,21 +5,6 @@
   const root = document.getElementById("app");
   const cardId = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
 
-  /* Small page chrome labels per language. Not part of the sentence templates; unreviewed. */
-  const LABELS = {
-    en: { play: "Play all", stop: "Stop", share: "Share", check: "Check yourself", doctor: "For doctor", back: "Back",
-          done: "Done", copied: "Link copied", play_item: "Play medicine", repeat: "Play",
-          slots: { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } },
-    hi: { play: "सब सुनें", stop: "रोकें", share: "साझा करें", check: "खुद जाँचें", doctor: "डॉक्टर के लिए", back: "वापस",
-          done: "हो गया", copied: "लिंक कॉपी हुआ", play_item: "यह दवा सुनें", repeat: "सुनें",
-          slots: { morning: "सुबह", afternoon: "दोपहर", evening: "शाम", night: "रात" } },
-    mr: { play: "सर्व ऐका", stop: "थांबा", share: "शेअर करा", check: "स्वतः तपासा", doctor: "डॉक्टरांसाठी", back: "मागे",
-          done: "झाले", copied: "लिंक कॉपी झाली", play_item: "हे औषध ऐका", repeat: "ऐका",
-          slots: { morning: "सकाळ", afternoon: "दुपार", evening: "संध्याकाळ", night: "रात्र" } },
-    bn: { play: "সব শুনুন", stop: "থামুন", share: "শেয়ার", check: "নিজে যাচাই", doctor: "ডাক্তারের জন্য", back: "ফিরে যান",
-          done: "হয়েছে", copied: "লিংক কপি হয়েছে", play_item: "এই ওষুধ শুনুন", repeat: "শুনুন",
-          slots: { morning: "সকাল", afternoon: "দুপুর", evening: "সন্ধ্যা", night: "রাত" } }
-  };
   const FOOD_EN = { empty_stomach: "empty stomach", before: "before food", after: "after food", with: "with food" };
   const SOURCE_EN = {
     clinician: "Entered at the clinic",
@@ -28,7 +13,7 @@
   };
 
   let card = null;
-  let L = LABELS.en;
+  let L = null;   // page labels, from app/patterns via the card API
   let canSpeak = true;
   let view = 0; /* bumped on every view change so stale async flows stop */
 
@@ -328,7 +313,7 @@
 
   BP.api("/api/cards/" + encodeURIComponent(cardId)).then(function (data) {
     card = data;
-    L = LABELS[card.language] || LABELS.en;
+    L = card.page;
     document.documentElement.lang = card.language;
     renderCard();
   }).catch(notFound);

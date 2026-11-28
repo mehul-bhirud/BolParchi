@@ -78,7 +78,6 @@
   const dictation = $("dictation");
   dictation.addEventListener("input", function () {
     if (!state.startedAt) state.startedAt = Date.now();
-    $("make-card").disabled = !dictation.value.trim();
   });
   dictation.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && dictation.value.trim()) makeCard();
@@ -109,6 +108,14 @@
 
   async function makeCard() {
     const button = $("make-card");
+    // Checked at click time: some dictation tools insert text without firing "input".
+    if (!dictation.value.trim()) {
+      $("s1-error").textContent = "Speak or type the medicines first.";
+      $("s1-error").classList.remove("hidden");
+      dictation.focus();
+      return;
+    }
+    if (!state.startedAt) state.startedAt = Date.now();
     button.disabled = true;
     button.textContent = "Reading…";
     $("s1-error").classList.add("hidden");
@@ -125,7 +132,7 @@
       $("s1-error").classList.remove("hidden");
     } finally {
       button.textContent = "Make card";
-      button.disabled = !dictation.value.trim();
+      button.disabled = false;
     }
   }
   $("make-card").addEventListener("click", makeCard);
@@ -429,7 +436,6 @@
   $("next").addEventListener("click", function () {
     BP.stop();
     dictation.value = "";
-    $("make-card").disabled = true;
     $("private").checked = false;
     $("play-only").checked = false;
     Object.assign(state, { text: "", items: [], unused: [], language: null, edits: 0, startedAt: null, card: null, preview: null });

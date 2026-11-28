@@ -406,6 +406,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "sentences": [{"n": it["n"], "lines": sentences.medicine_lines(it, lang)} for it in items],
             "check": check_questions(items, lang),
             "ui": {key: sentences.ui_text(key, lang) for key in ("right", "wrong", "no_voice")},
+            "page": sentences.page_labels(lang),
             "source_text": card["source_text"],
         }
 

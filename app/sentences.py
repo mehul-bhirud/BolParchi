@@ -155,3 +155,8 @@ def ui_text(key, lang):
     if key not in p["ui"]:
         raise ValueError(f"unknown ui key: {key!r}")
     return p["ui"][key]
+
+
+def page_labels(lang):
+    """Button and label text for the patient page (from the pattern file's "page" section)."""
+    return _pat(lang)["page"]

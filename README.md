@@ -42,7 +42,7 @@ Optional settings are listed in `.env.example`. Set `PUBLIC_BASE_URL` (and `TRUS
 
 - **Relay only.** No diagnosis, advice, dose checking or chatbot.
 - **A human confirms every card.** The server rejects cards with unresolved gaps.
-- **Fixed sentences.** Everything a patient hears comes from reviewed sentence patterns in `app/patterns/`. No model writes patient text.
+- **Fixed sentences.** Everything a patient hears comes from fixed sentence patterns in `app/patterns/`. No model writes patient text.
 - **Nothing guessed.** Missing or conflicting details are flagged; unused words are shown to the speaker.
 - **No personal data.** No name, phone number, age or diagnosis is collected. A private card discards medicine names entirely.
 
@@ -50,7 +50,7 @@ Optional settings are listed in `.env.example`. Set `PUBLIC_BASE_URL` (and `TRUS
 
 - The medicine name must come first in each sentence; only the word lists in `app/vocab.py` are understood. Input is Hindi, Hinglish or English.
 - Device voices vary. Many desktop browsers have no Marathi or Bengali voice; the card then stays readable and printable.
-- Hindi and Marathi sentences are drafts awaiting native-speaker review; Bengali is marked "unreviewed" in the app.
+- Hindi, Marathi and Bengali sentences and patient-page button labels (`app/patterns/*.json`) are drafts awaiting native-speaker review; Bengali is marked "unreviewed" in the app.
 - The bundled drug list (37 brands) was written for the prototype and must be checked against product labels before real use.
 - Not tested with real doctors or patients yet.
 

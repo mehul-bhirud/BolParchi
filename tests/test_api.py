@@ -310,3 +310,12 @@ def test_forwarded_for_used_only_when_proxy_trusted(tmp_path):
         return codes
     assert 429 not in burst(True)
     assert 429 in burst(False)
+
+
+@pytest.mark.parametrize("lang", ["hi", "mr", "en", "bn"])
+def test_patient_page_labels_come_from_patterns(client, lang):
+    card = create(client, language=lang)
+    page = client.get(f"/api/cards/{card['id']}").json()["page"]
+    for key in ("play", "stop", "share", "check", "doctor", "back", "done", "copied", "play_item", "repeat"):
+        assert page[key]
+    assert set(page["slots"]) == {"morning", "afternoon", "evening", "night"}
