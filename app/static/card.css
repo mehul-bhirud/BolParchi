@@ -96,3 +96,7 @@
 /* Not found */
 .empty { padding: var(--s6) var(--s5); text-align: center; display: grid; gap: var(--s3); margin-top: var(--s8); }
 body:not(:has(#app)) .wrap { justify-content: center; }
+
+/* Clinic name set on the device that made the card: shown, never spoken. */
+.clinic-line { font-size: var(--t-sm); color: var(--ink-2); margin-top: calc(var(--s2) * -1); overflow-wrap: anywhere; }
+.clinic-line b { color: var(--ink); }

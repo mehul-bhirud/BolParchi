@@ -77,6 +77,8 @@ class CardRequest(BaseModel):
     confirmed: StrictBool = False
     edits: int = Field(default=0, ge=0, le=10_000)
     seconds_to_confirm: int = Field(default=0, ge=0, le=86_400)
+    clinic_label: str | None = Field(default=None, max_length=60)
+    repeat_of: str | None = Field(default=None, max_length=64)
 
 
 class EventRequest(BaseModel):
@@ -115,6 +117,20 @@ def _name(value, field):
              for c in text)
     if not ok or len(text.split()) > 6:
         _fail(422, "invalid_item", f"{field} is not a medicine name")
+    return text
+
+
+_LABEL_EXTRA = set(" -.,&'()/")
+
+
+def clinic_label(value) -> str | None:
+    """A clinic or doctor name typed once on the speaker's device. Display only, never spoken."""
+    text = (_text(value, "clinic_label", 60) or "").strip()
+    if not text:
+        return None
+    ok = all(c.isalnum() or c in _LABEL_EXTRA or unicodedata.category(c).startswith("M") for c in text)
+    if not ok or len(text.split()) > 8:
+        _fail(422, "invalid_request", "clinic name has characters that are not allowed")
     return text
 
 
@@ -265,6 +281,12 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
     def base_url(request: Request) -> str:
         return settings.public_base_url or str(request.base_url).rstrip("/")
 
+    def clinic_of(card: dict) -> str | None:
+        """Label shown on cards entered in doctor mode: the device's own label, else the server's."""
+        if card["source"] != "clinician":
+            return None
+        return card.get("clinic_label") or settings.clinic_name or None
+
     def get_card_or_404(card_id: str) -> dict:
         card = app.state.store.get_card(card_id) if len(card_id) <= 64 else None
         if card is None:
@@ -322,7 +344,7 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
             return FileResponse(STATIC_DIR / "notfound.html", status_code=404)
         url = f"{base_url(request)}/c/{card['id']}"
         qr = qr_svg(url) if card["handoff"] == "link" else None
-        html = render_print(card, qr, url if qr else None, settings.clinic_name)
+        html = render_print(card, qr, url if qr else None, clinic_of(card) or "")
         return Response(html, media_type="text/html; charset=utf-8")
 
     @app.get("/k/{short_code}")
@@ -347,6 +369,24 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
             _fail(429, "rate_limited", "too many requests, wait a minute")
         result = read_text(body.text, app.state.drugs)
         return {"items": result["items"], "unused": result["unused"], "reader_mode": "rules"}
+
+    @app.get("/api/repeat")
+    def repeat(ref: str, request: Request):
+        """Medicines of an earlier card, to start a new card from (same medicines again)."""
+        if not code_limit.allow(client_key(request)):
+            _fail(429, "rate_limited", "too many attempts, wait a minute")
+        ref = ref.strip().rstrip("/")
+        if ref.isdigit():
+            card_id = app.state.store.find_by_short_code(ref)
+        else:
+            card_id = ref.rsplit("/c/", 1)[-1].split("/")[0] if "/c/" in ref else ref
+        card = app.state.store.get_card(card_id) if card_id and len(card_id) <= 64 else None
+        if card is None:
+            _fail(404, "not_found", "no card with that code or link")
+        if card["private"]:
+            _fail(409, "private_card", "a private card keeps no medicine names, so it cannot be copied")
+        return {"source_card": card["id"], "created_at": card["created_at"],
+                "language": card["language"], "items": card["items"]}
 
     @app.get("/api/drugs")
     def drugs(q: str = ""):
@@ -400,6 +440,8 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
         problems = {n: p for n, p in ((it["n"], blocking_problems(it)) for it in items) if p}
         if problems:
             _fail(422, "unresolved_flags", f"unresolved items: {sorted(problems)}")
+        label = clinic_label(body.clinic_label) if body.source == "clinician" else None
+        repeat_of = body.repeat_of if body.repeat_of and app.state.store.get_card(body.repeat_of) else None
         source_text = body.source_text
         if body.private:
             items = [make_private(it) for it in items]
@@ -407,7 +449,8 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
         card = app.state.store.create_card(
             language=body.language, source=body.source, private=body.private,
             handoff=body.handoff, source_text=source_text, items=items, reader_mode="rules",
-            edits=body.edits, seconds_to_confirm=body.seconds_to_confirm)
+            edits=body.edits, seconds_to_confirm=body.seconds_to_confirm,
+            clinic_label=label, repeat_of=repeat_of)
         return {"id": card["id"], "short_code": card["short_code"],
                 "url": f"{base_url(request)}/c/{card['id']}"}
 
@@ -419,7 +462,7 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
             "id": card["id"], "short_code": card["short_code"], "created_at": card["created_at"],
             "language": lang, "source": card["source"], "private": card["private"],
             "handoff": card["handoff"],
-            "clinic_name": (settings.clinic_name or None) if card["source"] == "clinician" else None,
+            "clinic_name": clinic_of(card),
             "opening": sentences.opening_line(lang, card["source"]),
             "closing": sentences.closing_line(lang),
             "items": items,

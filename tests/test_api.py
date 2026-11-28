@@ -333,3 +333,68 @@ def test_static_files_revalidate_so_deploys_are_picked_up(client):
     r = client.get("/static/app.css")
     assert r.status_code == 200
     assert r.headers["cache-control"] == "no-cache"
+
+
+# ---- Clinic label (display only, doctor-mode cards only)
+
+def test_clinic_label_kept_on_clinician_card(client):
+    card = create(client, clinic_label="Sharma Clinic, Pune")
+    data = client.get(f"/api/cards/{card['id']}").json()
+    assert data["clinic_name"] == "Sharma Clinic, Pune"
+    assert "Sharma Clinic, Pune" in client.get(f"/c/{card['id']}/print").text
+    assert all("Sharma" not in line for block in data["sentences"] for line in block["lines"])
+    assert "Sharma" not in data["opening"]
+
+
+def test_clinic_label_ignored_on_family_card(client):
+    card = create(client, source="family_confirmed", clinic_label="Sharma Clinic")
+    assert client.get(f"/api/cards/{card['id']}").json()["clinic_name"] is None
+
+
+def test_clinic_label_rejects_sentences(client):
+    r = client.post("/api/cards", json=card_body(parsed_items(client), clinic_label="Take 2 extra! <b>"))
+    assert r.status_code == 422
+
+
+# ---- Same medicines again
+
+def test_repeat_loads_items_by_short_code(client):
+    card = create(client)
+    r = client.get("/api/repeat", params={"ref": card["short_code"]})
+    assert r.status_code == 200
+    data = r.json()
+    assert [it["name_heard"] for it in data["items"]] == ["Pan 40", "Azee 500"]
+    assert data["language"] == "hi" and data["source_card"] == card["id"]
+
+
+def test_repeat_accepts_full_link(client):
+    card = create(client)
+    r = client.get("/api/repeat", params={"ref": "https://example.org/c/" + card["id"]})
+    assert r.status_code == 200 and r.json()["source_card"] == card["id"]
+
+
+def test_repeat_of_private_card_is_refused(client):
+    card = create(client, private=True)
+    r = client.get("/api/repeat", params={"ref": card["short_code"]})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "private_card"
+
+
+def test_repeat_unknown_is_404(client):
+    assert client.get("/api/repeat", params={"ref": "000000"}).status_code == 404
+
+
+def test_new_card_records_what_it_repeats(client):
+    old = create(client)
+    new = create(client, repeat_of=old["id"])
+    assert client.app.state.store.get_card(new["id"])["repeat_of"] == old["id"]
+    bogus = create(client, repeat_of="not-a-card")
+    assert client.app.state.store.get_card(bogus["id"])["repeat_of"] is None
+
+
+# ---- WhatsApp message text
+
+@pytest.mark.parametrize("lang", ["hi", "mr", "en", "bn"])
+def test_whatsapp_text_has_no_medicine_names(client, lang):
+    card = create(client, language=lang)
+    page = client.get(f"/api/cards/{card['id']}").json()["page"]
+    assert page["wa_text"] and "Pan" not in page["wa_text"] and page["whatsapp"]

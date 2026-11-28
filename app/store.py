@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS cards (
     items_json TEXT NOT NULL,
     reader_mode TEXT NOT NULL,
     edits INTEGER NOT NULL DEFAULT 0,
-    seconds_to_confirm INTEGER NOT NULL DEFAULT 0
+    seconds_to_confirm INTEGER NOT NULL DEFAULT 0,
+    clinic_label TEXT,
+    repeat_of TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     id {event_id},
@@ -76,6 +78,12 @@ class Store:
             for statement in _SCHEMA.format(event_id=self.event_id).split(";"):
                 if statement.strip():
                     conn.execute(statement)
+        # Databases created before these columns existed get them added.
+        for column in ("clinic_label", "repeat_of"):
+            try:
+                self._run(f"ALTER TABLE cards ADD COLUMN {column} TEXT")
+            except Exception:   # the column is already there
+                pass
 
     def _new_short_code(self) -> str:
         for _ in range(50):
@@ -86,18 +94,20 @@ class Store:
 
     def create_card(self, *, language: str, source: str, private: bool, handoff: str,
                     source_text: str, items: list, reader_mode: str,
-                    edits: int, seconds_to_confirm: int) -> dict:
+                    edits: int, seconds_to_confirm: int,
+                    clinic_label: str | None = None, repeat_of: str | None = None) -> dict:
         card_id = secrets.token_urlsafe(16)  # 22 characters
         for attempt in range(5):
             short_code = None if handoff == "play_only" else self._new_short_code()
             try:
                 self._run(
                     "INSERT INTO cards (id, short_code, created_at, language, source, private, handoff,"
-                    " source_text, items_json, reader_mode, edits, seconds_to_confirm)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " source_text, items_json, reader_mode, edits, seconds_to_confirm,"
+                    " clinic_label, repeat_of)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (card_id, short_code, _now(), language, source, int(private), handoff,
                      source_text, json.dumps(items, ensure_ascii=False), reader_mode,
-                     edits, seconds_to_confirm))
+                     edits, seconds_to_confirm, clinic_label, repeat_of))
                 break
             except self.integrity_errors:   # a short code was taken between check and insert
                 if attempt == 4:

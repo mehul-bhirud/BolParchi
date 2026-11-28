@@ -241,3 +241,17 @@ select {
   .screen-split .langs { grid-template-columns: repeat(2, 1fr); }
   #s3 .col-side { order: 0; }
 }
+
+/* ------------------------------------------------------------------ same medicines again, clinic name */
+.repeat { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.repeat label { font-size: var(--t-sm); line-height: 1.45; }
+.repeat-row { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+.repeat-row input {
+  flex: 1 1 180px; min-width: 0; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px;
+  border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--sheet); color: var(--ink);
+}
+.clinic-box { display: flex; flex-direction: column; gap: var(--s2); }
+.clinic-box .fineprint { flex-wrap: wrap; }
+.clinic-box b { overflow-wrap: anywhere; }
+.clinic-form { display: flex; flex-direction: column; gap: var(--s2); }
+.qr-text .btn { margin-top: var(--s2); }

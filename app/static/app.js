@@ -6,6 +6,7 @@
   const el = BP.el;
   const ROLE_KEY = "bp_role";
   const INTRO_KEY = "bp_intro_seen";
+  const CLINIC_KEY = "bp_clinic";
   const EXAMPLE = "Pan 40 ek goli subah khali pet 5 din. Azee 500 ek goli raat khane ke baad 3 din. Crocin 650 ek goli bukhar ho to, din mein teen se zyada nahi.";
   const UNITS = [["", "Unit"], ["tablet", "tablet"], ["capsule", "capsule"], ["ml", "ml"], ["spoon", "spoon"], ["drops", "drops"], ["puff", "puff"], ["application", "application"]];
   const FOODS = [["empty_stomach", "Empty stomach"], ["before", "Before food"], ["after", "After food"], ["with", "With food"]];
@@ -18,12 +19,27 @@
 
   const state = {
     role: null, text: "", items: [], unused: [], language: null,
-    edits: 0, startedAt: null, config: null, card: null, preview: null,
+    edits: 0, startedAt: null, config: null, card: null, preview: null, repeatOf: null, repeatDate: null,
   };
 
   // ------------------------------------------------------------ storage (role only)
   function readRole() { try { return localStorage.getItem(ROLE_KEY); } catch (e) { return null; } }
   function writeRole(role) { try { localStorage.setItem(ROLE_KEY, role); } catch (e) { /* private mode */ } }
+  function readClinic() { try { return localStorage.getItem(CLINIC_KEY) || ""; } catch (e) { return ""; } }
+  function writeClinic(v) { try { if (v) localStorage.setItem(CLINIC_KEY, v); else localStorage.removeItem(CLINIC_KEY); } catch (e) { /* private mode */ } }
+
+  // Clinic name: typed once on a doctor's device, shown on its cards, never spoken.
+  function renderClinic(editing) {
+    const doctor = state.role === "doctor";
+    $("clinic-box").classList.toggle("hidden", !doctor);
+    const name = readClinic();
+    const showForm = doctor && (editing || !name);
+    $("clinic-form").classList.toggle("hidden", !showForm);
+    $("clinic-show").classList.toggle("hidden", showForm || !name);
+    $("clinic-name").textContent = name;
+    if (showForm) $("clinic-input").value = name;
+  }
+
   function introSeen() { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { return false; } }
   function markIntroSeen() { try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { /* private mode */ } }
 
@@ -86,6 +102,7 @@
     $("confirm-doctor").classList.toggle("hidden", !doctor);
     $("confirm-family").classList.toggle("hidden", doctor);
     $("intro").classList.toggle("hidden", introSeen());
+    renderClinic(false);
     show("s1");
     $("dictation").focus();
   }
@@ -108,6 +125,48 @@
   dictation.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) makeCard();
   });
+  $("clinic-edit").addEventListener("click", function () { renderClinic(true); $("clinic-input").focus(); });
+  $("clinic-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    writeClinic($("clinic-input").value.trim().slice(0, 60));
+    renderClinic(false);
+  });
+
+  // Same medicines as last time: start from an earlier card, change only what is different.
+  $("repeat-open").addEventListener("click", function () {
+    $("repeat-box").classList.toggle("hidden");
+    $("repeat-error").classList.add("hidden");
+    if (!$("repeat-box").classList.contains("hidden")) $("repeat-ref").focus();
+  });
+  $("repeat-cancel").addEventListener("click", function () { $("repeat-box").classList.add("hidden"); });
+  $("repeat-box").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const ref = $("repeat-ref").value.trim();
+    const err = $("repeat-error");
+    err.classList.add("hidden");
+    if (!ref) { $("repeat-ref").focus(); return; }
+    try {
+      const data = await BP.api("/api/repeat?ref=" + encodeURIComponent(ref));
+      state.items = data.items.map(function (it, i) { return Object.assign({}, it, { n: i + 1, flags: [], not_said: [] }); });
+      state.text = "";
+      state.unused = [];
+      state.repeatOf = data.source_card;
+      state.repeatDate = String(data.created_at || "").slice(0, 10);
+      state.language = data.language;
+      state.startedAt = Date.now();
+      state.preview = null;
+      $("repeat-box").classList.add("hidden");
+      $("repeat-ref").value = "";
+      renderReview();
+      show("s2");
+    } catch (ex) {
+      err.textContent = ex.status === 409
+        ? "That card was private, so it kept no medicine names. Please speak the medicines."
+        : ex.status === 404 ? "No card found with that code or link." : "Could not load the card: " + ex.message;
+      err.classList.remove("hidden");
+    }
+  });
+
   $("example").addEventListener("click", function () {
     dictation.value = EXAMPLE;
     dictation.dispatchEvent(new Event("input"));
@@ -154,6 +213,7 @@
     try {
       const data = await BP.api("/api/parse", { method: "POST", body: { text: dictation.value } });
       state.text = dictation.value;
+      state.repeatOf = null;
       state.items = data.items;
       state.unused = data.unused;
       state.preview = null;
@@ -337,6 +397,9 @@
   function renderSaid() {
     const box = $("said-text");
     box.textContent = "";
+    if (state.repeatOf && !state.text) {
+      box.textContent = "Copied from the earlier card of " + state.repeatDate + ". Change only what is different.";
+    }
     let rest = state.text;
     state.unused.forEach(function (run) {
       const first = run.split(" ")[0];
@@ -451,10 +514,12 @@
       const card = await BP.api("/api/cards", { method: "POST", body: {
         source_text: state.text, items: state.items, language: state.language, source: source,
         private: $("private").checked, handoff: $("play-only").checked ? "play_only" : "link", confirmed: true,
-        edits: state.edits, seconds_to_confirm: state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0 } });
+        edits: state.edits, seconds_to_confirm: state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0,
+        clinic_label: state.role === "doctor" ? (readClinic() || null) : null, repeat_of: state.repeatOf } });
       state.card = card;
       state.preview = preview;
-      try { BP.useHostedAudio((await BP.api("/api/cards/" + card.id)).audio); } catch (e) { BP.useHostedAudio(null); }
+      try { state.full = await BP.api("/api/cards/" + card.id); } catch (e) { state.full = null; }
+      BP.useHostedAudio(state.full ? state.full.audio : null);
       renderHandoff();
       show("s3");
       play();
@@ -482,6 +547,9 @@
       $("short-code").textContent = card.short_code;
       $("code-url").textContent = window.location.host + "/k/" + card.short_code;
       $("open-card").href = "/c/" + card.id;
+      // WhatsApp: a neutral line in the patient's language plus the link; never a medicine name.
+      const waText = state.full && state.full.page ? state.full.page.wa_text : "";
+      $("whatsapp").href = "https://wa.me/?text=" + encodeURIComponent((waText ? waText + " " : "") + card.url);
     }
     $("print").href = "/c/" + card.id + "/print#print";
     const box = $("handoff-preview");
@@ -529,7 +597,8 @@
     dictation.value = "";
     $("private").checked = false;
     $("play-only").checked = false;
-    Object.assign(state, { text: "", items: [], unused: [], language: null, edits: 0, startedAt: null, card: null, preview: null });
+    Object.assign(state, { text: "", items: [], unused: [], language: null, edits: 0, startedAt: null, card: null, preview: null,
+      full: null, repeatOf: null, repeatDate: null });
     show("s1");
     dictation.focus();
   });

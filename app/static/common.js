@@ -93,6 +93,7 @@ window.BP = (function () {
     await loadVoices();
     const voice = voiceFor(lang);
     if (!audioMap && (!synth || !voice)) { if (handlers.onEnd) handlers.onEnd(false); return false; }
+    let heard = 0;
     for (let g = 0; g < groups.length; g += 1) {
       if (myRun !== runId) return false;
       if (handlers.onGroup) handlers.onGroup(g);
@@ -100,11 +101,13 @@ window.BP = (function () {
         if (myRun !== runId) return false;
         // Hosted audio first; if it is missing or fails, the phone's voice says the same line.
         const played = audioMap && audioMap[line] ? await playUrl(audioMap[line], myRun) : false;
-        if (!played) await speakLine(line, voice, myRun);
+        if (played) heard += 1;
+        else if (synth && voice) { await speakLine(line, voice, myRun); heard += 1; }
       }
       await new Promise(function (resolve) { setTimeout(resolve, 600); });
     }
-    if (myRun === runId && handlers.onEnd) handlers.onEnd(true);
+    // false when nothing could be played at all (no hosted audio and no phone voice)
+    if (myRun === runId && handlers.onEnd) handlers.onEnd(heard > 0);
     return true;
   }
 

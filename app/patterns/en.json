@@ -135,6 +135,9 @@
     "as_needed": "Only when needed",
     "special": "Ask doctor",
     "scan": "Scan to listen again",
-    "print": "Print"
+    "print": "Print",
+    "whatsapp": "WhatsApp",
+    "wa_text": "Your medicine card. Tap to listen:",
+    "clinic": "Clinic"
   }
 }

@@ -73,9 +73,21 @@
         placeholder="Pan 40 ek goli subah khali pet 5 din."></textarea>
       <div class="dictate-tools">
         <button id="example" class="btn-quiet" type="button">Try an example</button>
+        <button id="repeat-open" class="btn-quiet" type="button">Same medicines as last time</button>
         <button id="mic" class="btn-quiet hidden" type="button"><span class="icon" style="--icon:url('/static/icons/mic.svg')" aria-hidden="true"></span><span>Browser mic</span></button>
       </div>
     </div>
+
+    <form id="repeat-box" class="repeat sheet hidden" autocomplete="off">
+      <label for="repeat-ref"><strong>Same medicines as last time</strong><br>
+        <span class="muted">Enter the 6-digit code or paste the link from the patient’s earlier card. You then change only what is different.</span></label>
+      <div class="repeat-row">
+        <input id="repeat-ref" inputmode="text" placeholder="e.g. 104117" maxlength="200">
+        <button id="repeat-load" class="btn-primary" type="submit">Load</button>
+        <button id="repeat-cancel" class="btn-quiet" type="button">Cancel</button>
+      </div>
+      <p id="repeat-error" class="note note-danger hidden" role="alert"></p>
+    </form>
 
     <div class="order" aria-label="Say each medicine in this order">
       <span class="order-title">For each medicine, say</span>
@@ -90,6 +102,17 @@
     </div>
 
     <p class="fineprint"><span class="icon" style="--icon:url('/static/icons/lock.svg')" aria-hidden="true"></span>Don't say the patient's name. Nothing personal is stored.</p>
+    <div id="clinic-box" class="clinic-box hidden">
+      <p id="clinic-show" class="fineprint hidden"><span>Clinic shown on cards: <b id="clinic-name"></b></span>
+        <button id="clinic-edit" class="btn-quiet" type="button">Change</button></p>
+      <form id="clinic-form" class="clinic-form hidden" autocomplete="off">
+        <label for="clinic-input" class="fineprint">Clinic or doctor name to show on cards from this device (optional)</label>
+        <div class="repeat-row">
+          <input id="clinic-input" maxlength="60" placeholder="e.g. Sharma Clinic, Pune">
+          <button class="btn-quiet" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
     <p id="s1-error" class="note note-danger hidden" role="alert"></p>
     <p id="mode-note" class="fineprint muted"></p>
 
@@ -170,6 +193,7 @@
         <span class="code num" id="short-code"></span>
         <span class="code-url" id="code-url"></span>
         <a id="open-card" class="btn btn-quiet" target="_blank" rel="noopener">Open patient page</a>
+        <a id="whatsapp" class="btn" target="_blank" rel="noopener"><span class="icon" style="--icon:url('/static/icons/share.svg')" aria-hidden="true"></span>Send on WhatsApp</a>
       </div>
     </div>
 

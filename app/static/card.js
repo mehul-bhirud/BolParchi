@@ -101,6 +101,10 @@
     } else {
       nodes.push(el("h1", { class: "opening", lang: lang, text: card.opening }));
     }
+    // Shown, never spoken: the clinic name set on the device that made this card.
+    if (card.clinic_name) {
+      nodes.push(el("p", { class: "clinic-line" }, [el("span", { lang: lang, text: L.clinic + ": " }), el("b", { text: card.clinic_name })]));
+    }
 
     const playAll = el("button", { type: "button", class: "btn-listen btn-lg btn-block play-all" });
     const noVoice = el("p", { class: "note note-plain novoice hidden", lang: lang, text: card.ui.no_voice });
@@ -151,7 +155,7 @@
       setPlaying(true);
       BP.speakGroups(groups, lang, {
         onGroup: function (g) { if (g >= 1 && g <= items.length) highlight(items[g - 1].n); else clearHighlight(); },
-        onEnd: function () { setPlaying(false); }
+        onEnd: function (ok) { setPlaying(false); if (ok === false) noVoice.classList.remove("hidden"); }
       });
     });
     list.addEventListener("click", function (ev) {
@@ -184,10 +188,14 @@
       toast.classList.remove("hidden");
       setTimeout(function () { toast.classList.add("hidden"); }, 3000);
     }
+    // Phones: the share sheet (WhatsApp is in it). Elsewhere: open WhatsApp with a neutral message.
+    // The message never names a medicine.
     if (navigator.share) {
-      navigator.share({ title: "BolParchi", url: url }).catch(function () {});
+      navigator.share({ title: "BolParchi", text: L.wa_text, url: url }).catch(function () {});
       return;
     }
+    const wa = window.open("https://wa.me/?text=" + encodeURIComponent(L.wa_text + " " + url), "_blank", "noopener");
+    if (wa) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { say(L.copied); }, function () { say(url); });
     } else {
