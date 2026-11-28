@@ -298,3 +298,15 @@ def test_max_per_day_ignored_without_as_needed(client):
 def test_print_for_unknown_card_is_html_not_found(client):
     r = client.get("/c/nope/print")
     assert r.status_code == 404 and "text/html" in r.headers["content-type"]
+
+
+def test_forwarded_for_used_only_when_proxy_trusted(tmp_path):
+    def burst(trusted):
+        app = create_app(Settings(data_dir=tmp_path / str(trusted), public_base_url="",
+                                  clinic_name="", trusted_proxy=trusted))
+        with TestClient(app) as c:
+            codes = [c.get("/k/000000", headers={"X-Forwarded-For": f"10.0.0.{i}"},
+                           follow_redirects=False).status_code for i in range(25)]
+        return codes
+    assert 429 not in burst(True)
+    assert 429 in burst(False)

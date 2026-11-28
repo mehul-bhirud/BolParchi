@@ -1,0 +1,66 @@
+# BolParchi — the prescription that speaks
+
+A voice-first prototype for the Scaler x Wispr hackathon "India Runs on Voice", theme **Healthcare access**.
+
+In Indian clinics, medicine instructions are given once, quickly, on a slip written in English shorthand and brand names. Patients who cannot read it, elderly patients on many medicines, and migrants who do not share the doctor's language often leave without knowing how to take their medicines. In one rural study about one in four patients left without knowing the correct dosage.
+
+**BolParchi:** the doctor tells the patient the medicines once, aloud, while Wispr Flow types the words into the app. The app turns those words into a numbered card. The doctor checks it, including every line the patient will hear with English beside it, and confirms. The device then speaks the card in the patient's language, and a QR code gives the patient the same card on their own phone, with no app, login or phone number. A family member can make the same card by repeating the medicines back to the doctor or chemist; the card always says where it came from.
+
+## Start
+
+```
+docker compose up --build
+```
+
+Open http://localhost:8000. No keys or `.env` file are needed; the whole flow works without them.
+
+## Try it
+
+1. Choose **I am the doctor / clinic**.
+2. Speak (with Wispr Flow) or type: `Pan 40 ek goli subah khali pet 5 din. Azee 500 ek goli raat khane ke baad 3 din.`
+3. Press **Make card**, check the rows, choose a language, press **Confirm and speak**.
+4. Open the patient page from the QR code, the 6-digit code, or **Open patient page**. Try **Check yourself** and **For doctor**. **Print slip** gives a black-and-white picture slip for patients without a smartphone.
+
+Speak each medicine in this order: name and strength → how much → when → food → days.
+
+## Using Wispr Flow
+
+- In Flow, pick Hinglish, Hindi or English, click into the big text box, and dictate. The box is a plain text field, so Flow types straight into it.
+- For better recognition of brand names, import `app/data/flow-dictionary.csv` into Flow's dictionary on the desktop app. Its effect on Indian brand names has not been measured.
+
+## What works with and without keys
+
+| Feature | Without keys (default) | With keys |
+|---|---|---|
+| Reading the dictated text | Built-in rule-based reader | Language-model reader — not built in this prototype; shows "key not set" |
+| Speech output | The device's own voices | Hosted Indian voices — not built in this prototype; shows "key not set" |
+| Speech input | Wispr Flow, typing, or the browser's microphone where available | Same |
+
+Optional settings are listed in `.env.example`. Set `PUBLIC_BASE_URL` (and `TRUSTED_PROXY=1`) when hosting a live link so QR codes point to it.
+
+## Safety design
+
+- **Relay only.** No diagnosis, advice, dose checking or chatbot.
+- **A human confirms every card.** The server rejects cards with unresolved gaps.
+- **Fixed sentences.** Everything a patient hears comes from reviewed sentence patterns in `app/patterns/`. No model writes patient text.
+- **Nothing guessed.** Missing or conflicting details are flagged; unused words are shown to the speaker.
+- **No personal data.** No name, phone number, age or diagnosis is collected. A private card discards medicine names entirely.
+
+## Known limits
+
+- The medicine name must come first in each sentence; only the word lists in `app/vocab.py` are understood. Input is Hindi, Hinglish or English.
+- Device voices vary. Many desktop browsers have no Marathi or Bengali voice; the card then stays readable and printable.
+- Hindi and Marathi sentences are drafts awaiting native-speaker review; Bengali is marked "unreviewed" in the app.
+- The bundled drug list (37 brands) was written for the prototype and must be checked against product labels before real use.
+- Not tested with real doctors or patients yet.
+
+## Development
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest
+.venv/Scripts/python -m uvicorn app.main:app --reload
+```
+
+Design documents are in `docs/`; start with `docs/README.md`. Decisions made during the build are in `docs/DECISIONS.md`.

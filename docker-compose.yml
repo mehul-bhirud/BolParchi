@@ -6,6 +6,7 @@ services:
     environment:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       CLINIC_NAME: ${CLINIC_NAME:-}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
     volumes:

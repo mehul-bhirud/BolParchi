@@ -212,7 +212,7 @@ def _read_name(tokens: list, item: dict) -> None:
 
 def _read_amounts(tokens: list, item: dict) -> bool:
     """Read "<number> <unit>". Returns True when two different amounts were said."""
-    conflict = False
+    said = []
     for i in range(len(tokens) - 1):
         a, b = tokens[i], tokens[i + 1]
         if a.used or b.used or b.key not in _UNITS:
@@ -221,13 +221,15 @@ def _read_amounts(tokens: list, item: dict) -> bool:
         if value is None:
             continue
         a.used = b.used = True
-        if item["amount"] is None:
-            item["amount"] = value
-            item["unit"] = _UNITS[b.key]
-            item["unit_source"] = "said"
-        elif (item["amount"], item["unit"]) != (value, _UNITS[b.key]):
-            conflict = True
-    return conflict
+        said.append((value, _UNITS[b.key], a, b))
+    if len({(v, u) for v, u, _, _ in said}) > 1:
+        for _, _, a, b in said:   # show every conflicting amount to the speaker
+            a.used = b.used = False
+        return True
+    if said:
+        item["amount"], item["unit"] = said[0][0], said[0][1]
+        item["unit_source"] = "said"
+    return False
 
 
 def _read_durations(tokens: list, item: dict) -> bool:
@@ -242,9 +244,10 @@ def _read_durations(tokens: list, item: dict) -> bool:
         value = _number(a)
         if value is None:
             continue
-        days = round(value * _DURATION_UNITS[b.key])
-        if not 1 <= days <= MAX_DAYS:
-            continue
+        days = value * _DURATION_UNITS[b.key]
+        if days != int(days) or not 1 <= days <= MAX_DAYS:
+            continue   # part days or out of range: left unused for the speaker
+        days = int(days)
         days_said.append((days, a, b))
     distinct = {d for d, _, _ in days_said}
     if len(distinct) == 1:

@@ -300,3 +300,16 @@ def test_duration_outside_range_is_not_read():
     result = parse("Pan 40 ek goli subah 0 din.")
     assert result["items"][0]["duration_days"] is None
     assert any("0 din" in run for run in result["unused"])
+
+
+def test_fractional_days_are_not_rounded():
+    result = parse("Pan 40 ek goli subah 1.5 din.")
+    assert result["items"][0]["duration_days"] is None
+    assert any("1.5 din" in run for run in result["unused"])
+
+
+def test_conflicting_amounts_are_shown_as_unused():
+    result = parse("Pan 40 ek goli subah 2 goli shaam 5 din.")
+    assert result["items"][0]["special"] is True
+    joined = " ".join(result["unused"])
+    assert "ek goli" in joined and "2 goli" in joined

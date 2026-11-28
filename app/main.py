@@ -239,6 +239,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     code_limit = _RateLimiter(20, 60)
 
     def client_key(request: Request) -> str:
+        if settings.trusted_proxy:
+            forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            if forwarded:
+                return forwarded
         return request.client.host if request.client else "unknown"
 
     def base_url(request: Request) -> str:

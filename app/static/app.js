@@ -306,7 +306,16 @@
     try {
       state.preview = await BP.api("/api/preview", { method: "POST", body: {
         items: state.items, language: state.language, source: sourceFor("yes"), private: $("private").checked } });
-    } catch (err) { panel.classList.add("hidden"); return; }
+    } catch (err) {
+      // e.g. a name that is not a medicine name: say so and block Confirm until fixed.
+      panel.classList.add("hidden");
+      state.preview = null;
+      $("s2-error").textContent = "Fix this before confirming: " + err.message;
+      $("s2-error").classList.remove("hidden");
+      ["confirm", "confirm-yes", "confirm-memory"].forEach(function (id) { $(id).disabled = true; });
+      return;
+    }
+    $("s2-error").classList.add("hidden");
     const body = $("preview-body");
     body.textContent = "";
     const single = state.language === "en";
