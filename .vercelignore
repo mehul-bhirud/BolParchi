@@ -1,0 +1,15 @@
+# Never upload secrets, local data or private research to Vercel.
+# Leading "/" = only at the project root (app/data/ must still be uploaded).
+.env
+.env.*
+!.env.example
+/.venv
+/data
+*.db
+__pycache__
+.pytest_cache
+/reports
+/research_notes
+/tests
+/docs
+/.claude

@@ -8,3 +8,7 @@ data/
 .pytest_cache/
 reports/
 research_notes/
+.vercel
+
+.vercel
+.env*

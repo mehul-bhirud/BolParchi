@@ -8,6 +8,7 @@ import base64
 import json
 import secrets
 import sqlite3
+import threading
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -185,11 +186,30 @@ class PostgresStore(Store):
 
         self._psycopg, self._dict_row, self.url = psycopg, dict_row, database_url
         self.integrity_errors = (psycopg.errors.IntegrityError,)
+        # One open connection per worker thread: opening an encrypted connection to a hosted
+        # database costs several round trips, far more than the query itself.
+        self._local = threading.local()
         self._create_schema()
 
+    @contextmanager
     def _connect(self):
-        # psycopg's connection context manager commits on success and closes the connection.
-        return self._psycopg.connect(self.url, row_factory=self._dict_row)
+        conn = getattr(self._local, "conn", None)
+        if conn is None or conn.closed:
+            conn = self._psycopg.connect(self.url, row_factory=self._dict_row, autocommit=True)
+            self._local.conn = conn
+        try:
+            yield conn
+        except self._psycopg.OperationalError:
+            # The server dropped the connection (for example after scaling to zero): start fresh next time.
+            conn.close()
+            self._local.conn = None
+            raise
+
+    def _run(self, sql: str, params: tuple = (), fetch: str | None = None):
+        try:
+            return super()._run(sql, params, fetch)
+        except self._psycopg.OperationalError:
+            return super()._run(sql, params, fetch)   # one retry on a fresh connection
 
 
 def open_store(data_dir: Path, database_url: str = "") -> Store:
