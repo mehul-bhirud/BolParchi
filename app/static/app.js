@@ -56,6 +56,7 @@
       if (n === step) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     $("change-role").classList.toggle("hidden", step === 0 || !state.role);
+    if (id === "s2") $("rows").querySelectorAll(".med-name").forEach(growToFit);
     window.scrollTo(0, 0);
   }
 
@@ -367,7 +368,8 @@
 
   function growToFit(area) {
     area.style.height = "auto";
-    area.style.height = area.scrollHeight + "px";
+    // While the step is still hidden there is no height to measure; keep "auto" so the name stays visible.
+    if (area.scrollHeight) area.style.height = area.scrollHeight + "px";
   }
 
   function renderRows() {
