@@ -226,3 +226,10 @@ def test_yes_with_a_request_in_it_still_routes_but_a_bare_yes_is_stale(rig):
     rig.clock.at(7, 0)
     assert rig.ids(rig.turn("yes, which medicine now")) == ["what_now.due"]
     assert rig.ids(rig.turn("yes")) == ["confirm.expired"]
+
+
+def test_logging_a_slot_ignores_doses_older_than_a_day(rig):
+    rig.seed(pill("Pan", duration_days=1))
+    rig.clock.at(10, 0, days=1)
+    assert rig.ids(rig.turn("subah ki le li")) == ["dose.nothing_pending"]
+    assert rig.statuses() == ["pending"]

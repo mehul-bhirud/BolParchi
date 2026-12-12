@@ -326,7 +326,8 @@ class _Turn:
         ids = args.get("medicine_ids")
         if slot:
             pool = [d for d in pending if d["slot"] == slot and
-                    (self.now - schedule.dose_datetime(d, self.slot_times, self.tz)) >= -dose_rules.WINDOW_BEFORE]
+                    -dose_rules.WINDOW_BEFORE <= self.now - schedule.dose_datetime(d, self.slot_times, self.tz)
+                    < dose_rules.RETRO_LIMIT]
             if pool:
                 latest = max(pool, key=lambda d: schedule.dose_datetime(d, self.slot_times, self.tz))
                 pool = [d for d in pool if d["dose_date"] == latest["dose_date"]]
@@ -517,6 +518,9 @@ class _Turn:
             elif not matched and brand.lower() in (str(item.get("name_core") or "").lower(),
                                                      str(m.get("brand") or "").lower()):
                 hits.append(m)
+        seen = (pack.get("strength") or "").strip()
+        hits = [m for m in hits if not (seen and m["item"].get("strength")
+                                        and not fusion._same_strength(seen, m["item"]["strength"]))]
         return hits[0] if len(hits) == 1 else None
 
     def _units(self, payload):
