@@ -152,3 +152,11 @@ def test_sweep_loop_runs_until_cancelled(api):
 
     asyncio.run(run())
     assert len(alerts(api, "missed_doses")) == 1
+
+
+def test_overlapping_sweeps_raise_one_missed_alert(api, monkeypatch):
+    regimen(api, pill("Pan", slots=("morning",), duration_days=30))
+    monkeypatch.setattr(sweeper, "_all_alerts", lambda store, patient_id: [])
+    sweep(api, at(5, 12))
+    sweep(api, at(5, 12, 1))
+    assert len(alerts(api, "missed_doses")) == 1
