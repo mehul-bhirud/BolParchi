@@ -155,11 +155,24 @@ def _time_args(toks):
     return {"slot": slot, "time": f"{hour:02d}:{minute:02d}"}
 
 
+_TIME_WORDS = {t for w in _W["slot_time_words"] for t in tokens(w)}
+_TIME_VERBS = _phrases(_W["slot_time_verbs"])
+
+
+def _slot_time_request(toks):
+    """Slot plus clock time, with a time word or set verb; dose logs are left to log_dose."""
+    if _has(toks, _INTENTS["log_dose"]):
+        return False
+    if not (any(t in _TIME_WORDS for t in toks) or _has(toks, _TIME_VERBS)):
+        return False
+    return _time_args(toks) is not None
+
+
 def route(transcript, lang, role, medicines):
     """Map speech to {"tool", "args"}; a tool the role may not use gives not_allowed."""
     toks = tokens(transcript or "")
     for tool in _ORDER:
-        if not _has(toks, _INTENTS[tool]):
+        if not _has(toks, _INTENTS[tool]) and not (tool == "set_slot_time" and _slot_time_request(toks)):
             continue
         if tool in _DENIED.get(role, ()):
             return {"tool": "not_allowed", "args": {}}

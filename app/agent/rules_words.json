@@ -459,6 +459,37 @@
    "সাহায্য"
   ]
  },
+ "slot_time_words": [
+  "time",
+  "samay",
+  "waqt",
+  "वक्त",
+  "समय",
+  "वेळ",
+  "সময়"
+ ],
+ "slot_time_verbs": [
+  "set",
+  "change",
+  "make",
+  "kar do",
+  "karo",
+  "rakho",
+  "rakh do",
+  "badlo",
+  "kara",
+  "ठेवा",
+  "बदला",
+  "करा",
+  "कर दो",
+  "करो",
+  "रखो",
+  "बदलो",
+  "koro",
+  "করো",
+  "রাখো",
+  "বদলাও"
+ ],
  "not_taken": [
   "nahi li",
   "nahin li",

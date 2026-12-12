@@ -117,3 +117,27 @@ def test_set_slot_time_reads_hour_against_slot(text, slot, time):
 ])
 def test_natural_phrasings_route(text, tool):
     assert route(text, "hi", "patient", MEDS)["tool"] == tool
+
+
+@pytest.mark.parametrize("text,lang,slot,time", [
+    ("shaam ka time 8 baje kar do", "hi", "evening", "20:00"),
+    ("evening time 8 pm", "en", "evening", "20:00"),
+    ("change the evening time to 8", "en", "evening", "20:00"),
+    ("subah ki dawai ka time 7 baje rakho", "hi", "morning", "07:00"),
+    ("raat ka samay 10 baje karo", "hi", "night", "22:00"),
+    ("set night time to 10", "en", "night", "22:00"),
+    ("सुबह का समय 7 बजे करो", "hi", "morning", "07:00"),
+    ("रात की वेळ 10 वाजता ठेवा", "mr", "night", "22:00"),
+    ("রাতে সময় 10 টায় করো", "bn", "night", "22:00"),
+])
+def test_slot_time_natural_phrasings(text, lang, slot, time):
+    assert route(text, lang, "patient", MEDS) == {"tool": "set_slot_time",
+                                                    "args": {"slot": slot, "time": time}}
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("raat ki dawai 10 baje li thi", "not_understood"),
+    ("subah kaunsi dawai", "not_understood"),
+])
+def test_dose_questions_and_logs_do_not_route_to_slot_time(text, expected):
+    assert route(text, "hi", "patient", MEDS)["tool"] == expected
