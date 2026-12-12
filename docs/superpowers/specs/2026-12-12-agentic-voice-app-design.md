@@ -77,11 +77,10 @@ The product pitch changes with this choice. Before: "No AI writes what the patie
 
 **Chosen: hosted for the prototype, behind one interface** so an on device model can replace it later without touching the callers. The interface is `read_image(kind, image_bytes, mime) -> dict` where `kind` is `prescription` or `pack`. Providers:
 
-- `gemini`: model id `gemini-4-hydrogen` through the Python `google-genai` SDK. One `generate_content` call with the image as an inline part, `response_mime_type` set to `application/json`, `response_json_schema` set to our schema, and thinking level `low`. The schema must stay inside the subset the SDK documents for `response_json_schema` (types, enums, items, properties, required, anyOf, min and max, additionalProperties); no regex patterns.
-- `claude`: model `claude-opus-5-5` through the Anthropic SDK with structured outputs (`output_config.format` of type `json_schema`).
+- `openrouter`: every hosted model call goes through OpenRouter (`POST {OPENROUTER_BASE_URL}/chat/completions`, OpenAI compatible, bearer key). One user message holds the instruction text and one `image_url` part carrying the photo as a base64 data URL. `response_format` is `json_schema` with `strict` true and our schema, and `provider.require_parameters` is true so the request only reaches providers that honour it. The model is `OCR_MODEL`, default `google/gemini-4-hydrogen`; a different vision model is a config change. The schema stays inside the strict `json_schema` subset (types, enums, items, properties, required, anyOf, additionalProperties); no regex patterns. Calls use `httpx`; there is no Google or Anthropic SDK.
 - `fixture`: returns canned JSON from `tests/fixtures/ocr/*.json`, found by image hash or file name. Used in tests and in key free emulator demos.
 
-`OCR_PROVIDER` is `auto`, `gemini`, `claude` or `fixture`. With `auto`: Gemini if `GEMINI_API_KEY` is set, else Claude if `ANTHROPIC_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
+`OCR_PROVIDER` is `auto`, `openrouter` or `fixture`. With `auto`: openrouter if `OPENROUTER_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
 
 ### 5.3 Expo Go or a development build
 
@@ -111,8 +110,8 @@ flowchart TD
     E --> F
     F --> G{Pending action for this patient?}
     G -->|yes| H[Resolve: yes or no, dictation text, or image]
-    G -->|no| I{Anthropic key?}
-    I -->|yes| J[Claude tool use: pick one tool]
+    G -->|no| I{OpenRouter key?}
+    I -->|yes| J[LLM tool calling: pick one tool]
     I -->|no| K[Rules router: keyword intents]
     J --> L[Deterministic handler]
     K --> L
@@ -131,7 +130,7 @@ flowchart TD
 |---|---|
 | `app/domain/` | Pure functions: `schedule`, `doses`, `stock`, `escalation`. No I/O. Every function that needs time takes `now` as an argument. |
 | `app/ocr/` | OCR providers behind `read_image`, and fusion of voice and photo results. |
-| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), Claude agent (`claude_agent`), turn orchestrator (`turn`). |
+| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), LLM agent (`llm_agent`), turn orchestrator (`turn`). |
 | `app/stt.py` | Speech to text. Sarvam `saaras:v4` when `SARVAM_API_KEY` is set. |
 | `app/push.py` | Expo push client. |
 | `app/api_v2.py` | The `/api/v2` router, mounted in `app/main.py`. |
@@ -144,7 +143,7 @@ When audio and `SARVAM_API_KEY` are both present, the server calls Sarvam `saara
 
 ### 6.3 Understanding the request
 
-With `ANTHROPIC_API_KEY`, the model chosen by `AGENT_MODEL` (default `claude-haiku-5-5`) is called through the Anthropic Python SDK with tools. Every tool is `strict`, has `additionalProperties` false, and the call forces a tool (`tool_choice` of type `any`) with parallel tool use disabled, so exactly one tool call comes back. Text blocks are discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
+With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `required` with `parallel_tool_calls` false and `provider.require_parameters` true, so exactly one tool call comes back. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
 
 | Tool | Who may use it | What it does |
 |---|---|---|
@@ -170,7 +169,7 @@ The tool list sent to the model is filtered by the caller's role, so a guardian 
 - `lines`: items of `{key, kind (fact or chat), language, text, audio_url optional}`;
 - `action`: `{type (none, confirm, start_dictation, open_camera), camera_kind (prescription or pack), pending_id}`;
 - `state_version`: an integer that rises on every state change, so the phone knows when to refresh its day strip;
-- `debug`: `{intent, router (claude or rules), stt (sarvam or device), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
+- `debug`: `{intent, router (llm or rules), stt (sarvam or device), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
 
 The exact schemas are in `docs/api/openapi.yaml`, which is the contract; the mobile client types are written from it.
 
@@ -317,7 +316,7 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D19 | Agent voice option B. Pitch becomes "No AI says a medicine, a dose or a time". |
 | D20 | Reminders are in. Reverses `docs/11` "Not doing" and `docs/01` Never. |
 | D21 | Photo reading is in. Reverses `docs/01` Never. |
-| D22 | OCR is hosted behind one interface, with Gemini, Claude and fixture providers. |
+| D22 | OCR is hosted behind one interface, with OpenRouter and fixture providers (the original Gemini and Claude direct providers were replaced by D37). |
 | D23 | Identity by device token. No accounts. Guardian pairs by a 10 minute code. |
 | D24 | Every state change is read back and needs a spoken yes. 5 minute server side expiry. |
 | D25 | No key mode must fully work. Each keyed feature switches on independently. |
@@ -332,3 +331,4 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D34 | Sweep is an endpoint plus an optional in process loop. |
 | D35 | A medicine with no duration said is scheduled as ongoing, not blocked. The gap is read back (`rx.duration_not_said`) and never filled, and `stop_medicine` ends a medicine by voice with a spoken yes. Reason: doctors often omit days for ongoing medicines, so blocking them would silence reminders for the very patients who need them. |
 | D36 | Missed-dose alerts count doses that are missed or not confirmed (pending more than 3 hours past the slot) in the rolling 48 hours. Threshold and once per local day are unchanged. Reason: the guardian needs to know the same day, not only after the patient opens the app or a day passes. |
+| D37 | Every hosted model call (image reading and the agent) goes through OpenRouter, not the Google or Anthropic SDKs. Models are picked by name (`OCR_MODEL`, `AGENT_MODEL`). Reason: one key and one bill for every model; models are picked by name. |

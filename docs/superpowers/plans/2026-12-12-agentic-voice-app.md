@@ -4,9 +4,9 @@
 
 **Goal:** Add an Expo phone app with one big voice button (patient and guardian roles), backed by a new `/api/v2` on the existing FastAPI service, that answers "which medicine now?", logs doses, reminds, records prescriptions from dictation plus a photo, tracks stock from pack photos and alerts the guardian. The web app keeps working.
 
-**Architecture:** One turn endpoint runs speech to text, resolves any pending spoken yes/no, picks an intent (Claude tools or a keyword rules router), runs a deterministic handler and replies with fact lines built only from fixed sentence patterns, plus at most one filtered chat line. Pure domain functions (`app/domain/`) own schedules, doses, stock and escalation. OCR sits behind one `read_image` interface. All state is in the existing SQLite or Postgres store. Full design: the spec below.
+**Architecture:** One turn endpoint runs speech to text, resolves any pending spoken yes/no, picks an intent (LLM tool calling through OpenRouter, or a keyword rules router), runs a deterministic handler and replies with fact lines built only from fixed sentence patterns, plus at most one filtered chat line. Pure domain functions (`app/domain/`) own schedules, doses, stock and escalation. OCR sits behind one `read_image` interface. All state is in the existing SQLite or Postgres store. Full design: the spec below.
 
-**Tech Stack:** Python 3.12, FastAPI 0.165.0, Uvicorn 0.54.0 (existing pins); add `python-multipart`, `google-genai`, `anthropic` (pin the current releases from PyPI at build time and record them in `requirements.txt`). Mobile: Expo SDK 58 development build, expo ~58.1.3, react-native 0.88.2, react 19.3.0, expo-router ~58.1.0, expo-dev-client ~58.0.23, expo-speech-recognition 58.2.x, expo-speech ~58.0.4, expo-audio ~58.0.12, expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16, expo-notifications ~58.1.11, expo-secure-store ~58.0.4, installed with `npx expo install`; Node 22.13 or newer.
+**Tech Stack:** Python 3.12, FastAPI 0.165.0, Uvicorn 0.54.0 (existing pins); add `python-multipart` and `httpx` (every hosted model call goes through OpenRouter over HTTP, so there is no Google or Anthropic SDK; pin the current releases from PyPI at build time and record them in `requirements.txt`). Mobile: Expo SDK 58 development build, expo ~58.1.3, react-native 0.88.2, react 19.3.0, expo-router ~58.1.0, expo-dev-client ~58.0.23, expo-speech-recognition 58.2.x, expo-speech ~58.0.4, expo-audio ~58.0.12, expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16, expo-notifications ~58.1.11, expo-secure-store ~58.0.4, installed with `npx expo install`; Node 22.13 or newer.
 
 **Spec path:** `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. API contract: `docs/api/openapi.yaml`.
 
@@ -32,10 +32,11 @@
 
 | Name | Default | Used by |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | empty (rules router, no Claude OCR) | agent, OCR claude |
-| `AGENT_MODEL` | `claude-haiku-5-5` | agent |
-| `GEMINI_API_KEY` | empty | OCR gemini |
-| `OCR_PROVIDER` | `auto` (`gemini`, `claude`, `fixture`) | OCR |
+| `OPENROUTER_API_KEY` | empty (rules router, fixture OCR) | agent, OCR |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | agent, OCR |
+| `AGENT_MODEL` | `anthropic/claude-haiku-5.5` | agent |
+| `OCR_MODEL` | `google/gemini-4-hydrogen` | OCR |
+| `OCR_PROVIDER` | `auto` (`openrouter`, `fixture`; auto = openrouter when the key is set) | OCR |
 | `SARVAM_API_KEY` | empty (existing) | STT and TTS |
 | `SWEEP_SECRET` | empty (internal route off) | sweep route |
 | `RUN_SWEEPER` | `0` | in process loop |
@@ -44,7 +45,7 @@
 | `LOW_STOCK_DAYS` | `3` | escalation |
 | `DATA_DIR` | `./data` (existing) | store, recordings |
 
-Fixed values: gemini model `gemini-4-hydrogen` (thinking level low); claude OCR model `claude-opus-5-5`; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB; what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
+Fixed values: OpenRouter requests set `provider.require_parameters` so they only reach providers that honour the schema and tool parameters; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB; what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
 
 ## Review Focus
 
@@ -73,7 +74,7 @@ File ownership (no two parallel phases touch the same file):
 |---|---|
 | P1 | `app/store.py`, `app/domain/*`, `app/reader.py`, `app/matching.py`, `app/vocab.py`, `tests/test_store_v2.py`, `tests/test_domain_*.py`, `tests/test_reader.py`, `tests/test_matching.py` |
 | P2 | `app/ocr/*`, `app/agent/replies.py`, `app/agent/chatfilter.py`, `app/agent/rules.py`, `app/agent/rules_words.json`, `app/patterns/agent/*`, `app/sentences.py`, `requirements.txt`, `tests/fixtures/ocr/*`, `tests/test_ocr_*.py`, `tests/test_fusion.py`, `tests/test_chatfilter.py`, `tests/test_rules.py`, `tests/test_replies.py`, `tests/test_sentences.py` |
-| P3 | `app/agent/turn.py`, `app/agent/claude_agent.py`, `app/stt.py`, `app/push.py`, `app/api_v2.py`, `app/sweeper.py`, `app/config.py`, `app/main.py`, `tests/conftest.py`, `tests/scenarios/*`, `tests/test_scenarios.py`, `tests/test_turn_*.py`, `tests/test_api_v2.py`, `tests/test_stt.py`, `tests/test_push.py`, `tests/test_sweeper.py`, `tests/test_config.py` |
+| P3 | `app/agent/turn.py`, `app/agent/llm_agent.py`, `app/stt.py`, `app/push.py`, `app/api_v2.py`, `app/sweeper.py`, `app/config.py`, `app/main.py`, `tests/conftest.py`, `tests/scenarios/*`, `tests/test_scenarios.py`, `tests/test_turn_*.py`, `tests/test_api_v2.py`, `tests/test_stt.py`, `tests/test_push.py`, `tests/test_sweeper.py`, `tests/test_config.py` |
 | P4, P5 | `mobile/*` (P5 starts only after P4 is merged) |
 | P6 | `README.md`, `docs/*` (except the spec, plan and openapi files), `.env.example` |
 
@@ -189,7 +190,7 @@ Modules: ocr, reply and chat text layer, rules router. Entry: this plan. Paralle
 ### Task 2.1: OCR interface and fixture provider
 
 Files: `app/ocr/__init__.py`, `app/ocr/schemas.py`, `app/ocr/fixture.py`, `tests/fixtures/ocr/*.json`, `tests/test_ocr_fixture.py`.
-Behaviour: `read_image(kind, image_bytes, mime)` validates `kind`, picks the provider and returns the dict. `schemas.py` holds the two JSON schemas (prescription, pack), kept to the subset Gemini's `response_json_schema` documents (type, enum, items, properties, required, anyOf, additionalProperties; no regex). The fixture provider looks up a file by the image's SHA 256, then by the file name given in the image bytes' header marker used by tests (a tiny text file prefixed `FIXTURE:name`), and fails with a clear error when none matches.
+Behaviour: `read_image(kind, image_bytes, mime)` validates `kind`, picks the provider and returns the dict. `schemas.py` holds the two JSON schemas (prescription, pack), kept to the strict `json_schema` subset both hosted models accept (type, enum, items, properties, required, anyOf, additionalProperties; no regex). The fixture provider looks up a file by the image's SHA 256, then by the file name given in the image bytes' header marker used by tests (a tiny text file prefixed `FIXTURE:name`), and fails with a clear error when none matches.
 
 - [ ] Step 1: write failing tests: same bytes twice -> same result; a `FIXTURE:` marker file selects that fixture; unknown image -> error `ocr_no_fixture`; unknown kind -> ValueError; every fixture file validates against its schema.
 - [ ] Step 2: run `python -m pytest tests/test_ocr_fixture.py -q`; expected: FAIL.
@@ -197,17 +198,17 @@ Behaviour: `read_image(kind, image_bytes, mime)` validates `kind`, picks the pro
 - [ ] Step 4: run the command; expected: PASS.
 - [ ] Step 5: commit with message "OCR: interface, schemas and fixture provider".
 
-### Task 2.2: Gemini and Claude providers
+### Task 2.2: OpenRouter provider
 
-Files: `app/ocr/gemini.py`, `app/ocr/claude.py`, `app/ocr/__init__.py` (provider choice), `requirements.txt`, `tests/test_ocr_providers.py`.
-Consult Context7 first for `google-genai` (client creation, `generate_content`, `types.Part.from_bytes`, `GenerateContentConfig` with `response_mime_type`, `response_json_schema`, `thinking_config`) and for the Anthropic SDK (image content block, `output_config` with `format` of type `json_schema`).
-Behaviour: Gemini: model `gemini-4-hydrogen`, one image part plus an instruction text, JSON mime type, the schema, thinking level low. Claude: model `claude-opus-5-5`, image block plus instruction, structured output format with the schema; parse the JSON from the text. Both set a timeout and raise `OcrFailed` on any provider error or invalid JSON. `OCR_PROVIDER=auto` picks Gemini, then Claude, then fixture. Prompts say: read only what is printed or written, never guess, use null for anything unreadable.
+Files: `app/openrouter.py` (one shared chat-completions call), `app/ocr/openrouter.py`, `app/ocr/__init__.py` (provider choice), `requirements.txt`, `tests/test_ocr_providers.py`.
+Consult Context7 first for OpenRouter (`POST {base}/chat/completions`, bearer header, `image_url` content part with a data URL, `response_format` of type `json_schema` with `strict`, `provider.require_parameters`, error bodies) and for `httpx` (client, `MockTransport`).
+Behaviour: one user message with the instruction text and one `image_url` part carrying the photo as a base64 data URL; `response_format` is `json_schema` with `strict` true and our schema; `provider.require_parameters` is true; the model is `OCR_MODEL` (default `google/gemini-4-hydrogen`) and the address is `OPENROUTER_BASE_URL`. The reply's first choice message content is parsed as JSON and validated against the schema. A non 200 status, an `error` at the top of the body or on the choice (errors during generation arrive in a 200 body), invalid JSON or a schema mismatch raises `OcrFailed`. `OCR_PROVIDER=auto` picks OpenRouter when `OPENROUTER_API_KEY` is set, else fixture. Prompts say: read only what is printed or written, never guess, use null for anything unreadable.
 
-- [ ] Step 1: write failing tests with fake SDK clients injected: provider choice for each combination of keys and each explicit setting; Gemini fake returns valid JSON -> dict; Claude fake returns text with JSON -> dict; fake raising an error -> `OcrFailed`; invalid JSON -> `OcrFailed`; the request carries the configured model id and the schema.
+- [ ] Step 1: write failing tests with an `httpx.MockTransport` client injected: provider choice for key and no key and each explicit setting; a valid JSON reply -> dict; the request carries the bearer key, model, base address, data URL image, strict schema and `require_parameters`; transport error, non 200, error in the body, error on the choice, invalid JSON and schema mismatch -> `OcrFailed`; explicit `openrouter` without a key -> `ocr_not_configured`.
 - [ ] Step 2: run `python -m pytest tests/test_ocr_providers.py -q`; expected: FAIL.
-- [ ] Step 3: implement both providers and the selector; add `google-genai` and `anthropic` to `requirements.txt` with pinned versions.
+- [ ] Step 3: implement the provider and the selector; pin `httpx` in `requirements.txt` and drop `google-genai` and `anthropic`.
 - [ ] Step 4: run the command; expected: PASS.
-- [ ] Step 5: commit with message "OCR: Gemini and Claude providers".
+- [ ] Step 5: commit with message "OCR: OpenRouter provider".
 
 ### Task 2.3: Fusion of dictation and photo
 
@@ -265,9 +266,9 @@ Modules: turn and agents, stt/push/api/sweeper, scenario harness. Entry: P1 and 
 ### Task 3.1: Settings and injectable clock
 
 Files: `app/config.py`, `tests/test_config.py`.
-Behaviour: add the env vars from the config table to `Settings` with the stated defaults; add properties `router` (claude or rules), `stt_mode`, `ocr_provider` (resolved), `push_enabled` (always true; sending needs a token). A small `Clock` class in `app/config.py` returns aware UTC now and can be replaced by the test harness. Bad numbers fall back to defaults like the existing `_float`.
+Behaviour: add the env vars from the config table to `Settings` with the stated defaults; add properties `router` (llm or rules), `stt_mode`, `ocr_provider` (resolved), `push_enabled` (always true; sending needs a token). A small `Clock` class in `app/config.py` returns aware UTC now and can be replaced by the test harness. Bad numbers fall back to defaults like the existing `_float`.
 
-- [ ] Step 1: write failing tests: no env -> defaults; each key set -> the matching property flips; `OCR_PROVIDER=gemini` with no key -> still `gemini` but flagged unavailable and falls back to fixture in `ocr_provider`; invalid `LOW_STOCK_DAYS` -> 3.
+- [ ] Step 1: write failing tests: no env -> defaults; each key set -> the matching property flips; `OCR_PROVIDER=openrouter` with no key -> flagged unavailable (`ocr_unavailable`) and `ocr_provider` falls back to fixture; invalid `LOW_STOCK_DAYS` -> 3.
 - [ ] Step 2: run `python -m pytest tests/test_config.py -q`; expected: FAIL.
 - [ ] Step 3: implement in `app/config.py`.
 - [ ] Step 4: run the command; expected: PASS.
@@ -320,17 +321,17 @@ Behaviour: `start_prescription` opens `dictation` (action `start_dictation`). A 
 - [ ] Step 4: run the command; expected: PASS.
 - [ ] Step 5: commit with message "Agent: prescription and pack flows".
 
-### Task 3.6: Claude agent
+### Task 3.6: LLM agent
 
-Files: `app/agent/claude_agent.py`, `tests/test_claude_agent.py`.
-Consult Context7 for the Anthropic SDK (tools with `strict`, `tool_choice`, parallel tool use setting, reading `tool_use` blocks) and confirm that `disable_parallel_tool_use` sits inside the `tool_choice` object before writing it.
-Produces: `choose_tool(settings, transcript, role, medicine_ids, language, client=None) -> dict` returning `{"tool", "args", "chat_line"}`. Behaviour: tools are built from a table of definitions filtered by role; every tool is strict with no additional properties; `tool_choice` forces some tool and disables parallel use; text blocks are ignored; arguments must validate (slot in the enumeration, medicine ids among the given ones) or the call falls back to `rules.route`. Any provider error falls back to `rules.route`. The transcript is the only user content sent; no medicine names are sent, only opaque ids.
+Files: `app/agent/llm_agent.py`, `tests/test_llm_agent.py`.
+Consult Context7 for OpenRouter tool calling (`tools` as function definitions with `strict`, `tool_choice` `required`, `parallel_tool_calls` false, reading `message.tool_calls[].function.name` and the JSON string in `function.arguments`) and reuse `app/openrouter.py`.
+Produces: `choose_tool(settings, transcript, role, medicine_ids, language, client=None) -> dict` returning `{"tool", "args", "chat_line"}`. Behaviour: tools are built from a table of definitions filtered by role; every tool is strict with no additional properties; the request forces a tool call (`tool_choice` `required`), disables parallel calls and sets `provider.require_parameters`; any text content is ignored; arguments must parse and validate (slot in the enumeration, medicine ids among the given ones) or the call falls back to `rules.route`. Any provider error falls back to `rules.route`. The transcript is the only user content sent; no medicine names are sent, only opaque ids.
 
-- [ ] Step 1: write failing tests with a fake client: a `tool_use` block for `what_now` -> mapped; text only -> fallback to rules; unknown medicine id -> fallback; guardian role -> `log_dose` not offered in the request; provider exception -> rules; the request has strict tools, forced tool choice and the model from settings; the request body contains no medicine name.
-- [ ] Step 2: run `python -m pytest tests/test_claude_agent.py -q`; expected: FAIL.
-- [ ] Step 3: implement `app/agent/claude_agent.py`; wire it into `turn.py` when `settings.router == "claude"`.
+- [ ] Step 1: write failing tests with an `httpx.MockTransport` client: a `tool_calls` entry for `what_now` -> mapped; text only -> fallback to rules; unknown medicine id -> fallback; malformed arguments -> fallback; guardian role -> `log_dose` not offered in the request; provider error -> rules; the request has strict tools, `tool_choice` required, parallel calls off and the model from settings; the request body contains no medicine name.
+- [ ] Step 2: run `python -m pytest tests/test_llm_agent.py -q`; expected: FAIL.
+- [ ] Step 3: implement `app/agent/llm_agent.py`; wire it into `turn.py` when `settings.router == "llm"`.
 - [ ] Step 4: run the command and `python -m pytest tests/test_turn_core.py -q`; expected: PASS.
-- [ ] Step 5: commit with message "Agent: Claude tool use router".
+- [ ] Step 5: commit with message "Agent: LLM tool calling router".
 
 ### Task 3.7: API routes, auth and audio
 
@@ -447,7 +448,7 @@ Files: none changed unless a bug is found.
 ### Task 6.2: Docs and env example
 
 Files: `README.md`, `docs/DECISIONS.md`, `docs/01-product-brief.md`, `docs/02-technical-design.md`, `docs/00-agent-guide.md`, `docs/11-upgrade-plan.md`, `.env.example`.
-Behaviour: add `DECISIONS.md` entries D19 to D36 exactly as listed in the spec, each with its reason. README: new pitch line ("No AI says a medicine, a dose or a time"), updated safety table, a short section on the phone app and how to run it, the mobile paths in the development table. `docs/01`: update the Never list (photo reading and reminders are now in; patient facing sentences by a model is replaced by the no AI facts rule). `docs/02`: new v2 section (pipeline, data model, flows) pointing to the spec and `docs/api/openapi.yaml`. `docs/00`: stack lock adds the new libraries and Expo. `docs/11`: strike "Reminders" from Not doing with a pointer to D20. `.env.example`: add `ANTHROPIC_API_KEY` (already reserved, reword), `AGENT_MODEL`, `GEMINI_API_KEY`, `OCR_PROVIDER`, `SWEEP_SECRET`, `RUN_SWEEPER`, `SWEEP_INTERVAL_S`, `MISSED_ALERT_THRESHOLD`, `LOW_STOCK_DAYS`, `DATA_DIR`, with the defaults from the config table.
+Behaviour: add `DECISIONS.md` entries D19 to D37 exactly as listed in the spec, each with its reason. README: new pitch line ("No AI says a medicine, a dose or a time"), updated safety table, a short section on the phone app and how to run it, the mobile paths in the development table. `docs/01`: update the Never list (photo reading and reminders are now in; patient facing sentences by a model is replaced by the no AI facts rule). `docs/02`: new v2 section (pipeline, data model, flows) pointing to the spec and `docs/api/openapi.yaml`. `docs/00`: stack lock adds the new libraries and Expo. `docs/11`: strike "Reminders" from Not doing with a pointer to D20. `.env.example`: add `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `AGENT_MODEL`, `OCR_MODEL`, `OCR_PROVIDER`, `SWEEP_SECRET`, `RUN_SWEEPER`, `SWEEP_INTERVAL_S`, `MISSED_ALERT_THRESHOLD`, `LOW_STOCK_DAYS`, `DATA_DIR`, with the defaults from the config table.
 
 - [ ] Step 1: write the failing check as a reviewer task: an independent reviewer lists every statement in the docs that contradicts the code or the spec (for example the old Never list).
 - [ ] Step 2: run the reviewer; expected: findings listed.
