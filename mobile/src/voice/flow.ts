@@ -52,3 +52,8 @@ export function createSingleFlight() {
     return true;
   };
 }
+
+// A start that began at generation g may open the mic only if no turn or cancel happened since.
+export function shouldProceedWithStart(startedAt: number, current: number): boolean {
+  return startedAt === current;
+}

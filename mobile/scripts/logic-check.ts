@@ -126,6 +126,16 @@ assert.equal(hold.press(), "start");
 hold.failed();
 assert.equal(hold.press(), "start");
 
+// A start that began before a send or cancel must not open the mic afterwards.
+import { shouldProceedWithStart } from "../src/voice/flow.ts";
+assert.equal(shouldProceedWithStart(3, 3), true);
+assert.equal(shouldProceedWithStart(3, 4), false);
+const late = createPressSession();
+assert.equal(late.press(), "start");
+assert.equal(late.release(), "defer");
+late.failed();
+assert.equal(late.press(), "start");
+
 // A second send while one is in flight is dropped; the next one runs after it ends.
 import { createSingleFlight } from "../src/voice/flow.ts";
 const flight = createSingleFlight();

@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { capture } from "../camera/capture";
-import { createPressSession, createSingleFlight } from "./flow";
+import { createPressSession, createSingleFlight, shouldProceedWithStart } from "./flow";
 import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
 import { nextStep, sendTurn, shouldSubmit } from "./sendTurn";
 
@@ -38,8 +38,11 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
   const pendingId = useRef<string | null>(null);
+  // Bumped by every send and cancel so a start still awaiting permission can tell it is stale.
+  const generation = useRef(0);
   // Drops an open speech session so its end event cannot submit a stale turn.
   const cancelListening = useCallback(() => {
+    generation.current += 1;
     if (!owner.current) {
       // A press still starting must stop as soon as the mic is on.
       session.release();
@@ -109,6 +112,7 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
 
   const submit = useCallback(
     async (said: string, uri?: string) => {
+      generation.current += 1;
       await runTurn(said, () => sendTurn(api, { transcript: said, audioUri: uri, pendingId: pendingId.current }));
     },
     [runTurn],
@@ -151,8 +155,14 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
 
   const start = useCallback(async (auto = false) => {
     if (session.press() === "ignore") return;
+    const startedAt = generation.current;
     try {
       const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!shouldProceedWithStart(startedAt, generation.current)) {
+        // A turn was sent while permission was pending; do not open the mic for it.
+        session.failed();
+        return;
+      }
       if (!perm.granted) {
         session.failed();
         onError?.("Microphone permission is needed");
