@@ -1,0 +1,125 @@
+"""Keyword router for the no key mode, plus yes/no, number and cancel reading."""
+import json
+import pathlib
+import unicodedata
+
+from app import vocab
+from app.agent.chatfilter import tokens
+from app.vocab import fold
+
+_W = json.loads((pathlib.Path(__file__).with_name("rules_words.json")).read_text(encoding="utf-8"))
+
+# Tools each role may not use; everything else is open to both.
+_DENIED = {"patient": {"adherence_summary"}, "guardian": {"log_dose", "notify_guardian"}}
+# Order matters: the more specific intents are tried first.
+_ORDER = ("stop_medicine", "start_add_stock", "start_prescription", "stock_status", "notify_guardian",
+          "adherence_summary", "set_slot_time", "day_schedule", "log_dose", "what_now", "help")
+
+
+def _phrases(words):
+    return [tuple(tokens(w)) for w in words]
+
+
+_YES, _NO = _phrases(_W["yes"]), _phrases(_W["no"])
+_CANCEL = _phrases(_W["cancel"])
+_INTENTS = {tool: _phrases(words) for tool, words in _W["intents"].items()}
+_SLOTS = {slot: _phrases(words) for slot, words in _W["slots"].items()}
+_NOT_TAKEN = _phrases(_W["not_taken"])
+_INTENTS["log_dose"] += _NOT_TAKEN
+_NUMBER_BY_WORD = {fold(w): float(v) for v, words in vocab.NUMBER_WORDS.items() for w in words}
+
+
+def _has(toks, phrases):
+    for ph in phrases:
+        n = len(ph)
+        if n and any(tuple(toks[i:i + n]) == ph for i in range(len(toks) - n + 1)):
+            return True
+    return False
+
+
+def yes_no(text, lang):
+    """'yes' or 'no' only when exactly one side is present; anything else is 'unclear'."""
+    toks = tokens(text or "")
+    yes, no = _has(toks, _YES), _has(toks, _NO)
+    if yes and not no:
+        return "yes"
+    if no and not yes:
+        return "no"
+    return "unclear"
+
+
+def is_cancel(text, lang):
+    return _has(tokens(text or ""), _CANCEL)
+
+
+def parse_number(text, lang):
+    """First number in the text, as digits (any script) or a number word; None when absent."""
+    for tok in tokens(text or ""):
+        if all(unicodedata.category(c) == "Nd" for c in tok):
+            return float(int("".join(str(unicodedata.digit(c)) for c in tok)))
+        if tok in _NUMBER_BY_WORD:
+            return _NUMBER_BY_WORD[tok]
+    return None
+
+
+def _slot_in(toks):
+    for slot, phrases in _SLOTS.items():
+        if _has(toks, phrases):
+            return slot
+    return None
+
+
+def _name_tokens(row):
+    """Folded name tokens (no numbers) of one medicine row, one set per known name."""
+    item = row.get("item") or {}
+    out = []
+    for value in (row.get("brand"), item.get("name_core"), item.get("name_matched"), item.get("name_heard")):
+        toks = tuple(t for t in tokens(value or "") if not t.isdigit())
+        if toks and toks not in out:
+            out.append(toks)
+    return out
+
+
+def _named_medicine(toks, medicines):
+    """Id of the one medicine named in the speech; the most specific name wins, else None."""
+    found = []
+    for row in medicines:
+        hits = [n for n in _name_tokens(row) if _has(toks, [n])]
+        if hits:
+            found.append((row["id"], max(hits, key=len)))
+    best = [(i, n) for i, n in found
+            if not any(len(m) > len(n) and set(n) < set(m) for _, m in found)]
+    return best[0][0] if len(best) == 1 else None
+
+
+def _time_args(toks):
+    slot = _slot_in(toks)
+    hour = parse_number(" ".join(toks), "en")
+    if slot is None or hour is None or not 0 <= hour <= 23:
+        return None
+    return {"slot": slot, "time": f"{int(hour):02d}:00"}
+
+
+def route(transcript, lang, role, medicines):
+    """Map speech to {"tool", "args"}; a tool the role may not use gives not_allowed."""
+    toks = tokens(transcript or "")
+    for tool in _ORDER:
+        if not _has(toks, _INTENTS[tool]):
+            continue
+        if tool in _DENIED.get(role, ()):
+            return {"tool": "not_allowed", "args": {}}
+        if tool == "stop_medicine":
+            mid = _named_medicine(toks, medicines)
+            return {"tool": tool, "args": {"medicine_id": mid}} if mid is not None \
+                else {"tool": "not_understood", "args": {}}
+        if tool == "set_slot_time":
+            args = _time_args(toks)
+            return {"tool": tool, "args": args} if args else {"tool": "not_understood", "args": {}}
+        if tool == "log_dose":
+            args = {"taken": not _has(toks, _NOT_TAKEN)}
+            slot = _slot_in(toks)
+            if slot:
+                args["slot"] = slot
+            return {"tool": tool, "args": args}
+        return {"tool": tool, "args": {}}
+    return {"tool": "not_understood", "args": {}}
