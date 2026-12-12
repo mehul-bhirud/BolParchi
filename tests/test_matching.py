@@ -228,3 +228,14 @@ def test_generic_shared_by_brands_is_ambiguous_and_lists_them(seed_drugs):
 def test_brand_still_matches_and_unrelated_word_does_not(seed_drugs):
     assert match_item(heard("Pan", "40"), seed_drugs)["name_matched"] == "Pan"
     assert match_item(heard("zzqxv"), seed_drugs)["match_status"] == "unmatched"
+
+
+def test_one_part_of_a_combination_is_never_a_match(seed_drugs):
+    for word in ("Domperidone", "Levocetirizine", "Montelukast", "Clavulanic Acid"):
+        out = match_item(heard(word), seed_drugs)
+        assert out["match_status"] != "matched" and out["name_matched"] is None, word
+
+
+def test_paracetamol_options_exclude_combinations(seed_drugs):
+    out = match_item(heard("paracetamol", "500"), seed_drugs)
+    assert "Combiflam" not in out["match_options"]

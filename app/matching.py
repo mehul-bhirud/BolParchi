@@ -41,7 +41,8 @@ def _score(core, drug):
     candidates = [drug["brand"], *drug["aliases"]]
     if drug["spoken_hi"]:
         candidates.append(drug["spoken_hi"])
-    candidates += [part for part in drug["generic"].split(" + ") if part]
+    if drug["generic"]:
+        candidates.append(drug["generic"])   # the whole generic only, never one part of a combination
     return max(difflib.SequenceMatcher(None, core, _norm(c)).ratio() for c in candidates)
 
 

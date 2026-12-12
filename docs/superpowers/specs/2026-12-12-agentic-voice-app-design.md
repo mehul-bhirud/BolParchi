@@ -233,7 +233,7 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 ### 8.4 Doses and the day
 
 - **Slot times.** Defaults are morning 08:00, afternoon 13:00, evening 18:00, night 21:00 in the patient's time zone. They can be changed per patient.
-- **Dose instances.** One per schedulable medicine, per day, per slot, from `start_date` to `end_date`. The end date is start plus `duration_days` minus 1; with `continue`, or with no duration said, there is no end. Status is pending until answered.
+- **Dose instances.** One per schedulable medicine, per day, per slot, from `start_date` to `end_date`. The end date is start plus `duration_days` minus 1; with `continue`, or with no duration said, there is no end. On the start date, slots that had already passed when the medicine was saved are not created, so no dose is owed that the patient was never told to take. Status is pending until answered.
 - **What now.** The doses whose slot time lies from 1 hour before to 3 hours after now. If there are none, the next upcoming slot.
 - **Unconfirmed.** A pending dose more than 3 hours past its slot. On any patient turn or `app_open`, the agent first asks about the oldest unconfirmed slot within the last 24 hours, one question per turn, grouped by slot. Yes means taken, no means missed. Unconfirmed past 24 hours becomes missed by the sweep.
 - **Stock.** A taken dose decrements stock by the amount, only when the unit is countable (tablet or capsule). Liquids are not counted. `days_left` is stock divided by daily units, rounded down. Stock never goes below zero.
@@ -326,7 +326,7 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D28 | Dose engine rules: windows, 24 hour retro, 48 hour rolling alert. |
 | D29 | Notification text never contains medicine names. |
 | D30 | Reader splits a segment at a comma when both sides carry a name and a schedule field or strength. Narrows D2. |
-| D31 | Reader matches generic names as well as brands. |
+| D31 | Reader matches generic names as well as brands. A generic counts only when the whole generic equals the heard name; one part of a combination never sets a match, so an unsaid ingredient is never filled in. |
 | D32 | Reader strips a closed list of leading words. |
 | D33 | Tools are filtered by role. A guardian cannot log doses. |
 | D34 | Sweep is an endpoint plus an optional in process loop. |

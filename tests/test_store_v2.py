@@ -188,3 +188,34 @@ def test_recording_is_stored(store, patient):
     store.add_recording(patient["id"], "rec/1.m4a", "pan subah", NOW)
     row = store._run("SELECT * FROM recordings WHERE patient_id = ?", (patient["id"],), "one")
     assert row["path"] == "rec/1.m4a" and row["transcript"] == "pan subah"
+
+
+# ---- claiming, listing, start of counting
+
+def test_pending_can_be_claimed_only_once(store, patient):
+    store.pending_put(patient["id"], "confirm_stock", {"n": 2}, NOW + timedelta(seconds=300))
+    assert store.pending_clear(patient["id"]) is True
+    assert store.pending_clear(patient["id"]) is False
+    assert store.pending_get(patient["id"], NOW) is None
+
+
+def test_list_patients_and_devices(store, patient):
+    other = store.create_patient("en", "Asia/Kolkata", None)
+    store.create_device("patient", "hi", patient["id"], "h-p")
+    guardian = store.create_device("guardian", "en", None, "h-g")
+    store.update_device(guardian["id"], patient_id=patient["id"], push_token="ExponentPushToken[x]")
+    assert {p["id"] for p in store.list_patients()} == {patient["id"], other["id"]}
+    assert len(store.list_devices(patient["id"])) == 2
+    guardians = store.list_devices(patient["id"], role="guardian")
+    assert [d["push_token"] for d in guardians] == ["ExponentPushToken[x]"]
+    assert store.list_devices(other["id"]) == []
+
+
+def test_slots_before_saving_are_not_created_on_the_start_date(store, patient):
+    evening = datetime(2026, 12, 5, 19, 30, tzinfo=IST)
+    store.save_medicines(patient["id"], [entry(pill(slots=["morning", "afternoon", "evening", "night"]))],
+                         date(2026, 12, 5), now=evening)
+    today = store.ensure_doses(patient["id"], date(2026, 12, 5))
+    assert [d["slot"] for d in today] == ["night"]
+    tomorrow = store.ensure_doses(patient["id"], date(2026, 12, 6))
+    assert len(tomorrow) == 4

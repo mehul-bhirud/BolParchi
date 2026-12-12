@@ -80,7 +80,8 @@ CREATE TABLE IF NOT EXISTS medicines (
     active INTEGER NOT NULL DEFAULT 1,
     schedulable INTEGER NOT NULL DEFAULT 0,
     source TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    starts_at TEXT
 );
 CREATE TABLE IF NOT EXISTS dose_events (
     id {event_id},
@@ -274,6 +275,10 @@ class Store:
             row["slot_times"] = json.loads(row["slot_times"])
         return row
 
+    def list_patients(self) -> list[dict]:
+        rows = self._run("SELECT id FROM patients ORDER BY created_at, id", (), "all")
+        return [self.get_patient(r["id"]) for r in rows]
+
     def update_patient(self, patient_id: str, **fields) -> None:
         self._update("patients", patient_id, fields, _PATIENT_FIELDS)
 
@@ -287,6 +292,12 @@ class Store:
 
     def device_by_token_hash(self, token_hash: str) -> dict | None:
         return self._run("SELECT * FROM devices WHERE token_hash = ?", (token_hash,), "one")
+
+    def list_devices(self, patient_id: str, role: str | None = None) -> list[dict]:
+        sql, params = "SELECT * FROM devices WHERE patient_id = ?", (patient_id,)
+        if role:
+            sql, params = sql + " AND role = ?", params + (role,)
+        return self._run(sql + " ORDER BY created_at, id", params, "all")
 
     def update_device(self, device_id: str, **fields) -> None:
         self._update("devices", device_id, fields, _DEVICE_FIELDS)
@@ -343,8 +354,13 @@ class Store:
     def get_medicine(self, medicine_id: str) -> dict | None:
         return self._medicine(self._run("SELECT * FROM medicines WHERE id = ?", (medicine_id,), "one"))
 
-    def save_medicines(self, patient_id: str, entries: list[dict], start_date: date) -> list[dict]:
-        """Each entry is {"item", "schedulable", "source"}. Countable medicines start at zero stock."""
+    def save_medicines(self, patient_id: str, entries: list[dict], start_date: date,
+                       *, now: datetime | None = None) -> list[dict]:
+        """Each entry is {"item", "schedulable", "source"}. Countable medicines start at zero stock.
+
+        With `now`, doses on the start date whose slot already passed are never created.
+        """
+        starts_at = _iso(now) if now else None
         saved = []
         for entry in entries:
             item = entry["item"]
@@ -352,11 +368,11 @@ class Store:
             end = schedule.end_date(start_date, item)
             self._run(
                 "INSERT INTO medicines (id, patient_id, item, brand, generic, start_date, end_date,"
-                " active, schedulable, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+                " active, schedulable, source, created_at, starts_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)",
                 (medicine_id, patient_id, json.dumps(item, ensure_ascii=False),
                  item.get("name_matched") or item.get("name_heard") or None, item.get("generic"),
                  start_date.isoformat(), end.isoformat() if end else None,
-                 int(bool(entry.get("schedulable"))), entry.get("source", "voice"), _now()))
+                 int(bool(entry.get("schedulable"))), entry.get("source", "voice"), _now(), starts_at))
             if stock_rules.is_countable(item):
                 self._run("INSERT INTO stock (medicine_id, units, updated_at) VALUES (?, 0, ?)",
                           (medicine_id, _now()))
@@ -389,7 +405,13 @@ class Store:
     def ensure_doses(self, patient_id: str, day: date) -> list[dict]:
         """Create the day's pending doses once, then return every dose row for that day."""
         meds = [m for m in self.list_medicines(patient_id) if m["schedulable"]]
+        patient = self.get_patient(patient_id)
+        starts = {m["id"]: datetime.fromisoformat(m["starts_at"]) for m in meds
+                  if m["starts_at"] and schedule.as_date(m["start_date"]) == day}
         for medicine_id, slot in schedule.doses_for_day(meds, day):
+            begin = starts.get(medicine_id)
+            if begin and schedule.slot_datetime(day, slot, patient["slot_times"], patient["tz"]) < begin:
+                continue
             self._run("INSERT INTO dose_events (patient_id, medicine_id, dose_date, slot, status)"
                       " VALUES (?, ?, ?, ?, 'pending') ON CONFLICT (medicine_id, dose_date, slot) DO NOTHING",
                       (patient_id, medicine_id, day.isoformat(), slot))
@@ -452,8 +474,9 @@ class Store:
                   " payload = excluded.payload, expires_at = excluded.expires_at",
                   (patient_id, kind, json.dumps(payload, ensure_ascii=False), _iso(expires_at)))
 
-    def pending_clear(self, patient_id: str) -> None:
-        self._run("DELETE FROM pending_actions WHERE patient_id = ?", (patient_id,))
+    def pending_clear(self, patient_id: str) -> bool:
+        """Delete the row; True only for the caller that actually removed it, so a repeat does nothing."""
+        return self._run("DELETE FROM pending_actions WHERE patient_id = ?", (patient_id,), "count") > 0
 
     # ---- guardian alerts, recordings and spoken lines
     @staticmethod
