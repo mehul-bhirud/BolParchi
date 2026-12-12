@@ -16,6 +16,8 @@ let generation = 0;
 let activePlayer: AudioPlayer | null = null;
 let finishCurrent: (() => void) | null = null;
 
+const LOAD_TIMEOUT_MS = 5000;
+
 function playUrl(line: TurnLine, gen: number): Promise<boolean> {
   return new Promise((resolve) => {
     (async () => {
@@ -24,17 +26,30 @@ function playUrl(line: TurnLine, gen: number): Promise<boolean> {
         if (gen !== generation) return resolve(false);
         const player = createAudioPlayer(source);
         activePlayer = player;
+        let loaded = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const done = (ok: boolean) => {
+          clearTimeout(timer);
           if (activePlayer === player) activePlayer = null;
-          finishCurrent = null;
+          if (finishCurrent === stopHook) finishCurrent = null;
           sub.remove();
           player.release();
           resolve(ok);
         };
+        const stopHook = () => done(true);
         const sub = player.addListener("playbackStatusUpdate", (status) => {
+          if (status.isLoaded) {
+            loaded = true;
+            clearTimeout(timer);
+          }
           if (status.didJustFinish) done(true);
+          else if (/error|fail/i.test(status.playbackState ?? "")) done(false);
         });
-        finishCurrent = () => done(true);
+        // A 404 or 502 from the audio route never loads, so give up and let the device voice speak.
+        timer = setTimeout(() => {
+          if (!loaded) done(false);
+        }, LOAD_TIMEOUT_MS);
+        finishCurrent = stopHook;
         player.play();
       } catch {
         resolve(false);
@@ -45,12 +60,16 @@ function playUrl(line: TurnLine, gen: number): Promise<boolean> {
 
 function speakDevice(line: TurnLine): Promise<void> {
   return new Promise((resolve) => {
-    finishCurrent = resolve;
+    const finish = () => {
+      if (finishCurrent === finish) finishCurrent = null;
+      resolve();
+    };
+    finishCurrent = finish;
     Speech.speak(line.text, {
       language: SPEECH_LOCALES[line.language],
-      onDone: () => resolve(),
-      onStopped: () => resolve(),
-      onError: () => resolve(),
+      onDone: finish,
+      onStopped: finish,
+      onError: finish,
     });
   });
 }
@@ -64,6 +83,7 @@ export function stopSpeaking(): void {
   Speech.stop();
   activePlayer?.pause();
   finishCurrent?.();
+  finishCurrent = null;
 }
 
 export async function speak(lines: TurnLine[]): Promise<void> {

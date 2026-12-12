@@ -24,17 +24,19 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [interim, setInterim] = useState("");
-  const transcript = useRef("");
-  const interimRef = useRef("");
+  const finals = useRef("");
+  const partial = useRef("");
+  const owner = useRef(false);
+  const autoStop = useRef(false);
   const audioUri = useRef<string | undefined>(undefined);
   const starting = useRef(false);
-  const startRef = useRef<() => Promise<void>>(async () => undefined);
+  const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
   const handleResponse = useCallback(
     async (said: string, response: TurnResponse) => {
       onExchange?.({ said, response });
       await speak(response.lines);
-      if (listensAgain(response)) await startRef.current();
+      if (listensAgain(response)) await startRef.current(true);
     },
     [onExchange],
   );
@@ -55,31 +57,40 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
   );
 
   useSpeechRecognitionEvent("result", (event) => {
+    if (!owner.current) return;
     const text = event.results[0]?.transcript ?? "";
-    if (event.isFinal) transcript.current = text;
-    interimRef.current = text;
-    setInterim(text);
+    if (event.isFinal) {
+      finals.current = `${finals.current} ${text}`.trim();
+      partial.current = "";
+      if (autoStop.current) ExpoSpeechRecognitionModule.stop();
+    } else {
+      partial.current = text;
+    }
+    setInterim(`${finals.current} ${partial.current}`.trim());
   });
   useSpeechRecognitionEvent("audioend", (event) => {
-    audioUri.current = event.uri ?? undefined;
+    if (owner.current) audioUri.current = event.uri ?? undefined;
   });
   useSpeechRecognitionEvent("error", (event) => {
+    if (!owner.current) return;
     if (event.error !== "no-speech" && event.error !== "aborted") onError?.(event.message);
   });
   useSpeechRecognitionEvent("end", () => {
+    if (!owner.current) return;
+    owner.current = false;
     setListening(false);
-    const said = transcript.current || interimRef.current;
+    const said = `${finals.current} ${partial.current}`.trim();
     const uri = audioUri.current;
-    transcript.current = "";
-    interimRef.current = "";
+    finals.current = "";
+    partial.current = "";
     audioUri.current = undefined;
     setInterim("");
-    if (!said.trim() && !uri) return;
+    if (!said && !uri) return;
     if (onTranscript) onTranscript(said);
     else void submit(said, uri);
   });
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (auto = false) => {
     if (starting.current) return;
     starting.current = true;
     try {
@@ -88,13 +99,20 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
         onError?.("Microphone permission is needed");
         return;
       }
-      transcript.current = "";
+      finals.current = "";
+      partial.current = "";
       audioUri.current = undefined;
+      owner.current = true;
+      autoStop.current = auto;
       setListening(true);
       ExpoSpeechRecognitionModule.start({
         lang: SPEECH_LOCALES[language],
         interimResults: true,
-        recordingOptions: ExpoSpeechRecognitionModule.supportsRecording() ? { persist: true } : undefined,
+        // Held presses run until release; auto-listen ends at the first final result.
+        continuous: !auto,
+        recordingOptions: ExpoSpeechRecognitionModule.supportsRecording()
+          ? { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" }
+          : undefined,
       });
     } finally {
       starting.current = false;
@@ -107,7 +125,7 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
       stopSpeaking();
       return;
     }
-    await start();
+    await start(false);
   }, [start]);
 
   const release = useCallback(() => {
