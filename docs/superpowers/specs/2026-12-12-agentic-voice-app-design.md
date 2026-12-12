@@ -84,7 +84,7 @@ The product pitch changes with this choice. Before: "No AI writes what the patie
 
 ### 5.3 Expo Go or a development build
 
-**Development build, not Expo Go.** `expo-speech-recognition` needs native code that Expo Go does not ship, remote push needs a native build, and Expo Go supports only the latest SDK while SDK 59 is still in prerelease. The cost is one native build per platform (one at a time, disk is tight). The app is Expo SDK 58 with `expo-dev-client`.
+**Development build, not Expo Go.** `expo-speech-recognition` needs native code that Expo Go does not ship, remote push needs a native build, and Expo Go supports only the latest SDK while SDK 59 is still in prerelease. The cost is one native build per platform (one at a time, disk is tight). The app is Expo SDK 58 with `expo-dev-client`. `expo-dev-launcher` 58.1.1 uses an iOS 27.1 toolbar API that fails to compile on Xcode 27.0, so `mobile/patches/` carries a `patch-package` patch (applied by `postinstall`) that switches that block off; drop the patch once a fixed release ships.
 
 ### 5.4 Identity
 
@@ -254,15 +254,15 @@ Expo SDK 58 with a development build and `expo-router`, in `mobile/`. Android pa
 Screens:
 
 - **Onboarding**: choose role (patient or guardian) and language.
-- **Home**: one big microphone button (press to talk, release to send), the last exchange as large text bubbles, a today strip of morning, afternoon, evening and night with ticks, and a small "type instead" box for emulators and accessibility.
+- **Home**: one big microphone button (press to talk, release to send), the last exchange as large text bubbles, a today strip of morning, afternoon, evening and night (tick for done, dot for due, exclamation for not confirmed or missed) that reloads `GET /today` whenever `state_version` changes, and a small "type instead" box for emulators and accessibility. A paired guardian sees alerts and the medicines with days left (`GET /alerts`, `GET /medicines`) in place of the strip, with the same big button.
 - **Pair**: the patient phone shows the 6 digit code; the guardian speaks or types it.
 - **Settings**: slot times, language, and the server address in development.
 
 Modules under `mobile/src/`: `api` (client and types written from the OpenAPI file), `voice` (the voice button hook and `speak(lines)`, which plays `audio_url` with `expo-audio` and otherwise uses `expo-speech` with `hi-IN`, `en-IN`, `mr-IN` or `bn-IN`, one line after another), `camera` (`capture(kind)` returning a JPEG with the long edge at 1600 px), `notify`, `state`.
 
-The `action` in every response drives the screen: `start_dictation` starts listening, `open_camera` opens the camera (gallery on emulators), `confirm` starts listening for yes or no.
+The `action` in every response drives the screen: `start_dictation` starts listening, `open_camera` opens the camera (gallery on emulators), `confirm` starts listening for yes or no. The `pending_id` of the last response is sent with the next turn, and a photo is sent as an image turn with that `pending_id`; cancelling the camera sends nothing and the question stays open.
 
-Reminders: the phone schedules a daily local notification for each slot that has medicines, with generic text, using `expo-notifications` daily triggers. Tapping one opens Home and sends a turn with event `notification`. Local reminders do not need a server or push. On Android, exact timing needs the exact alarm permission; without it delivery is best effort, which is acceptable. Guardian phones register an Expo push token if one is available (it needs a development build, an EAS project id and FCM, so it is optional), poll alerts when the app is in the foreground and every 15 minutes while it is open, and show a local notification for each new alert. If push is not available, polling still works.
+Reminders: the phone schedules a daily local notification for each slot that has medicines, with generic text, using `expo-notifications` daily triggers. Tapping one opens Home and sends a turn with event `notification`. Local reminders do not need a server or push. On Android, exact timing needs the exact alarm permission; without it delivery is best effort, which is acceptable. Guardian phones register an Expo push token if one is available (it needs a development build, an EAS project id and FCM, so it is optional), poll alerts when the app is in the foreground and every 15 minutes while it is open, and show a local notification for each new alert (the first poll on a device only records a cursor, the newest alert or the epoch when there are none, so old alerts do not appear at once but the next new alert does). If push is not available, polling still works.
 
 ## 10. Reader fixes in scope
 

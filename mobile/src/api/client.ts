@@ -137,7 +137,8 @@ export function createApi(options: ApiOptions) {
       const form = new FormData();
       if (input.audioUri) form.append("audio", filePart(input.audioUri, "speech.wav", "audio/wav"));
       if (input.transcript !== undefined) form.append("transcript", input.transcript);
-      if (input.imageUri) form.append("image", filePart(input.imageUri, "photo.jpg", "image/jpeg"));
+      if (input.imageBlob) form.append("image", input.imageBlob, "photo.jpg");
+      else if (input.imageUri) form.append("image", filePart(input.imageUri, "photo.jpg", "image/jpeg"));
       form.append("context", JSON.stringify(input.context));
       return request<TurnResponse>("/turn", { method: "POST", form, timeoutMs: 60000 });
     },

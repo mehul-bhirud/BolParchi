@@ -68,6 +68,8 @@ Five inputs most likely to break the build. Each is pinned by a test in the name
 | P5 Mobile features and integration | camera and notify, action wiring and guardian alerts | P3 and P4 merged | none | end to end on simulator and emulator (see Task 5.2) |
 | P6 Verification and docs | emulator runs, docs | P5 merged | none | docs checks and `python -m pytest -q` green |
 
+P5 status: not verified. The contract-check scenarios for Tasks 5.1 and 5.2 and the Task 5.2 device run wait for the P3 routes; run them with RUN_SWEEPER=1 against the no-key backend and record the result before marking P5 done.
+
 File ownership (no two parallel phases touch the same file):
 
 | Phase | Owns |
@@ -412,6 +414,7 @@ Modules: camera and notify, action wiring and guardian alerts. Entry: P3 and P4 
 ### Task 5.1: Camera and reminders
 
 Files: `mobile/src/camera/capture.ts`, `mobile/src/notify/reminders.ts`, `mobile/src/notify/alerts.ts`, `mobile/app/_layout.tsx` (notification response handler).
+Also built: `mobile/src/camera/resize.ts` and `mobile/src/notify/plan.ts` (pure logic checked by `node scripts/logic-check.ts`), `mobile/src/notify/useNotifications.ts` (reminder sync, alert polling, tap routing), and `mobile/patches/` (a `patch-package` fix so `expo-dev-launcher` 58.1.1 compiles on Xcode 27.0, applied by `postinstall`).
 Consult Context7 for expo-image-picker, expo-image-manipulator and expo-notifications (daily trigger, permissions, response listener) before writing.
 Produces: `capture(kind) -> {uri, mime}`: open the camera (gallery when no camera, as on emulators), resize to a long edge of 1600 px and save as JPEG. `syncReminders(patient)`: cancel old ones and schedule a daily local notification for each slot in `active_slots` at the slot time, with generic text (no names). A tap opens home and sends a turn with event `notification`. `pollAlerts(since)`: for guardian phones, foreground poll plus every 15 minutes while open; shows a local notification for each new alert with generic text; registers an Expo push token with `api.updateDevice` when a project id and push permission exist, and skips quietly otherwise.
 
@@ -423,7 +426,7 @@ Produces: `capture(kind) -> {uri, mime}`: open the camera (gallery when no camer
 
 ### Task 5.2: Action wiring, today strip and end to end
 
-Files: `mobile/app/index.tsx`, `mobile/src/state/*`, `mobile/src/voice/*`.
+Files: `mobile/app/index.tsx`, `mobile/src/state/*`, `mobile/src/voice/*`, `mobile/src/home/view.ts` (pure strip and guardian wording, checked by `node scripts/logic-check.ts`), `mobile/src/components/HomePanels.tsx`.
 Behaviour: every `TurnResponse.action` drives the UI: `start_dictation` auto listens; `open_camera` opens `capture(camera_kind)` and sends an image turn with `context.event` image and the `pending_id`; `confirm` auto listens for yes or no. The today strip reads `GET /today` and refreshes whenever `state_version` changes; each slot shows a tick for done, a dot for due, an exclamation for unconfirmed or missed. The guardian home shows medicines with days left from `GET /medicines` and the alert list.
 
 - [ ] Step 1: write the end to end checklist as a script of typed turns in the contract script for the backend side (register patient, pair guardian, dictation text, fixture photo marker, yes, what now, log dose, retro, pack photo marker, yes); run it before wiring (expected: the UI steps are not yet possible).

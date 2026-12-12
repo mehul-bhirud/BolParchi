@@ -2,7 +2,7 @@
 // against the contract types. Run: API_URL=http://localhost:8000 node scripts/contract-check.ts
 
 import { ApiError, createApi } from "../src/api/client.ts";
-import { sendTypedTurn } from "../src/voice/sendTurn.ts";
+import { nextStep, sendTurn, sendTypedTurn } from "../src/voice/sendTurn.ts";
 import type { Me, Today, TurnResponse } from "../src/api/types.ts";
 
 declare const process: { env: Record<string, string | undefined>; exit(code: number): never };
@@ -131,9 +131,108 @@ async function main(): Promise<void> {
 
   const alerts = await api.alerts().catch((e: unknown) => e);
   check(alerts instanceof ApiError && alerts.code === "forbidden", "alerts as patient: expected forbidden");
+
+  // Seed a regimen by dictation and a spoken yes, then the patient reports the slots it uses.
+  let seeded = await api.turn({ transcript: "Pan 40 ek goli subah shaam khane ke baad", context: { event: "press" } });
+  checkTurn(seeded);
+  for (let i = 0; i < 3 && seeded.action.type !== "none"; i++) {
+    if (seeded.action.type === "confirm" && seeded.action.pending_id) {
+      seeded = await api.turn({ transcript: "haan", context: { event: "press", pending_id: seeded.action.pending_id } });
+    } else if (seeded.action.type === "open_camera") {
+      break;
+    } else {
+      seeded = await api.turn({ transcript: "haan", context: { event: "press" } });
+    }
+    checkTurn(seeded);
+  }
+  const seededMe = await api.me();
+  checkMe(seededMe, "me after regimen");
+  const active = seededMe.patient?.active_slots ?? [];
+  check(active.includes("morning") && active.includes("evening"), `me.patient.active_slots after regimen: [${active.join(",")}]`);
+
+  // A guardian pairs with the code and reads alerts in the contract shape.
+  const guardianReg = await api.register("guardian", "en");
+  const patientToken = token;
+  token = guardianReg.token;
+  checkMe(await api.pair(code.code), "pair");
+  const list = await api.alerts();
+  check(Array.isArray(list), "alerts is an array");
+  for (const a of list) {
+    keysExactly(a, ["id", "kind", "payload", "created_at", "delivered_at"], "alert");
+    check(["missed_doses", "low_stock", "patient_request"].includes(a.kind), "alert.kind");
+    check(a.delivered_at === null || typeof a.delivered_at === "string", "alert.delivered_at");
+  }
+  check((await api.alerts(new Date(Date.now() + 86400000).toISOString())).length === 0, "alerts since the future is empty");
+  token = patientToken;
+}
+
+// Typed-turn walk through the whole app flow, driving each step by the action the server returns.
+async function endToEnd(): Promise<void> {
+  let token: string | null = null;
+  const api = createApi({ baseUrl: () => baseUrl, getToken: () => token });
+  const say = async (text: string, pending: string | null = null): Promise<TurnResponse> => {
+    const r = await sendTurn(api, { transcript: text, pendingId: pending });
+    checkTurn(r);
+    return r;
+  };
+  const photo = async (marker: string, pending: string | null): Promise<TurnResponse> => {
+    const r = await api.turn({
+      imageBlob: new Blob([`FIXTURE:${marker}\n`], { type: "image/jpeg" }),
+      context: pending ? { event: "image", pending_id: pending } : { event: "image" },
+    });
+    checkTurn(r);
+    return r;
+  };
+
+  const reg = await api.register("patient", "hi");
+  token = reg.token;
+  const patientToken = token;
+  const code = await api.createPairingCode();
+  const guardianReg = await api.register("guardian", "en");
+  const guardianToken = guardianReg.token;
+  token = guardianToken;
+  checkMe(await api.pair(code.code), "e2e pair");
+  token = patientToken;
+
+  let r = await say("prescription record karna");
+  check(nextStep(r).kind === "listen", `e2e: start prescription should listen, got ${r.action.type}`);
+  r = await say("Pan 40 ek goli subah khane se pehle");
+  const camera = nextStep(r);
+  check(camera.kind === "camera" && camera.camera === "prescription", `e2e: dictation should open the camera, got ${r.action.type}`);
+  r = await photo("prescription_two_meds", r.action.pending_id);
+  check(nextStep(r).kind === "listen", `e2e: photo should ask for a yes, got ${r.action.type}`);
+  r = await say("haan", r.action.pending_id);
+  check(r.action.type === "none" || r.action.type === "start_dictation", `e2e: yes should close the question, got ${r.action.type}`);
+
+  const strip = await api.today();
+  checkToday(strip);
+  check(strip.slots.some((s) => s.state !== "empty"), "e2e: today strip shows the saved regimen");
+  const seen = (await api.me()).state_version;
+  check(seen === strip.state_version, "e2e: me and today share a state_version");
+
+  r = await say("abhi kaun si dawai leni hai");
+  check(r.lines.length > 0, "e2e: what now has lines");
+  const before = r.state_version;
+  r = await say("maine goli le li");
+  check(r.state_version >= before, "e2e: logging a dose keeps state_version rising");
+  r = await say("maine subah ki goli le li");
+
+  r = await say("stock add karna hai");
+  const pack = nextStep(r);
+  check(pack.kind === "camera" && pack.camera === "pack", `e2e: add stock should open the pack camera, got ${r.action.type}`);
+  r = await photo("pack_pan_30", r.action.pending_id);
+  check(nextStep(r).kind === "listen", `e2e: pack photo should ask for a yes, got ${r.action.type}`);
+  r = await say("haan", r.action.pending_id);
+
+  token = guardianToken;
+  const meds = await api.medicines();
+  check(Array.isArray(meds.medicines) && meds.medicines.length > 0, "e2e: guardian sees the medicines");
+  for (const m of meds.medicines) check(m.days_left === null || Number.isInteger(m.days_left), "e2e: medicine days_left");
+  check(Array.isArray(await api.alerts()), "e2e: guardian alert list");
 }
 
 main()
+  .then(endToEnd)
   .then(() => {
     if (problems.length > 0) {
       console.error(`contract check FAILED:\n- ${problems.join("\n- ")}`);

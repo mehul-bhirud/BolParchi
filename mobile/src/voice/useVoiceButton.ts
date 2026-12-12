@@ -3,9 +3,10 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useRef, useState } from "react";
 
-import { api, type Language, type TurnResponse } from "../api";
+import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
+import { capture } from "../camera/capture";
 import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
-import { listensAgain, sendTurn, sendTypedTurn } from "./sendTurn";
+import { nextStep, sendTurn } from "./sendTurn";
 
 export interface Exchange {
   said: string;
@@ -32,20 +33,51 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
   const starting = useRef(false);
   const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
+  const pendingId = useRef<string | null>(null);
+  const handleRef = useRef<(said: string, response: TurnResponse) => Promise<void>>(async () => undefined);
+
+  // Sends a photo as an image turn answering the open pending action.
+  const sendPhoto = useCallback(
+    async (camera: "prescription" | "pack", pending: string | null) => {
+      const photo = await capture(camera);
+      if (!photo) return;
+      setBusy(true);
+      try {
+        const response = await sendTurn(api, { imageUri: photo.uri, event: "image", pendingId: pending });
+        setBusy(false);
+        await handleRef.current("", response);
+      } catch (e) {
+        setBusy(false);
+        onError?.(e instanceof Error ? e.message : "Something went wrong");
+      }
+    },
+    [onError],
+  );
+
   const handleResponse = useCallback(
     async (said: string, response: TurnResponse) => {
+      pendingId.current = response.action.pending_id;
       onExchange?.({ said, response });
       await speak(response.lines);
-      if (listensAgain(response)) await startRef.current(true);
+      const step = nextStep(response);
+      if (step.kind === "listen") await startRef.current(true);
+      else if (step.kind === "camera") {
+        try {
+          await sendPhoto(step.camera, step.pendingId);
+        } catch (e) {
+          onError?.(e instanceof Error ? e.message : "Camera not available");
+        }
+      }
     },
-    [onExchange],
+    [onExchange, onError, sendPhoto],
   );
+  handleRef.current = handleResponse;
 
   const submit = useCallback(
     async (said: string, uri?: string) => {
       setBusy(true);
       try {
-        const response = await sendTurn(api, { transcript: said, audioUri: uri });
+        const response = await sendTurn(api, { transcript: said, audioUri: uri, pendingId: pendingId.current });
         setBusy(false);
         await handleResponse(said, response);
       } catch (e) {
@@ -137,7 +169,7 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
       if (!text.trim()) return;
       setBusy(true);
       try {
-        const response = await sendTypedTurn(api, text);
+        const response = await sendTurn(api, { transcript: text, pendingId: pendingId.current });
         setBusy(false);
         await handleResponse(text, response);
       } catch (e) {
@@ -148,5 +180,21 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
     [handleResponse, onError],
   );
 
-  return { listening, busy, interim, press, release, sendTyped };
+  // A turn with no speech, for events such as a tapped reminder.
+  const sendEvent = useCallback(
+    async (event: TurnEvent) => {
+      setBusy(true);
+      try {
+        const response = await sendTurn(api, { event });
+        setBusy(false);
+        await handleResponse("", response);
+      } catch (e) {
+        setBusy(false);
+        onError?.(e instanceof Error ? e.message : "Something went wrong");
+      }
+    },
+    [handleResponse, onError],
+  );
+
+  return { listening, busy, interim, press, release, sendTyped, sendEvent };
 }

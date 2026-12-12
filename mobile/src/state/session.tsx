@@ -9,6 +9,7 @@ interface Session {
   status: SessionStatus;
   me: Me | null;
   refresh: () => Promise<void>;
+  reloadMe: () => Promise<void>;
   register: (role: Role, language: Language) => Promise<void>;
   setLanguage: (language: Language) => Promise<void>;
   setSlotTimes: (times: SlotTimes) => Promise<void>;
@@ -49,6 +50,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Background reload of /me that never changes status, so a network blip keeps the screen.
+  const reloadMe = useCallback(async () => {
+    try {
+      setMe(await api.me());
+    } catch {
+      // Ignored: the next tick retries.
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
       setServerUrl(await storage.loadServerUrl());
@@ -59,6 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (role: Role, language: Language) => {
     const res = await api.register(role, language);
     await storage.saveToken(res.token);
+    await storage.clearAlertCursor();
     setToken(res.token);
     setMe(await api.me());
     setStatus("ready");
@@ -90,14 +101,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await storage.clearToken();
+    await storage.clearAlertCursor();
     setToken(null);
     setMe(null);
     setStatus("unregistered");
   }, []);
 
   const value = useMemo(
-    () => ({ status, me, refresh, register, setLanguage, setSlotTimes, changeServer, signOut }),
-    [status, me, refresh, register, setLanguage, setSlotTimes, changeServer, signOut],
+    () => ({ status, me, refresh, reloadMe, register, setLanguage, setSlotTimes, changeServer, signOut }),
+    [status, me, refresh, reloadMe, register, setLanguage, setSlotTimes, changeServer, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
