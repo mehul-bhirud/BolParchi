@@ -86,9 +86,9 @@ function checkTurn(r: TurnResponse): void {
   check(r.action.camera_kind === null || ["prescription", "pack"].includes(r.action.camera_kind), "turn.action.camera_kind");
   check(r.action.pending_id === null || typeof r.action.pending_id === "string", "turn.action.pending_id");
   keysExactly(r.debug, ["intent", "router", "stt", "ocr", "reply_ids"], "turn.debug");
-  check(["claude", "rules"].includes(r.debug.router), "turn.debug.router");
+  check(["llm", "rules"].includes(r.debug.router), "turn.debug.router");
   check(["sarvam", "device", "none"].includes(r.debug.stt), "turn.debug.stt");
-  check(r.debug.ocr === null || ["gemini", "claude", "fixture"].includes(r.debug.ocr), "turn.debug.ocr");
+  check(r.debug.ocr === null || ["openrouter", "fixture"].includes(r.debug.ocr), "turn.debug.ocr");
   check(Array.isArray(r.debug.reply_ids), "turn.debug.reply_ids");
   check(Number.isInteger(r.state_version) && r.state_version >= 0, "turn.state_version");
 }

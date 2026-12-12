@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, setServerUrl, setToken, type Language, type Me, type Role, type SlotTimes } from "../api";
+import { normalizeServerUrl } from "../api/url";
 import { cancelReminders } from "../notify/reminders";
 import { resolveSession } from "./resolve";
 import { cleanupBeforeSignOut } from "./signout";
@@ -94,9 +95,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const changeServer = useCallback(
     async (url: string | null) => {
-      if (url) await storage.saveServerUrl(url);
+      const checked = normalizeServerUrl(url ?? "");
+      if (!checked.ok) throw new Error(checked.message);
+      if (checked.url) await storage.saveServerUrl(checked.url);
       else await storage.clearServerUrl();
-      setServerUrl(url);
+      setServerUrl(checked.url);
       await refresh();
     },
     [refresh],

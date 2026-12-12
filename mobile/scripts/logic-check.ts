@@ -184,4 +184,30 @@ await cleanupBeforeSignOut(
 );
 assert.ok(Date.now() - started < 1000, "a hung server call does not block sign out");
 
+// Submit uses the text the keyboard reports, not a state copy that may lag by a character.
+import { digitsOnly, homeHint, shouldSendAppOpen, submittedText } from "../src/home/view.ts";
+assert.equal(submittedText("haan", "haa"), "haan");
+assert.equal(submittedText(undefined, "haan"), "haan");
+assert.equal(digitsOnly("12 34a56789"), "123456");
+
+// The hint matches what the screen shows: no button for an unpaired guardian.
+assert.equal(homeHint({ isGuardian: true, paired: false }), "Pair with a patient to begin.");
+assert.equal(homeHint({ isGuardian: true, paired: true }), "Hold the button and speak, or type below.");
+assert.equal(homeHint({ isGuardian: false, paired: false }), "Hold the button and speak, or type below.");
+
+// app_open goes out at launch, then at most once per 10 minutes.
+const MIN = 60_000;
+assert.ok(shouldSendAppOpen(null, 1000), "first launch sends");
+assert.ok(!shouldSendAppOpen(1000, 1000 + 9 * MIN), "inside ten minutes");
+assert.ok(shouldSendAppOpen(1000, 1000 + 10 * MIN), "after ten minutes");
+
+// Server addresses need http or https; a bare host gets http.
+import { normalizeServerUrl } from "../src/api/url.ts";
+assert.deepEqual(normalizeServerUrl("192.168.1.5:8000"), { ok: true, url: "http://192.168.1.5:8000" });
+assert.deepEqual(normalizeServerUrl(" https://api.example.com/ "), { ok: true, url: "https://api.example.com" });
+assert.deepEqual(normalizeServerUrl(""), { ok: true, url: null });
+assert.equal(normalizeServerUrl("ftp://host").ok, false);
+assert.equal(normalizeServerUrl("http://").ok, false);
+assert.equal(normalizeServerUrl("not a url").ok, false);
+
 console.log("logic check passed");

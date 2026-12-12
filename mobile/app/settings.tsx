@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 
-import { ApiError, getServerUrl, LANGUAGES, SLOTS, type Slot, type SlotTimes } from "../src/api";
+import { getServerUrl, LANGUAGES, SLOTS, type Slot, type SlotTimes } from "../src/api";
 import { Button, Choice, LANGUAGE_NAMES, styles } from "../src/components/ui";
 import { useSession } from "../src/state/session";
 import { SIGN_OUT_CONFIRM } from "../src/state/signout";
@@ -21,7 +21,7 @@ export default function Settings() {
       await action();
       setMessage(done);
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+      setMessage(e instanceof Error ? e.message : "Something went wrong. Try again.");
     }
   };
 
