@@ -278,7 +278,7 @@ Behaviour: add the env vars from the config table to `Settings` with the stated 
 
 Files: `app/stt.py`, `tests/test_stt.py`.
 Consult Context7 for the Sarvam speech to text REST parameters (model, language code, mode, keyterms, response field) and confirm them before writing.
-Produces: `transcribe(settings, wav_bytes, language, keyterms, client=None) -> str`. Behaviour: model `saaras:v4`, mode `codemix`, keyterms trimmed to 50 of at most 64 characters (distinct, longest dropped last). Audio longer than 29 seconds is split into consecutive WAV pieces of at most 29 seconds, each sent, transcripts joined with a space. Any piece failing raises `SttFailed` so the caller falls back to the device transcript. Not a WAV -> `SttFailed`.
+Produces: `transcribe(settings, wav_bytes, language, keyterms, client=None) -> str`. Behaviour: model `saaras:v4`, mode `codemix`, keyterms made distinct, terms over 64 characters skipped (never cut, a cut name is wrong), then the first 50 kept. Audio longer than 29 seconds is split into consecutive WAV pieces of at most 29 seconds, each sent, transcripts joined with a space. Any piece failing raises `SttFailed` so the caller falls back to the device transcript. Not a WAV -> `SttFailed`.
 
 - [ ] Step 1: write failing tests with a fake client: short WAV -> one call, transcript returned; 70 second WAV -> three calls in order and joined text; keyterms limited to 50 and 64 characters; fake error on second piece -> `SttFailed`; non WAV bytes -> `SttFailed`.
 - [ ] Step 2: run `python -m pytest tests/test_stt.py -q`; expected: FAIL.
