@@ -61,6 +61,7 @@ Option B, in detail. Every fact (names, strengths, amounts, times, counts, stock
 
 - contains any digit: ASCII (0 to 9), Devanagari (० to ९) or Bengali (০ to ৯);
 - contains any number word from the vocabulary tables in `app/vocab.py` (after `vocab.fold`);
+- contains a frequency, multiplier or number word beyond those tables (once, twice, double, half, dozen, eleven to a hundred, ek baar, dugna, दुगना, দুবার and the like), a dose or unit word (dose, tablet, pill, goli, गोली, गोळी, বড়ি and the unit words in the pattern files) or a time of day word (tonight, morning, raat, subah and the slot words in the pattern files);
 - contains any medicine, brand or generic name, taken from the patient's own regimen and the bundled drug list, compared after `vocab.fold`; or
 - is longer than 120 characters.
 
