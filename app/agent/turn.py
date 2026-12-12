@@ -90,11 +90,13 @@ class _Turn:
         owner = pending["payload"].get("device_id")
         return owner == self.device["id"] if owner else self.role == "patient"
 
-    def claim(self):
-        """True for the one caller that removes the open pending action."""
+    def claim(self, mark=None):
+        """True for the one caller that removes the open pending action. `mark` drops lines built so far on failure."""
         row = self.pending
         if row and self.store.pending_clear(self.pid, row["kind"], row["expires_at"]):
             return True
+        if mark:
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
         self.say("confirm.expired")
         return False
 
@@ -424,10 +426,15 @@ class _Turn:
             medicines = None
         else:
             return self.say("regimen.take_photo")
-        if not self.claim():
-            return
-        fused = fusion.fuse(voice_items, medicines, self.ctx.drugs)
-        self._readback(fused["items"])
+        mark = (len(self.lines), len(self.reply_ids))
+        try:
+            items = fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]
+            self._readback_lines(items)
+        except (ValueError, KeyError, TypeError):
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
+            return self.say("ocr.failed")
+        if self.claim(mark):
+            self.open_pending("confirm_regimen", {"items": items})
 
     def _read(self, kind):
         reader = self.ctx.reader or ocr.get_reader(self.ctx.settings)
@@ -438,7 +445,7 @@ class _Turn:
             self.say("ocr.failed")
             return None
 
-    def _readback(self, items):
+    def _readback_lines(self, items):
         for item in items:
             self.say("regimen.readback", item=item)
             flags = item.get("flags") or []
@@ -451,7 +458,6 @@ class _Turn:
             said_days = any(c["field"] == "duration_days" for c in item.get("conflicts") or [])
             if "duration_missing" in flags and not said_days:
                 self.say("rx.duration_not_said", item=item)
-        self.open_pending("confirm_regimen", {"items": items})
         self.say("regimen.confirm_prompt")
 
     def _save_regimen(self, payload):
