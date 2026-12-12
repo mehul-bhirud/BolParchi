@@ -117,3 +117,44 @@ def test_unit_conflict_stays_empty_after_the_drug_list_fill(seed_drugs):
     assert out["unit"] is None
     assert "unit_missing" in out["flags"] and "conflict" in out["flags"]
     assert "tablet" not in " ".join(dose_lines(out, "en")).lower()
+
+
+@pytest.mark.parametrize("raw", ["Tablets", "Tablet", "tab", "TABS", "Tab."])
+def test_photo_unit_is_normalised_and_never_a_false_conflict(seed_drugs, raw):
+    items = voice("Pan 40 ek goli subah 5 din", seed_drugs)
+    out = only(fuse(items, [photo(strength="40 mg", amount=1, unit=raw, slots=["morning"],
+                                  duration_days=5)], seed_drugs))
+    assert out["unit"] == "tablet"
+    assert out["conflicts"] == []
+    assert "conflict" not in out["flags"]
+
+
+def test_photo_only_unit_variants_become_canonical(seed_drugs):
+    out = only(fuse([], [photo("Crocin", amount=1, unit="Caps", slots=["morning"], duration_days=3)],
+                    seed_drugs))
+    assert out["unit"] == "capsule"
+    assert "unit_missing" not in out["flags"]
+
+
+def test_unknown_photo_unit_is_dropped_and_blocks_scheduling(seed_drugs):
+    from app.domain.schedule import BLOCKING_FLAGS
+    out = only(fuse([], [photo("Crocin", amount=1, unit="sachet", slots=["morning"], duration_days=3)],
+                    seed_drugs))
+    assert out["unit"] is None and out["form"] is None
+    assert "unit_missing" in out["flags"] and "unit_missing" in BLOCKING_FLAGS
+
+
+def test_blank_or_null_photo_name_is_dropped(seed_drugs):
+    meds = [photo("   ", amount=1, unit="tablet"), photo(None, amount=1, unit="tablet"),
+            photo("Pan", amount=1, unit="tablet", slots=["morning"], duration_days=3)]
+    out = fuse([], meds, seed_drugs)
+    assert [i["name_heard"] for i in out["items"]] == ["Pan"]
+    assert [i["n"] for i in out["items"]] == [1]
+
+
+def test_schemas_allow_only_known_units_and_a_null_name():
+    from app.ocr.schemas import PRESCRIPTION_SCHEMA, errors
+    base = photo("Pan", unit="tablet")
+    assert errors(PRESCRIPTION_SCHEMA, {"medicines": [base]}) == []
+    assert errors(PRESCRIPTION_SCHEMA, {"medicines": [dict(base, unit=None, name=None)]}) == []
+    assert errors(PRESCRIPTION_SCHEMA, {"medicines": [dict(base, unit="Tablets")]}) != []

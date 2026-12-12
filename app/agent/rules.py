@@ -20,7 +20,14 @@ def _phrases(words):
     return [tuple(tokens(w)) for w in words]
 
 
-_YES, _NO = _phrases(_W["yes"]), _phrases(_W["no"])
+_YES = {lang: _phrases(words) for lang, words in _W["yes"].items()}
+_NO = {lang: _phrases(words) for lang, words in _W["no"].items()}
+_NEGATIVE = _phrases(_W["wrong"])
+_QUESTION = {lang: set(tokens(" ".join(_W["question"] + (_W["question_mr"] if lang == "mr" else []))))
+             for lang in _YES}
+_QUESTION_LEAD = {fold(w) for w in _W["question_lead"]}
+_FILLERS = {fold(w) for w in _W["fillers"]}
+_MAX_ANSWER = 6
 _CANCEL = _phrases(_W["cancel"])
 _INTENTS = {tool: _phrases(words) for tool, words in _W["intents"].items()}
 _SLOTS = {slot: _phrases(words) for slot, words in _W["slots"].items()}
@@ -38,14 +45,36 @@ def _has(toks, phrases):
     return False
 
 
+def _only_yes(toks, phrases):
+    """True when the whole utterance is made of yes phrases, for example 'ji haan'."""
+    if not toks:
+        return False
+    reach = {0}
+    for at in range(len(toks)):
+        if at in reach:
+            reach |= {at + len(ph) for ph in phrases if ph and tuple(toks[at:at + len(ph)]) == ph}
+    return len(toks) in reach
+
+
+def _short_yes(toks, phrases):
+    """A yes phrase of one or two words leads the answer and nothing after it denies or asks."""
+    return any(ph and len(ph) <= 2 and tuple(toks[:len(ph)]) == ph for ph in phrases)
+
+
 def yes_no(text, lang):
-    """'yes' or 'no' only when exactly one side is present; anything else is 'unclear'."""
-    toks = tokens(text or "")
-    yes, no = _has(toks, _YES), _has(toks, _NO)
-    if yes and not no:
-        return "yes"
+    """'yes' only for a short plain answer in the language; questions and mixed answers are 'unclear'."""
+    lang = lang if lang in _YES else "en"
+    raw = text or ""
+    toks = [t for t in tokens(raw) if t not in _FILLERS]
+    yes, no = _has(toks, _YES[lang]), _has(toks, _NO[lang])
+    asking = "?" in raw or bool(toks and toks[0] in _QUESTION_LEAD) \
+        or any(t in _QUESTION[lang] for t in toks)
     if no and not yes:
         return "no"
+    if not yes or no or asking or len(toks) > _MAX_ANSWER or _has(toks, _NEGATIVE):
+        return "unclear"
+    if _only_yes(toks, _YES[lang]) or _short_yes(toks, _YES[lang]):
+        return "yes"
     return "unclear"
 
 

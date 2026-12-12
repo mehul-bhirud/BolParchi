@@ -7,19 +7,37 @@ MEDS = [{"id": 7, "brand": "Pan", "item": {"name_heard": "Pan 40", "name_core": 
         {"id": 8, "brand": "Dolo", "item": {"name_heard": "Dolo 650", "name_core": "Dolo"}}]
 
 
-@pytest.mark.parametrize("text", ["haan", "ji haan", "हाँ", "होय", "হ্যাঁ", "yes"])
-def test_yes(text):
-    assert yes_no(text, "hi") == "yes"
+@pytest.mark.parametrize("text,lang", [
+    ("haan", "hi"), ("ji haan", "hi"), ("हाँ", "hi"), ("हाँ जी", "hi"), ("theek hai", "hi"),
+    ("yes", "en"), ("Okay.", "en"), ("yes please", "en"), ("haan", "en"),
+    ("होय", "mr"), ("हो", "mr"), ("হ্যাঁ", "bn"), ("ঠিক আছে", "bn"),
+])
+def test_yes(text, lang):
+    assert yes_no(text, lang) == "yes"
 
 
-@pytest.mark.parametrize("text", ["nahi", "नहीं", "नाही", "না", "no"])
-def test_no(text):
-    assert yes_no(text, "hi") == "no"
+@pytest.mark.parametrize("text,lang", [
+    ("nahi", "hi"), ("नहीं", "hi"), ("नाही", "mr"), ("না", "bn"), ("no", "en"),
+])
+def test_no(text, lang):
+    assert yes_no(text, lang) == "no"
 
 
 @pytest.mark.parametrize("text", ["haan nahi", "nahi nahi theek hai", "ok but no", "hmm", ""])
 def test_mixed_or_empty_is_unclear(text):
     assert yes_no(text, "hi") == "unclear"
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("ये गलत हो गया", "hi"), ("kya ye sahi hai", "hi"), ("ये सही है क्या", "hi"),
+    ("haan ye galat hai", "hi"), ("हो", "hi"), ("मला वाटतं ठीक", "mr"),
+    ("ये चूक हो गई", "mr"), ("हे बरोबर आहे का", "mr"), ("ठीक आहे का?", "mr"),
+    ("is it ok", "en"), ("ok what is this", "en"), ("is that sahi?", "en"),
+    ("this ok hai", "en"), ("ji", "en"), ("kya yes", "en"),
+    ("এটা ঠিক কি", "bn"), ("ঠিক আছে?", "bn"), ("এটা ভুল হয়েছে", "bn"),
+])
+def test_ordinary_sentences_never_confirm(text, lang):
+    assert yes_no(text, lang) != "yes"
 
 
 @pytest.mark.parametrize("text,tool,role", [

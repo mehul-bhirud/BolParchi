@@ -1,4 +1,4 @@
-"""Chat line filter: a model line is kept only if it carries no digit, number word or medicine name."""
+"""Chat line filter: a model line is kept only if it carries no digit, number, dose, unit, time or medicine word."""
 import json
 import pathlib
 import unicodedata
@@ -51,7 +51,44 @@ def tokens(text):
     return out
 
 
-_NUMBER_WORDS = _with_counters(_NUMBER_WORDS | _pattern_number_words())
+# Frequency, multiplier, number, dose, unit and time words that could hint at a dose.
+_EXTRA_WORDS = """
+once twice thrice double doubled triple tripled half halves dozen single couple pair
+zero eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen
+twenty thirty forty fifty sixty seventy eighty ninety hundred
+dose doses dosage tablet tablets pill pills capsule capsules medicine medicines
+spoon spoons spoonful drop drops puff puffs ml mg
+tonight tomorrow morning noon afternoon evening night nights bedtime daily everyday hourly hours
+baar bar dugna dugni dugnaa tigna tiguna aadha aadhi adha goli goliyan dawai dawa baje ghanta
+raat subah shaam dopahar savere
+बार दुगना दुगनी तिगुना आधा आधी गोली गोलियां दवा दवाई बजे घंटा रात सुबह शाम दोपहर सवेरे
+दोनदा तीनदा एकदा वेळा पट दुप्पट निम्मी अर्धी गोळी गोळ्या औषध वाजता सकाळी दुपारी रात्री संध्याकाळी
+বার বারে দুবার দুইবার তিনবার একবার দ্বিগুণ অর্ধেক আধা বড়ি ট্যাবলেট ওষুধ টায় সকালে দুপুরে রাতে সন্ধ্যায়
+"""
+
+
+def _vocab_words():
+    """Unit and time-of-day words from the vocabulary and pattern tables."""
+    out = set()
+    for words in vocab.UNIT_WORDS.values():
+        for w in words:
+            out.update(tokens(w))
+    for words in vocab.SLOT_PHRASES.values():
+        for w in words:
+            out.update(tokens(w))
+    for path in _PATTERNS.glob("*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for entry in (data.get("units") or {}).values():
+            for w in (entry.values() if isinstance(entry, dict) else [entry]):
+                out.update(tokens(w))
+        for key, w in (data.get("slots") or {}).items():
+            if key != "join":
+                out.update(tokens(w))
+    return out
+
+
+_NUMBER_WORDS = _with_counters(_NUMBER_WORDS | _pattern_number_words()
+                               | set(tokens(_EXTRA_WORDS)) | _vocab_words())
 
 
 def _name_forms(name):

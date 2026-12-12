@@ -4,6 +4,7 @@ Only type, enum, items, properties, required, anyOf and additionalProperties are
 """
 
 SLOT_NAMES = ["morning", "afternoon", "evening", "night", "bedtime"]
+UNIT_NAMES = ["tablet", "capsule", "ml", "spoon", "drops", "puff", "application"]
 
 
 def _nullable(schema: dict) -> dict:
@@ -25,10 +26,10 @@ PRESCRIPTION_SCHEMA = {
                 "required": ["name", "strength", "amount", "unit", "slots", "food",
                              "duration_days", "notes"],
                 "properties": {
-                    "name": _STR,
+                    "name": _nullable(_STR),
                     "strength": _nullable(_STR),
                     "amount": _nullable({"type": "number"}),
-                    "unit": _nullable(_STR),
+                    "unit": _nullable({"type": "string", "enum": UNIT_NAMES}),
                     "slots": {"type": "array", "items": {"type": "string", "enum": SLOT_NAMES}},
                     "food": _nullable({"type": "string", "enum": ["before", "after", "with"]}),
                     "duration_days": _nullable({"type": "integer"}),

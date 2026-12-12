@@ -7,6 +7,7 @@ from app.ocr import OcrFailed, fixture, read_image
 from app.ocr.schemas import SCHEMAS, errors
 
 FIXTURES = fixture.DEFAULT_DIR
+TEST_FIXTURES = fixture.TEST_DIR
 
 
 def test_fixture_marker_selects_file_and_same_bytes_give_same_result():
@@ -42,8 +43,17 @@ def test_unknown_kind_is_rejected():
 
 
 def test_every_fixture_validates_against_its_schema():
-    files = sorted(FIXTURES.glob("*.json"))
-    assert len(files) >= 4
+    files = sorted([*FIXTURES.glob("*.json"), *TEST_FIXTURES.glob("*.json")])
+    assert len(files) >= 6
     for path in files:
         kind = "prescription" if "prescription" in path.name else "pack"
         assert errors(SCHEMAS[kind], json.loads(path.read_text(encoding="utf-8"))) == [], path.name
+
+
+def test_demo_samples_ship_inside_the_app_package(monkeypatch, tmp_path):
+    """The Docker image holds only app/, so the demo samples must not need tests/."""
+    monkeypatch.setattr(fixture, "TEST_DIR", tmp_path / "missing")
+    monkeypatch.delenv("OCR_FIXTURE_DIR", raising=False)
+    rx = fixture.read("prescription", b"any photo", "image/jpeg", demo_default=True)
+    pack = fixture.read("pack", b"any photo", "image/jpeg", demo_default=True)
+    assert rx["medicines"] and pack["brand"]

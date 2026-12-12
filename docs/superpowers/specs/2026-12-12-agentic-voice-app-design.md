@@ -61,6 +61,7 @@ Option B, in detail. Every fact (names, strengths, amounts, times, counts, stock
 
 - contains any digit: ASCII (0 to 9), Devanagari (० to ९) or Bengali (০ to ৯);
 - contains any number word from the vocabulary tables in `app/vocab.py` (after `vocab.fold`);
+- contains a frequency, multiplier or number word beyond those tables (once, twice, double, half, dozen, eleven to a hundred, ek baar, dugna, दुगना, দুবার and the like), a dose or unit word (dose, tablet, pill, goli, गोली, गोळी, বড়ি and the unit words in the pattern files) or a time of day word (tonight, morning, raat, subah and the slot words in the pattern files);
 - contains any medicine, brand or generic name, taken from the patient's own regimen and the bundled drug list, compared after `vocab.fold`; or
 - is longer than 120 characters.
 
@@ -78,7 +79,7 @@ The product pitch changes with this choice. Before: "No AI writes what the patie
 **Chosen: hosted for the prototype, behind one interface** so an on device model can replace it later without touching the callers. The interface is `read_image(kind, image_bytes, mime) -> dict` where `kind` is `prescription` or `pack`. Providers:
 
 - `openrouter`: every hosted model call goes through OpenRouter (`POST {OPENROUTER_BASE_URL}/chat/completions`, OpenAI compatible, bearer key). One user message holds the instruction text and one `image_url` part carrying the photo as a base64 data URL. `response_format` is `json_schema` with `strict` true and our schema, and `provider.require_parameters` is true so the request only reaches providers that honour it. The model is `OCR_MODEL`, default `google/gemini-4-hydrogen`; a different vision model is a config change. The schema stays inside the strict `json_schema` subset (types, enums, items, properties, required, anyOf, additionalProperties); no regex patterns. Calls use `httpx`; there is no Google or Anthropic SDK.
-- `fixture`: returns canned JSON from `tests/fixtures/ocr/*.json`, found by image hash or file name. Used in tests and in key free emulator demos. With `OCR_FIXTURE_DEFAULT=1` (demo only), an image that matches no fixture reads as the sample `demo_prescription.json` or `demo_pack.json`, so a phone or emulator camera photo still works without a key.
+- `fixture`: returns canned JSON found by image hash or file name, from `app/fixtures/ocr/` (inside the Docker image) and then `tests/fixtures/ocr/*.json`. Used in tests and in key free emulator demos. With `OCR_FIXTURE_DEFAULT=1` (demo only), an image that matches no fixture reads as the sample `demo_prescription.json` or `demo_pack.json`, so a phone or emulator camera photo still works without a key.
 
 `OCR_PROVIDER` is `auto`, `openrouter` or `fixture`. With `auto`: openrouter if `OPENROUTER_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
 
@@ -219,6 +220,8 @@ The rules are deterministic and follow the spirit of DECISIONS D9: never resolve
 - A field only one source has is kept, marked with its source, and read back.
 - A field with two different values is left empty and flagged, showing both values.
 - A medicine only on the photo is included and flagged "from photo only".
+- A photo unit is one of tablet, capsule, ml, spoon, drops, puff, application or null (a schema enum). Any incoming unit is normalised through `vocab.UNIT_WORDS` (case, plural, tab, cap); an unknown one becomes empty and raises `unit_missing`, so the medicine is not scheduled. Units compare case-insensitively.
+- A photo medicine with a null or blank name is dropped.
 - A medicine with a blocking gap or conflict, or a special schedule, is saved as not schedulable (no reminders, no stock math) and read back as "ask your doctor".
 
 Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_missing` and `name_ambiguous`. An unmatched name is not blocking (it is spelled as heard). As needed medicines have no daily doses, are saved as not schedulable, and are read back normally.
@@ -277,7 +280,7 @@ Review found three reader bugs, all fixed in this build (DECISIONS D30 to D32):
 1. Medicine names, strengths, amounts, times, counts and stock days come only from fixed patterns.
 2. The chat line filter drops, never repairs.
 3. Every saved change needs a spoken yes. Pending actions expire after 5 minutes and cannot be applied twice.
-4. Yes or no is decided by word lists first. Mixed or unclear answers ask again.
+4. Yes or no is decided by per language word lists first. A yes is only a short answer: the whole reply is yes words, or a one or two word yes opens it and no denial, wrong word or question word follows. Questions, mixed and unclear answers ask again.
 5. Fusion never resolves a conflict silently, and a medicine with a gap is never scheduled.
 6. Notifications carry no medicine names. Audio is never shared as a file.
 7. The audio route takes only a key that the server wrote.

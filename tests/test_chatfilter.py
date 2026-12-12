@@ -33,3 +33,31 @@ def test_length_limit(names):
     assert accept("a" * 120, names, "en") == "a" * 120
     assert accept("a" * 121, names, "en") is None
     assert accept("   ", names, "en") is None
+
+
+@pytest.mark.parametrize("line", [
+    "Double the dose tonight", "Once is enough", "Take it twice", "thrice daily is fine", "Take twelve",
+    "Triple it", "half is fine", "a dozen is ok", "nineteen", "fifty and sixty", "a hundred", "zero left",
+    "ek baar lijiye", "do baar lena", "dugna lena", "aadha lijiye", "दुगना लीजिए", "आधा लीजिए",
+    "दोनदा घ्या", "দুবার খান", "একবার", "তিনবার",
+])
+def test_frequency_multiplier_and_number_words_are_dropped(names, line):
+    assert accept(line, names, "en") is None
+
+
+@pytest.mark.parametrize("line", [
+    "Take your dose", "Two doses", "One tablet", "a pill is fine", "the capsule helps",
+    "goli lijiye", "गोली लीजिए", "गोळी घ्या", "বড়ি খান", "ট্যাবলেট খান", "Use two puffs", "five drops",
+    "a spoon of it", "ml of syrup", "apply it",
+])
+def test_dose_and_unit_words_are_dropped(names, line):
+    assert accept(line, names, "en") is None
+
+
+@pytest.mark.parametrize("line", [
+    "Take it tonight", "In the morning", "Have it in the evening", "at night", "this afternoon",
+    "raat ko lijiye", "subah lena", "shaam ko", "dopahar mein", "सुबह लीजिए", "सकाळी घ्या", "রাতে খান",
+    "at bedtime", "before lunch",
+])
+def test_slot_and_time_words_are_dropped(names, line):
+    assert accept(line, names, "en") is None

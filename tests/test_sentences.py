@@ -403,3 +403,10 @@ def test_every_line_word_comes_from_pattern_file(repo_root, lang):
 def test_dose_phrase(lang, one, two):
     assert dose_phrase(dict(amount=1.0, unit="tablet"), lang) == one
     assert dose_phrase(dict(amount=2.0, unit="capsule"), lang) == two
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+@pytest.mark.parametrize("unit", ["Tablets", "sachet", "", None])
+def test_dose_phrase_never_prints_none_for_an_unknown_unit(lang, unit):
+    phrase = dose_phrase(dict(amount=1.0, unit=unit), lang)
+    assert "None" not in phrase and phrase.strip()

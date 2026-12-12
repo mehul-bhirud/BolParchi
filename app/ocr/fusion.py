@@ -10,7 +10,7 @@ import re
 
 from app.matching import match_item
 from app.reader import SLOT_KEYS, new_item
-from app.vocab import UNIT_TO_FORM, fold
+from app.vocab import UNIT_TO_FORM, UNIT_WORDS, fold
 
 FIELDS = ("strength", "amount", "unit", "slots", "food", "duration_days")
 _NAME_FLAGS = ("name_unmatched", "name_ambiguous")
@@ -21,12 +21,25 @@ _STRENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([a-z]*)$")
 
 # ---------------------------------------------------------------- photo to reader item
 
+_UNIT_BY_WORD = {fold(w): unit for unit, words in UNIT_WORDS.items() for w in words}
+_UNIT_BY_WORD.update({fold(u): u for u in UNIT_WORDS})
+
+
+def normalise_unit(raw):
+    """Canonical unit name for a printed unit (case, plural, abbreviation); None when unknown."""
+    word = fold((raw or "").strip()).strip(". ")
+    return _UNIT_BY_WORD.get(word) or _UNIT_BY_WORD.get(word.removesuffix("s")) \
+        or _UNIT_BY_WORD.get(word.removesuffix("(s)"))
+
+
 def _photo_item(n: int, med: dict, drugs: list) -> dict:
-    item = new_item(n, med["name"])
-    item["name_heard"] = item["name_core"] = med["name"].strip()
+    name = (med.get("name") or "").strip()
+    item = new_item(n, name)
+    item["name_heard"] = item["name_core"] = name
     item["strength"] = (med.get("strength") or "").strip() or None
     item["amount"] = med.get("amount")
-    item["unit"] = med.get("unit")
+    raw_unit = (med.get("unit") or "").strip()
+    item["unit"] = normalise_unit(raw_unit)
     if item["unit"]:
         item["unit_source"] = "said"
         item["form"] = UNIT_TO_FORM.get(item["unit"])
@@ -40,7 +53,13 @@ def _photo_item(n: int, med: dict, drugs: list) -> dict:
     if med.get("notes"):
         item["notes"] = med["notes"]
     _set_flags(item)
-    return match_item(item, drugs)
+    item = match_item(item, drugs)
+    if raw_unit and not normalise_unit(raw_unit):
+        # An unreadable unit is never guessed from the drug list.
+        item["unit"] = item["unit_source"] = item["form"] = None
+        if item["amount"] is not None and "unit_missing" not in item["flags"]:
+            item["flags"].append("unit_missing")
+    return item
 
 
 def _set_flags(item: dict) -> None:
@@ -94,6 +113,8 @@ def _value(item: dict, field: str):
 def _agree(field: str, a, b) -> bool:
     if field == "strength":
         return _same_strength(a, b)
+    if field == "unit":
+        return fold(str(a)) == fold(str(b))
     if field == "amount":
         return float(a) == float(b)
     return a == b
@@ -185,6 +206,7 @@ def fuse(voice_items: list, photo_medicines, drugs: list) -> dict:
     if photo_medicines is None:
         return {"items": [_voice_only(i) for i in voice_items], "flags": []}
 
+    photo_medicines = [m for m in photo_medicines if (m.get("name") or "").strip()]
     next_n = max((i["n"] for i in voice_items), default=0) + 1
     photo_items = [_photo_item(next_n + k, med, drugs) for k, med in enumerate(photo_medicines)]
     used = [False] * len(photo_items)
