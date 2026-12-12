@@ -281,6 +281,8 @@ class Store:
 
     def update_patient(self, patient_id: str, **fields) -> None:
         self._update("patients", patient_id, fields, _PATIENT_FIELDS)
+        if "slot_times" in fields:
+            self._bump(patient_id)
 
     def create_device(self, role: str, language: str, patient_id: str | None,
                       token_hash: str) -> dict:
