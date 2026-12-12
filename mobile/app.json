@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "BolParchi",
+    "slug": "bolparchi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "bolparchi",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.bolparchi.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.bolparchi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "BolParchi listens to you so you can speak to the app.",
+          "speechRecognitionPermission": "BolParchi turns your speech into text."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BolParchi listens to you so you can speak to the app."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "BolParchi uses the camera to read a prescription or a medicine pack.",
+          "photosPermission": "BolParchi reads a prescription or medicine pack photo you choose.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
