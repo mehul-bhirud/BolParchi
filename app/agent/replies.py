@@ -40,6 +40,7 @@ _REQUIRED = {
     "adherence.summary": ("days", "taken", "missed", "not_confirmed"),
     "guardian.notified": (),
     "slot.time_changed": ("slot", "time"),
+    "slot.confirm_prompt": ("slot", "time"),
     "confirm.ask_again": (),
     "confirm.expired": (),
     "help": (),
@@ -188,7 +189,7 @@ def _compose(rid, a, lang, f):
                          missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
     if rid == "alert.missed_doses":
         return [a.format(missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
-    if rid == "slot.time_changed":
+    if rid in ("slot.time_changed", "slot.confirm_prompt"):
         return [a.format(slot=_slot(_agent(lang), f["slot"]), time=f["time"])]
     if rid == "pair.code_shown":
         return [a.format(code=" ".join(str(f["code"])))]

@@ -13,7 +13,8 @@ from app.ocr import fusion
 from app.reader import new_item
 
 PENDING_SECONDS = 300
-YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop")
+YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
+                "confirm_slot_time")
 DOSE_KINDS = ("retro", "confirm_dose")
 ADHERENCE_DAYS = 7
 
@@ -221,6 +222,8 @@ class _Turn:
             return self._save_regimen(payload)
         if kind == "confirm_stock":
             return self._save_stock(payload)
+        if kind == "confirm_slot_time":
+            return self._save_slot_time(payload)
         medicine_id = payload["medicine_id"]
         self.store.deactivate_medicine(medicine_id, self.now)
         self.say("stop.done", item=self.item(medicine_id))
@@ -371,9 +374,14 @@ class _Turn:
         if not valid:
             self.intent = "not_understood"
             return self.say("not_understood")
-        new_times = {**self.slot_times, slot: f"{hour:02d}:{minute:02d}"}
-        self.store.update_patient(self.pid, slot_times=new_times)
-        self.say("slot.time_changed", slot=slot, time=f"{hour:02d}:{minute:02d}")
+        time = f"{hour:02d}:{minute:02d}"
+        self.open_pending("confirm_slot_time", {"slot": slot, "time": time})
+        self.say("slot.confirm_prompt", slot=slot, time=time)
+
+    def _save_slot_time(self, payload):
+        times = {**self.patient["slot_times"], payload["slot"]: payload["time"]}
+        self.store.update_patient(self.pid, slot_times=times)
+        self.say("slot.time_changed", slot=payload["slot"], time=payload["time"])
 
     def _stop_medicine(self, args, tool):
         med = self.meds.get(args.get("medicine_id"))
@@ -529,7 +537,7 @@ class _Turn:
         self.say("stock.saved", item=self.item(payload["medicine_id"]))
 
 
-_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock")
+_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock", "set_slot_time")
 
 _HANDLERS = {
     "what_now": "_what_now", "day_schedule": "_day_schedule", "log_dose": "_log_dose",

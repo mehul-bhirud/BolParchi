@@ -155,7 +155,7 @@ With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic
 | `stock_status` | patient, guardian | Days left per medicine. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian` | patient | The patient asks to tell family; creates a `patient_request` alert. |
-| `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time at once, only when the transcript itself says the slot and the time (the model's values are checked against the rules parse); otherwise `not_understood`. |
+| `set_slot_time(slot, hh:mm)` | patient, guardian | Reads the new time back (`slot.confirm_prompt`) and holds a `confirm_slot_time` pending action; a spoken yes applies it. Only when the transcript itself says the slot and the time (the model's values are checked against the rules parse); otherwise `not_understood`. |
 | `stop_medicine(medicine_id)` | patient, guardian | Reads back one medicine by its fixed pattern and needs a spoken yes. On yes the medicine becomes inactive, its end date is today and its future pending doses become skipped. |
 | `help` | all | Says what can be asked. |
 | `not_understood` | all | Fallback reply. |
@@ -199,7 +199,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `recordings` | `id`, `patient_id`, `path`, `transcript`, `created_at` | Dictation audio kept for review. |
 | `spoken_lines` | `key` (key), `language`, `text` | Written by the server; the only source for the audio route. |
 
-Pending action kinds: `dictation`, `photo_prescription`, `photo_pack`, `units`, `confirm_regimen`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `retro`. Only one is open at a time. While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
+Pending action kinds: `dictation`, `photo_prescription`, `photo_pack`, `units`, `confirm_regimen`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `confirm_slot_time`, `retro`. Only one is open at a time, and it belongs to the device that opened it: only that device can answer it, and other devices never see its `pending_id`; a yes or no from another device gets `not_allowed`, and any other request from it routes normally (but cannot open a new question while one is open). While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
 
 ## 8. Flows
 

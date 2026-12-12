@@ -71,6 +71,7 @@
     "adherence.summary": "In the last {days} days: {taken} taken, {missed} missed, {not_confirmed} not confirmed.",
     "guardian.notified": "I have told your family.",
     "slot.time_changed": "The {slot} time is now {time}.",
+    "slot.confirm_prompt": "Change the {slot} time to {time}? Say yes or no.",
     "confirm.ask_again": "I did not catch that. Please say yes or no.",
     "confirm.expired": "That took too long. Please ask again.",
     "help": "You can ask which medicine is due now, record a prescription, add stock, or tell your family.",

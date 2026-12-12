@@ -152,14 +152,21 @@ def test_stop_medicine_no_changes_nothing(rig):
     assert rig.store.get_medicine(med["id"])["active"]
 
 
-def test_slot_time_change_bumps_state(rig):
+def test_slot_time_change_is_read_back_and_needs_a_yes(rig):
     before = rig.store.state_version(rig.pid)
     result = rig.turn("raat ka time badlo 9 baje")
-    assert rig.ids(result) == ["slot.time_changed"]
+    assert rig.ids(result) == ["slot.confirm_prompt"] and result["action"]["type"] == "confirm"
     assert rig.store.get_patient(rig.pid)["slot_times"]["night"] == "21:00"
+    assert rig.ids(rig.turn("haan")) == ["slot.time_changed"]
     result = rig.turn("subah ka time badlo 7 baje")
+    assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "08:00"
+    assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
+    assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "08:00"
+    rig.turn("subah ka time badlo 7 baje")
+    result = rig.turn("haan")
     assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "07:00"
     assert result["state_version"] > before
+    assert rig.ids(rig.turn("haan")) == ["confirm.expired"]
 
 
 def test_slot_time_without_a_spoken_time_changes_nothing(rig):

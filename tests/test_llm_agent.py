@@ -168,4 +168,5 @@ def test_llm_invented_slot_time_is_not_applied(tmp_path):
     assert rig.store.get_patient(rig.pid)["slot_times"] == before
     assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["not_understood"]
     rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "21:00", "chat_line": None}))
-    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["slot.time_changed"]
+    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["slot.confirm_prompt"]
+    assert rig.ids(rig.turn("haan")) == ["slot.time_changed"]
