@@ -22,7 +22,9 @@ from app.tts import VoiceUnavailable
 API_VERSION = "2.0.0"
 MAX_AUDIO_BYTES = 6 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_TURN_BODY_BYTES = 16 * 1024 * 1024
 IMAGE_TYPES = ("image/jpeg", "image/png")
+MAX_TURN_FILES = 3
 HH_MM = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 
 Language = Literal["hi", "mr", "bn", "en"]
@@ -80,6 +82,14 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def device_for(store, authorization):
+    """The device a `Bearer` header names, else None."""
+    parts = (authorization or "").split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+        return store.device_by_token_hash(_token_hash(parts[1].strip()))
+    return None
+
+
 def _utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
 
@@ -104,10 +114,7 @@ def install(app, *, fail, rate_limiter, client_key):
         return state.store
 
     def auth(authorization: str | None = Header(default=None)) -> dict:
-        parts = (authorization or "").split(" ", 1)
-        device = None
-        if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
-            device = store().device_by_token_hash(_token_hash(parts[1].strip()))
+        device = device_for(store(), authorization)
         if device is None:
             fail(401, "unauthorized", "missing or unknown device token")
         return device
@@ -227,7 +234,7 @@ def install(app, *, fail, rate_limiter, client_key):
                 failed = True
         return text, ("device" if text else "none"), failed
 
-    @router.post("/turn")
+    @router.post("/turn", max_body_size=MAX_TURN_BODY_BYTES, form_limits={"max_files": MAX_TURN_FILES})
     def turn(device: dict = Depends(auth), audio: UploadFile | None = File(default=None),
              transcript: str | None = Form(default=None), image: UploadFile | None = File(default=None),
              context: str = Form(...)):
