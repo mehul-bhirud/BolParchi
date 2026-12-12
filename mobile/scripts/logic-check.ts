@@ -158,7 +158,11 @@ for (const err of [new ApiError(500, "unknown", "x"), new ApiError(502, "unknown
 }
 
 // Signing out cancels reminders and clears the push token first, best effort and bounded in time.
-import { cleanupBeforeSignOut } from "../src/state/signout.ts";
+import { cleanupBeforeSignOut, SIGN_OUT_CONFIRM } from "../src/state/signout.ts";
+
+// The sign out prompt says the medicines and history will no longer be reachable.
+assert.ok(/medicines/.test(SIGN_OUT_CONFIRM.message) && /history/.test(SIGN_OUT_CONFIRM.message), "sign out warning names the loss");
+assert.ok(/no longer/.test(SIGN_OUT_CONFIRM.message), "sign out warning says no longer reachable");
 const order: string[] = [];
 await cleanupBeforeSignOut({
   cancelReminders: async () => void order.push("reminders"),

@@ -1,5 +1,11 @@
 // Best-effort cleanup before this phone forgets its token. No native imports.
 
+export const SIGN_OUT_CONFIRM = {
+  title: "Sign out of this phone?",
+  message: "The medicines and history on this phone will no longer be reachable. This cannot be undone.",
+  confirm: "Sign out",
+};
+
 export interface SignOutDeps {
   cancelReminders: () => Promise<void>;
   // Null when the device has no push token registered.

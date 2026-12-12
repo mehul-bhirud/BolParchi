@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 
 import { ApiError, getServerUrl, LANGUAGES, SLOTS, type Slot, type SlotTimes } from "../src/api";
 import { Button, Choice, LANGUAGE_NAMES, styles } from "../src/components/ui";
 import { useSession } from "../src/state/session";
+import { SIGN_OUT_CONFIRM } from "../src/state/signout";
 
 const HHMM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
@@ -79,7 +80,16 @@ export default function Settings() {
       ) : null}
 
       {message ? <Text style={styles.muted}>{message}</Text> : null}
-      <Button label="Sign out of this phone" secondary onPress={signOut} />
+      <Button
+        label="Sign out of this phone"
+        secondary
+        onPress={() =>
+          Alert.alert(SIGN_OUT_CONFIRM.title, SIGN_OUT_CONFIRM.message, [
+            { text: "Cancel", style: "cancel" },
+            { text: SIGN_OUT_CONFIRM.confirm, style: "destructive", onPress: () => void signOut() },
+          ])
+        }
+      />
     </ScrollView>
   );
 }
