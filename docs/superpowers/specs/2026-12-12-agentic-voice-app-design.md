@@ -277,7 +277,7 @@ Review found three reader bugs, all fixed in this build (DECISIONS D30 to D32):
 1. Medicine names, strengths, amounts, times, counts and stock days come only from fixed patterns.
 2. The chat line filter drops, never repairs.
 3. Every saved change needs a spoken yes. Pending actions expire after 5 minutes and cannot be applied twice.
-4. Yes or no is decided by word lists first. Mixed or unclear answers ask again.
+4. Yes or no is decided by per language word lists first. A yes is only a short answer: the whole reply is yes words, or a one or two word yes opens it and no denial, wrong word or question word follows. Questions, mixed and unclear answers ask again.
 5. Fusion never resolves a conflict silently, and a medicine with a gap is never scheduled.
 6. Notifications carry no medicine names. Audio is never shared as a file.
 7. The audio route takes only a key that the server wrote.
