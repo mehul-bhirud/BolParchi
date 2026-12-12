@@ -85,7 +85,7 @@ The product pitch changes with this choice. Before: "No AI writes what the patie
 
 ### 5.3 Expo Go or a development build
 
-**Development build, not Expo Go.** `expo-speech-recognition` needs native code that Expo Go does not ship, remote push needs a native build, and Expo Go supports only the latest SDK while SDK 59 is still in prerelease. The cost is one native build per platform (one at a time, disk is tight). The app is Expo SDK 58 with `expo-dev-client`.
+**Development build, not Expo Go.** `expo-speech-recognition` needs native code that Expo Go does not ship, remote push needs a native build, and Expo Go supports only the latest SDK while SDK 59 is still in prerelease. The cost is one native build per platform (one at a time, disk is tight). The app is Expo SDK 58 with `expo-dev-client`. `expo-dev-launcher` 58.1.1 uses an iOS 27.1 toolbar API that fails to compile on Xcode 27.0, so `mobile/patches/` carries a `patch-package` patch (applied by `postinstall`) that switches that block off; drop the patch once a fixed release ships.
 
 ### 5.4 Identity
 
@@ -263,7 +263,7 @@ Modules under `mobile/src/`: `api` (client and types written from the OpenAPI fi
 
 The `action` in every response drives the screen: `start_dictation` starts listening, `open_camera` opens the camera (gallery on emulators), `confirm` starts listening for yes or no.
 
-Reminders: the phone schedules a daily local notification for each slot that has medicines, with generic text, using `expo-notifications` daily triggers. Tapping one opens Home and sends a turn with event `notification`. Local reminders do not need a server or push. On Android, exact timing needs the exact alarm permission; without it delivery is best effort, which is acceptable. Guardian phones register an Expo push token if one is available (it needs a development build, an EAS project id and FCM, so it is optional), poll alerts when the app is in the foreground and every 15 minutes while it is open, and show a local notification for each new alert. If push is not available, polling still works.
+Reminders: the phone schedules a daily local notification for each slot that has medicines, with generic text, using `expo-notifications` daily triggers. Tapping one opens Home and sends a turn with event `notification`. Local reminders do not need a server or push. On Android, exact timing needs the exact alarm permission; without it delivery is best effort, which is acceptable. Guardian phones register an Expo push token if one is available (it needs a development build, an EAS project id and FCM, so it is optional), poll alerts when the app is in the foreground and every 15 minutes while it is open, and show a local notification for each new alert (the first poll on a device only records the newest alert, so old alerts do not appear at once). If push is not available, polling still works.
 
 ## 10. Reader fixes in scope
 

@@ -131,6 +131,39 @@ async function main(): Promise<void> {
 
   const alerts = await api.alerts().catch((e: unknown) => e);
   check(alerts instanceof ApiError && alerts.code === "forbidden", "alerts as patient: expected forbidden");
+
+  // Seed a regimen by dictation and a spoken yes, then the patient reports the slots it uses.
+  let seeded = await api.turn({ transcript: "Pan 40 ek goli subah shaam khane ke baad", context: { event: "press" } });
+  checkTurn(seeded);
+  for (let i = 0; i < 3 && seeded.action.type !== "none"; i++) {
+    if (seeded.action.type === "confirm" && seeded.action.pending_id) {
+      seeded = await api.turn({ transcript: "haan", context: { event: "press", pending_id: seeded.action.pending_id } });
+    } else if (seeded.action.type === "open_camera") {
+      break;
+    } else {
+      seeded = await api.turn({ transcript: "haan", context: { event: "press" } });
+    }
+    checkTurn(seeded);
+  }
+  const seededMe = await api.me();
+  checkMe(seededMe, "me after regimen");
+  const active = seededMe.patient?.active_slots ?? [];
+  check(active.includes("morning") && active.includes("evening"), `me.patient.active_slots after regimen: [${active.join(",")}]`);
+
+  // A guardian pairs with the code and reads alerts in the contract shape.
+  const guardianReg = await api.register("guardian", "en");
+  const patientToken = token;
+  token = guardianReg.token;
+  checkMe(await api.pair(code.code), "pair");
+  const list = await api.alerts();
+  check(Array.isArray(list), "alerts is an array");
+  for (const a of list) {
+    keysExactly(a, ["id", "kind", "payload", "created_at", "delivered_at"], "alert");
+    check(["missed_doses", "low_stock", "patient_request"].includes(a.kind), "alert.kind");
+    check(a.delivered_at === null || typeof a.delivered_at === "string", "alert.delivered_at");
+  }
+  check((await api.alerts(new Date(Date.now() + 86400000).toISOString())).length === 0, "alerts since the future is empty");
+  token = patientToken;
 }
 
 main()

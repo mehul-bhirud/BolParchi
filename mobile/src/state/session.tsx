@@ -59,6 +59,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (role: Role, language: Language) => {
     const res = await api.register(role, language);
     await storage.saveToken(res.token);
+    await storage.clearAlertCursor();
     setToken(res.token);
     setMe(await api.me());
     setStatus("ready");
@@ -90,6 +91,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await storage.clearToken();
+    await storage.clearAlertCursor();
     setToken(null);
     setMe(null);
     setStatus("unregistered");

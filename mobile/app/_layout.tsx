@@ -3,7 +3,15 @@ import { ActivityIndicator } from "react-native";
 
 import { ServerDown } from "../src/components/ServerDown";
 import { Screen } from "../src/components/ui";
+import { useNotifications } from "../src/notify/useNotifications";
 import { SessionProvider, useSession } from "../src/state/session";
+
+// Mounted only once signed in, so notification taps always find a navigator.
+function NotificationsHost() {
+  const { me } = useSession();
+  useNotifications(me);
+  return null;
+}
 
 function Gate() {
   const { status } = useSession();
@@ -18,6 +26,8 @@ function Gate() {
   if (status === "unreachable") return <ServerDown />;
 
   return (
+    <>
+    {status === "ready" ? <NotificationsHost /> : null}
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={status === "ready"}>
         <Stack.Screen name="index" />
@@ -28,6 +38,7 @@ function Gate() {
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }
 

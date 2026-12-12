@@ -3,7 +3,7 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useRef, useState } from "react";
 
-import { api, type Language, type TurnResponse } from "../api";
+import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
 import { listensAgain, sendTurn, sendTypedTurn } from "./sendTurn";
 
@@ -148,5 +148,21 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
     [handleResponse, onError],
   );
 
-  return { listening, busy, interim, press, release, sendTyped };
+  // A turn with no speech, for events such as a tapped reminder.
+  const sendEvent = useCallback(
+    async (event: TurnEvent) => {
+      setBusy(true);
+      try {
+        const response = await sendTurn(api, { event });
+        setBusy(false);
+        await handleResponse("", response);
+      } catch (e) {
+        setBusy(false);
+        onError?.(e instanceof Error ? e.message : "Something went wrong");
+      }
+    },
+    [handleResponse, onError],
+  );
+
+  return { listening, busy, interim, press, release, sendTyped, sendEvent };
 }

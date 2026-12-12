@@ -1,8 +1,9 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { Button, colors, Screen, styles } from "../src/components/ui";
+import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useSession } from "../src/state/session";
 import { useVoiceButton, type Exchange } from "../src/voice/useVoiceButton";
 
@@ -23,6 +24,15 @@ export default function Home() {
     },
     onError: setError,
   });
+
+  const { sendEvent } = voice;
+  useEffect(() => {
+    const fire = () => {
+      if (takeNotificationTurn()) void sendEvent("notification");
+    };
+    fire();
+    return onNotificationTurn(fire);
+  }, [sendEvent]);
 
   const isGuardian = me?.device.role === "guardian";
   const unpaired = isGuardian && !me?.device.patient_id;

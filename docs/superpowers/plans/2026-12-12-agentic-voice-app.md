@@ -411,6 +411,7 @@ Modules: camera and notify, action wiring and guardian alerts. Entry: P3 and P4 
 ### Task 5.1: Camera and reminders
 
 Files: `mobile/src/camera/capture.ts`, `mobile/src/notify/reminders.ts`, `mobile/src/notify/alerts.ts`, `mobile/app/_layout.tsx` (notification response handler).
+Also built: `mobile/src/camera/resize.ts` and `mobile/src/notify/plan.ts` (pure logic checked by `node scripts/logic-check.ts`), `mobile/src/notify/useNotifications.ts` (reminder sync, alert polling, tap routing), and `mobile/patches/` (a `patch-package` fix so `expo-dev-launcher` 58.1.1 compiles on Xcode 27.0, applied by `postinstall`).
 Consult Context7 for expo-image-picker, expo-image-manipulator and expo-notifications (daily trigger, permissions, response listener) before writing.
 Produces: `capture(kind) -> {uri, mime}`: open the camera (gallery when no camera, as on emulators), resize to a long edge of 1600 px and save as JPEG. `syncReminders(patient)`: cancel old ones and schedule a daily local notification for each slot in `active_slots` at the slot time, with generic text (no names). A tap opens home and sends a turn with event `notification`. `pollAlerts(since)`: for guardian phones, foreground poll plus every 15 minutes while open; shows a local notification for each new alert with generic text; registers an Expo push token with `api.updateDevice` when a project id and push permission exist, and skips quietly otherwise.
 
