@@ -5,7 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from app import ocr, pipeline
-from app.agent import chatfilter, replies, rules
+from app.agent import chatfilter, llm_agent, replies, rules
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
@@ -20,7 +20,7 @@ ADHERENCE_DAYS = 7
 
 @dataclass
 class TurnContext:
-    """What a turn needs. `router` and `reader` are optional fakes or alternatives."""
+    """What a turn needs. `router` and `reader` are optional fakes; the clients are injected in tests."""
     store: object
     settings: object
     clock: object
@@ -29,6 +29,9 @@ class TurnContext:
     reader: object = None
     router: object = None
     retro_snooze: set = field(default_factory=set)
+    llm_client: object = None
+    stt_client: object = None
+    push_client: object = None
 
 
 def handle_turn(ctx, device, patient, inputs) -> dict:
@@ -248,8 +251,7 @@ class _Turn:
 
     def _route(self):
         medicines = [m for m in self.meds.values() if m["active"]]
-        router = self.ctx.router or (lambda t, lang, role, meds: rules.route(t, lang, role, meds))
-        choice = router(self.text, self.lang, self.role, medicines)
+        choice = self._router()(self.text, self.lang, self.role, medicines)
         tool, args = choice["tool"], choice.get("args") or {}
         if tool not in _HANDLERS:
             tool = "not_understood"
@@ -258,6 +260,14 @@ class _Turn:
         self.intent = tool
         getattr(self, _HANDLERS[tool])(args, tool)
         self._add_chat(choice.get("chat_line"), medicines)
+
+    def _router(self):
+        if self.ctx.router:
+            return self.ctx.router
+        if self.ctx.settings.router == "llm":
+            return lambda text, lang, role, meds: llm_agent.choose_tool(
+                self.ctx.settings, text, role, meds, lang, client=self.ctx.llm_client)
+        return rules.route
 
     def _add_chat(self, line, medicines):
         if not line or not self.lines:
