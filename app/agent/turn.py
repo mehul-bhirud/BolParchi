@@ -441,7 +441,8 @@ class _Turn:
                 self.say("regimen.photo_only", item=item)
             if not schedule.is_schedulable(item) and not item.get("conflicts"):
                 self.say("regimen.ask_doctor", item=item)
-            if "duration_missing" in flags:
+            said_days = any(c["field"] == "duration_days" for c in item.get("conflicts") or [])
+            if "duration_missing" in flags and not said_days:
                 self.say("rx.duration_not_said", item=item)
         self.open_pending("confirm_regimen", {"items": items})
         self.say("regimen.confirm_prompt")

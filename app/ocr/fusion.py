@@ -205,5 +205,7 @@ def fuse(voice_items: list, photo_medicines, drugs: list) -> dict:
                 f: "photo" for f in FIELDS if _value(photo_item, f) is not None}}
             items.append(photo_item)
 
+    for k, item in enumerate(items, 1):
+        item["n"] = k
     flags = [f for f in ("conflict", "photo_only") if any(f in i["flags"] for i in items)]
     return {"items": items, "flags": flags}

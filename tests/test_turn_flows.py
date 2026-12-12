@@ -71,6 +71,30 @@ def test_conflicting_photo_is_flagged_and_not_scheduled(rig):
     assert pan and not pan[0]["schedulable"]
 
 
+def test_conflicted_days_is_not_also_reported_as_not_said(rig):
+    rig.turn(RX)
+    rig.turn("Pan 40 one tablet morning for 10 days", audio=b"RIFFxxxx")
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    texts = [line["text"] for line in result["lines"]]
+    assert "days: you said 10, the photo says 5." in texts
+    assert "rx.duration_not_said" not in rig.ids(result)
+
+
+def test_readback_numbers_medicines_continuously(rig):
+    rig.turn(RX)
+    rig.turn("Pan 40 one tablet morning for 10 days", audio=b"RIFFxxxx")
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    numbered = [t["text"] for t in result["lines"] if t["text"].startswith("Medicine number")]
+    assert numbered == ["Medicine number one: Pan 40.", "Medicine number two: Calpol."]
+
+
+def test_conflicting_food_reads_in_lower_case_mid_sentence(rig):
+    rig.turn(RX)
+    rig.turn("Pan 40 one tablet morning after food for 5 days", audio=b"RIFFxxxx")
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    assert "food: you said after food, the photo says before food." in [t["text"] for t in result["lines"]]
+
+
 def test_no_to_readback_saves_nothing(rig):
     to_readback(rig)
     assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]

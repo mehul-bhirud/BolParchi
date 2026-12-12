@@ -117,7 +117,8 @@ def _value(lang, field, value):
     if field == "slots":
         return sentences._times(sentences._pat(lang), {"slots": value}) or a["none"]
     if field == "food":
-        return sentences._pat(lang)["food"].get(value, str(value)).rstrip(".।")
+        text = sentences._pat(lang)["food"].get(value, str(value)).rstrip(".।")
+        return text[:1].lower() + text[1:] if lang == "en" else text
     if field == "amount":
         return sentences._digits(value)
     return str(value)

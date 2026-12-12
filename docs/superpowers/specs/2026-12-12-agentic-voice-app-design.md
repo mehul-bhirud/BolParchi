@@ -223,7 +223,7 @@ The rules are deterministic and follow the spirit of DECISIONS D9: never resolve
 
 Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_missing` and `name_ambiguous`. An unmatched name is not blocking (it is spelled as heard). As needed medicines have no daily doses, are saved as not schedulable, and are read back normally.
 
-A missing duration (`duration_missing`) is not blocking. The medicine is saved as ongoing (no end date), keeps the flag, and its readback adds the fixed line `rx.duration_not_said`, which says the number of days was not said and asks the patient to ask the doctor how long. Doctors often leave the days out for ongoing medicines, so blocking them would silence reminders for the patients who need them most. The gap is spoken, never filled (decision D35).
+A missing duration (`duration_missing`) is not blocking. The medicine is saved as ongoing (no end date), keeps the flag, and its readback adds the fixed line `rx.duration_not_said`, which says the number of days was not said and asks the patient to ask the doctor how long. Doctors often leave the days out for ongoing medicines, so blocking them would silence reminders for the patients who need them most. The line is spoken only when no source said a duration: when the voice and the photo gave different days, the conflict line already covers it and `rx.duration_not_said` is skipped. After fusion the medicines are numbered 1 to N in readback order. The gap is spoken, never filled (decision D35).
 
 ### 8.3 Adding stock from a pack photo
 
