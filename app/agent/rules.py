@@ -132,13 +132,16 @@ def _named_medicine(toks, medicines):
 
 
 _PM_SLOTS = ("afternoon", "evening", "night")
+# Verb stems whose following "do" or "de" is a verb particle, not a clock hour.
+_VERB_STEMS = {fold(w) for w in ("kar", "kr", "de", "le", "rakh")}
 _HALF = {fold(w) for w in ("saade", "sade", "साढ़े", "साडे", "साढे")}
 
 
 def _time_args(toks):
     """Slot and 24 hour time from speech like 'raat ka time 9 baje' or '8:30'; None when unclear."""
     slot = _slot_in(toks)
-    nums = [(i, t) for i, t in enumerate(toks) if parse_number(t, "en") is not None]
+    nums = [(i, t) for i, t in enumerate(toks)
+            if parse_number(t, "en") is not None and not (i and toks[i - 1] in _VERB_STEMS)]
     if slot is None or not nums:
         return None
     at, tok = nums[0]

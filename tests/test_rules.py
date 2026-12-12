@@ -141,3 +141,12 @@ def test_slot_time_natural_phrasings(text, lang, slot, time):
 ])
 def test_dose_questions_and_logs_do_not_route_to_slot_time(text, expected):
     assert route(text, "hi", "patient", MEDS)["tool"] == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("shaam ka time kar do", {"tool": "not_understood", "args": {}}),
+    ("shaam ka time do baje kar do", {"tool": "set_slot_time", "args": {"slot": "evening", "time": "14:00"}}),
+    ("shaam ka time 2 baje", {"tool": "set_slot_time", "args": {"slot": "evening", "time": "14:00"}}),
+])
+def test_verb_particle_do_is_not_a_clock_hour(text, expected):
+    assert route(text, "hi", "patient", MEDS) == expected
