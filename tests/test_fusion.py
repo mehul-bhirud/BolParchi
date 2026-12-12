@@ -108,3 +108,12 @@ def test_voice_ongoing_against_photo_days_is_a_conflict(seed_drugs):
     out = only(fuse(items, [photo(duration_days=5)], seed_drugs))
     assert out["conflicts"][0]["field"] == "duration_days"
     assert out["duration_days"] is None
+
+
+def test_unit_conflict_stays_empty_after_the_drug_list_fill(seed_drugs):
+    from app.agent.replies import dose_lines
+    items = voice("Pan 40 ek goli subah 5 din", seed_drugs)
+    out = only(fuse(items, [photo(unit="capsule")], seed_drugs))
+    assert out["unit"] is None
+    assert "unit_missing" in out["flags"] and "conflict" in out["flags"]
+    assert "tablet" not in " ".join(dose_lines(out, "en")).lower()

@@ -92,12 +92,28 @@ def _named_medicine(toks, medicines):
     return best[0][0] if len(best) == 1 else None
 
 
+_PM_SLOTS = ("afternoon", "evening", "night")
+_HALF = {fold(w) for w in ("saade", "sade", "साढ़े", "साडे", "साढे")}
+
+
 def _time_args(toks):
+    """Slot and 24 hour time from speech like 'raat ka time 9 baje' or '8:30'; None when unclear."""
     slot = _slot_in(toks)
-    hour = parse_number(" ".join(toks), "en")
-    if slot is None or hour is None or not 0 <= hour <= 23:
+    nums = [(i, t) for i, t in enumerate(toks) if parse_number(t, "en") is not None]
+    if slot is None or not nums:
         return None
-    return {"slot": slot, "time": f"{int(hour):02d}:00"}
+    at, tok = nums[0]
+    hour = int(parse_number(tok, "en"))
+    minute = 0
+    if at > 0 and toks[at - 1] in _HALF:
+        minute = 30
+    elif len(nums) > 1 and nums[1][0] == at + 1 and parse_number(nums[1][1], "en") < 60:
+        minute = int(parse_number(nums[1][1], "en"))
+    if slot in _PM_SLOTS and 1 <= hour <= 11:
+        hour += 12
+    if not 0 <= hour <= 23:
+        return None
+    return {"slot": slot, "time": f"{hour:02d}:{minute:02d}"}
 
 
 def route(transcript, lang, role, medicines):

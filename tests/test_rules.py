@@ -67,3 +67,14 @@ def test_parse_number(text, value):
 def test_cancel_words_and_stop_is_not_one():
     assert is_cancel("cancel", "en") and is_cancel("rehne do", "hi")
     assert not is_cancel("stop", "en")
+
+
+@pytest.mark.parametrize("text,slot,time", [
+    ("raat ka time badlo 9 baje", "night", "21:00"),
+    ("shaam ka time change 7 baje", "evening", "19:00"),
+    ("subah ka time badlo 8:30", "morning", "08:30"),
+    ("raat ka time badlo saade 9 baje", "night", "21:30"),
+])
+def test_set_slot_time_reads_hour_against_slot(text, slot, time):
+    assert route(text, "hi", "patient", MEDS) == {"tool": "set_slot_time",
+                                                    "args": {"slot": slot, "time": time}}

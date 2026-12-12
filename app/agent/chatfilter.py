@@ -1,4 +1,6 @@
 """Chat line filter: a model line is kept only if it carries no digit, number word or medicine name."""
+import json
+import pathlib
 import unicodedata
 
 from app import vocab
@@ -7,6 +9,32 @@ from app.vocab import fold
 MAX_LEN = 120
 _PREFIX_MIN = 4
 _NUMBER_WORDS = {fold(w) for words in vocab.NUMBER_WORDS.values() for w in words}
+_PATTERNS = pathlib.Path(__file__).resolve().parent.parent / "patterns"
+_TABLES = ("numbers", "numbers_initial", "numbers_count")
+
+
+def _pattern_number_words():
+    out = set()
+    for path in _PATTERNS.glob("*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for table in _TABLES:
+            for value in (data.get(table) or {}).values():
+                out.update(tokens(value))
+    return out
+
+
+_COUNTERS = ("টি", "টা", "টে", "টো")
+
+
+def _with_counters(words):
+    """Add Bengali counted forms (দুটো, তিনটি); the two spells its stem without the final ি."""
+    extra = set()
+    for w in words:
+        if any("\u0980" <= c <= "\u09ff" for c in w):
+            stems = {w, w.removesuffix("\u0987")}
+            extra |= {st + c for st in stems for c in _COUNTERS}
+    return words | extra
+
 
 
 def tokens(text):
@@ -21,6 +49,9 @@ def tokens(text):
     if cur:
         out.append(fold("".join(cur)))
     return out
+
+
+_NUMBER_WORDS = _with_counters(_NUMBER_WORDS | _pattern_number_words())
 
 
 def _name_forms(name):
@@ -38,7 +69,8 @@ def names_for(regimen_items, drugs):
         for key in ("name_heard", "name_core", "name_matched", "generic"):
             names |= _name_forms(item.get(key))
     for d in drugs:
-        for value in (d["brand"], d["generic"], *d.get("aliases", [])):
+        for value in (d["brand"], d["generic"], *d.get("aliases", []),
+                      d.get("spoken_hi"), d.get("spoken_bn")):
             names |= _name_forms(value)
     return names
 

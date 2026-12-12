@@ -22,6 +22,8 @@ def test_plain_encouragement_is_kept(names):
     "teen goli lena",
     "Take Paan now", "Take Paracetamol", "paracetamols", "Dolo is good",
     "Do you feel fine?",
+    "पैन लीजिए", "अब क्रोसिन लीजिए",
+    "दोन गोळ्या घ्या", "তিনটি খান", "দুটো খান",
 ])
 def test_fact_carrying_lines_are_dropped(names, line):
     assert accept(line, names, "en") is None

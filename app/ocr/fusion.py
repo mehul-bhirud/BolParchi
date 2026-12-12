@@ -141,6 +141,12 @@ def _merge(voice_item: dict, photo_item: dict, drugs: list) -> dict:
     _set_flags(merged)
     merged = match_item(merged, drugs)
     if conflicted:
+        for field in conflicted:
+            _clear(merged, field)
+        if "unit" in conflicted:
+            merged["form"] = None
+            if merged["amount"] is not None and "unit_missing" not in merged["flags"]:
+                merged["flags"].append("unit_missing")
         merged["flags"].append("conflict")
     return merged
 
