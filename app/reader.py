@@ -25,6 +25,7 @@ _UNITS = vocab.word_lookup(vocab.UNIT_WORDS)
 _DURATION_UNITS = vocab.word_lookup(vocab.DURATION_UNITS)
 _STRENGTH_UNITS = {fold(w) for w in vocab.STRENGTH_UNITS}
 _FILLERS = {fold(w) for w in vocab.FILLER_WORDS}
+_LEADING = {fold(w) for w in vocab.LEADING_WORDS}
 
 
 def _phrases(table: dict) -> list:
@@ -108,6 +109,42 @@ def _tokenise(segment: str) -> list:
         else:
             tokens.append(_Token(word))
     return tokens
+
+
+def _can_start_name(token: "_Token") -> bool:
+    key = token.key
+    return not (_number(token) is not None or _DOSE_PATTERN.match(key) or key in _FORMS
+                or key in _UNITS or key in _NAME_STOPPERS)
+
+
+def _is_medicine_piece(piece: str) -> bool:
+    """True when the piece reads as a medicine with a schedule field or strength."""
+    tokens = _strip_leading(_tokenise(piece))
+    if not tokens:
+        return False
+    if not _can_start_name(tokens[0]):
+        return False
+    return _read_segment(tokens, 1, piece) is not None
+
+
+def _split_on_commas(segment: str) -> list:
+    """Split at a comma only when both sides are medicines on their own."""
+    pieces = segment.split(",")
+    groups = [pieces[0]]
+    for piece in pieces[1:]:
+        if _is_medicine_piece(groups[-1]) and _is_medicine_piece(piece):
+            groups.append(piece)
+        else:
+            groups[-1] += "," + piece
+    return groups
+
+
+def _strip_leading(tokens: list) -> list:
+    """Drop filler words from the front while a real name word follows them."""
+    start = 0
+    while start < len(tokens) - 1 and tokens[start].key in _LEADING and _can_start_name(tokens[start + 1]):
+        start += 1
+    return tokens[start:]
 
 
 def _split_on_joining(tokens: list) -> list:
@@ -403,7 +440,9 @@ def parse(text: str) -> dict:
         return {"items": items, "unused": unused}
 
     for segment in _segments(_normalise(text)):
-        for group in _split_on_joining(_tokenise(segment)):
+        for group in (g for part in _split_on_commas(segment)
+                      for g in _split_on_joining(_tokenise(part))):
+            group = _strip_leading(group)
             source = " ".join(t.text for t in group)
             if len(items) >= MAX_ITEMS:
                 unused.append(source)

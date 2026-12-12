@@ -313,3 +313,40 @@ def test_conflicting_amounts_are_shown_as_unused():
     assert result["items"][0]["special"] is True
     joined = " ".join(result["unused"])
     assert "ek goli" in joined and "2 goli" in joined
+
+
+# ---- comma splitting and leading words ----
+
+def test_comma_between_two_full_medicines_splits():
+    items = parse("Pan 40 ek goli subah, Pan D ek goli raat")["items"]
+    assert [i["name_core"] for i in items] == ["Pan", "Pan D"]
+
+
+@pytest.mark.parametrize("text, name", [
+    ("Dolo 650 ek goli subah, dopahar, raat", "Dolo"),
+    ("Pan 40 subah, khali pet", "Pan"),
+    ("Dolo, 650 ek goli subah", "Dolo"),
+])
+def test_comma_inside_one_medicine_does_not_split(text, name):
+    items = parse(text)["items"]
+    assert len(items) == 1 and items[0]["name_core"] == name
+
+
+def test_comma_slot_list_keeps_all_slots():
+    item = parse("Dolo 650 ek goli subah, dopahar, raat")["items"][0]
+    assert {k for k, v in item["slots"].items() if v} == {"morning", "afternoon", "night"}
+
+
+@pytest.mark.parametrize("text, core", [
+    ("Take paracetamol 500 ek goli subah", "paracetamol"),
+    ("mujhe Pan 40 ek goli subah", "Pan"),
+    ("Pan 40 ek goli subah", "Pan"),
+    ("please give mereko Pan 40 ek goli subah", "Pan"),
+])
+def test_leading_words_are_dropped_before_the_name(text, core):
+    assert parse(text)["items"][0]["name_core"] == core
+
+
+def test_leading_word_alone_is_kept_as_a_name():
+    items = parse("Dena 650 ek goli subah")["items"]
+    assert items[0]["name_core"] == "Dena"

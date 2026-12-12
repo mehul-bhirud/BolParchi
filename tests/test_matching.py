@@ -210,3 +210,32 @@ def test_unit_missing_added_without_dropping_existing_flags(seed_drugs):
     item = heard("Xyzolam", amount=1.0, flags=["timing_missing"])
     out = match_item(item, seed_drugs)
     assert set(out["flags"]) == {"timing_missing", "unit_missing", "name_unmatched"}
+
+
+# ---- generic names ----
+
+def test_generic_name_matches_the_single_brand(seed_drugs):
+    out = match_item(heard("Losartan", "50"), seed_drugs)
+    assert out["match_status"] == "matched" and out["name_matched"] == "Losar"
+
+
+def test_generic_shared_by_brands_is_ambiguous_and_lists_them(seed_drugs):
+    out = match_item(heard("paracetamol", "500"), seed_drugs)
+    assert out["match_status"] == "ambiguous"
+    assert {"Crocin", "Dolo", "Calpol"} <= set(out["match_options"])
+
+
+def test_brand_still_matches_and_unrelated_word_does_not(seed_drugs):
+    assert match_item(heard("Pan", "40"), seed_drugs)["name_matched"] == "Pan"
+    assert match_item(heard("zzqxv"), seed_drugs)["match_status"] == "unmatched"
+
+
+def test_one_part_of_a_combination_is_never_a_match(seed_drugs):
+    for word in ("Domperidone", "Levocetirizine", "Montelukast", "Clavulanic Acid"):
+        out = match_item(heard(word), seed_drugs)
+        assert out["match_status"] != "matched" and out["name_matched"] is None, word
+
+
+def test_paracetamol_options_exclude_combinations(seed_drugs):
+    out = match_item(heard("paracetamol", "500"), seed_drugs)
+    assert "Combiflam" not in out["match_options"]
