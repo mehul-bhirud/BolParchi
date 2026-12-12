@@ -6,7 +6,7 @@ import unicodedata
 import pytest
 
 from app.sentences import (
-    LANGUAGES, check_question, closing_line, medicine_lines, opening_line, ui_text,
+    LANGUAGES, check_question, closing_line, dose_phrase, medicine_lines, opening_line, ui_text,
 )
 from tests.conftest import make_item
 
@@ -392,3 +392,14 @@ def test_every_line_word_comes_from_pattern_file(repo_root, lang):
                 word = word.strip(".,:;।?!")
                 if word:
                     assert word in corpus, f"{lang}: {word!r} (line {line!r}) not in pattern file"
+
+
+@pytest.mark.parametrize("lang,one,two", [
+    ("en", "one tablet", "two capsules"),
+    ("hi", "एक गोली", "दो कैप्सूल"),
+    ("mr", "एक गोळी", "दोन कॅप्सूल"),
+    ("bn", "একটি ট্যাবলেট", "দুটি ক্যাপসুল"),
+])
+def test_dose_phrase(lang, one, two):
+    assert dose_phrase(dict(amount=1.0, unit="tablet"), lang) == one
+    assert dose_phrase(dict(amount=2.0, unit="capsule"), lang) == two

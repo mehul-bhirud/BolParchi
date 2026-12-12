@@ -160,3 +160,16 @@ def ui_text(key, lang):
 def page_labels(lang):
     """Button and label text for the patient page (from the pattern file's "page" section)."""
     return _pat(lang)["page"]
+
+
+def dose_phrase(item, lang):
+    """Amount word plus unit word, for example "one tablet"; empty when no amount is known."""
+    p = _pat(lang)
+    amount = item.get("amount")
+    if amount is None:
+        return ""
+    unit = item.get("unit")
+    amount_word = _amount_word(p, amount, unit, at_start=False)
+    if not unit:
+        return amount_word
+    return f"{amount_word} {_unit_word(p, unit, amount)}"
