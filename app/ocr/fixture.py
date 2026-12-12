@@ -1,0 +1,42 @@
+"""Canned OCR results for tests and key free demos.
+
+An image is found by its SHA 256 (<hash>.json) or by a `FIXTURE:<name>` first line (<name>.json).
+"""
+
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+
+from app.ocr.errors import OcrFailed
+
+MARKER = b"FIXTURE:"
+_NAME = re.compile(r"^[A-Za-z0-9_-]+$")
+DEFAULT_DIR = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "ocr"
+
+
+def fixture_dir() -> Path:
+    return Path(os.environ.get("OCR_FIXTURE_DIR") or DEFAULT_DIR)
+
+
+def _marker_name(image_bytes: bytes):
+    if not image_bytes.startswith(MARKER):
+        return None
+    first_line = image_bytes[len(MARKER):].split(b"\n", 1)[0].strip()
+    name = first_line.decode("ascii", "ignore")
+    return name if _NAME.match(name) else None
+
+
+def read(kind: str, image_bytes: bytes, mime: str, directory: Path | None = None) -> dict:
+    """Return the canned result for this image, or raise OcrFailed('ocr_no_fixture')."""
+    root = directory or fixture_dir()
+    stems = [hashlib.sha256(image_bytes).hexdigest()]
+    name = _marker_name(image_bytes)
+    if name:
+        stems.append(name)
+    for stem in stems:
+        path = root / f"{stem}.json"
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    raise OcrFailed("ocr_no_fixture", "no fixture matches this image")

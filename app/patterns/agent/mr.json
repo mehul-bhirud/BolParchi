@@ -1,0 +1,87 @@
+{
+  "review_note": "not yet reviewed",
+  "slot_names": {
+    "morning": "सकाळ",
+    "afternoon": "दुपार",
+    "evening": "संध्याकाळ",
+    "night": "रात्र"
+  },
+  "fields": {
+    "strength": "ताकद",
+    "amount": "प्रमाण",
+    "unit": "एकक",
+    "slots": "वेळ",
+    "food": "जेवणाची पद्धत",
+    "duration_days": "दिवस"
+  },
+  "none": "काही नाही",
+  "dose_line": "{name}: {dose}.",
+  "name_only": "{name}.",
+  "replies": {
+    "what_now.due": {
+      "head": "आता ही औषधे घेण्याची वेळ आहे."
+    },
+    "what_now.next": {
+      "head": "आत्ता औषधाची वेळ नाही. पुढची औषधे {slot} ची आहेत."
+    },
+    "what_now.nothing_today": "आज कोणतेही औषध घ्यायचे नाही.",
+    "day.header": "आजचा दिवस.",
+    "day.slot": {
+      "head": "{slot}:",
+      "empty": "{slot}: काही नाही."
+    },
+    "dose.confirm_prompt": {
+      "head": "तुम्ही ही औषधे घेतली का?",
+      "tail": "हो किंवा नाही म्हणा."
+    },
+    "dose.logged": "ठीक आहे, घेतले असे लिहिले.",
+    "dose.not_taken": "ठीक आहे, घेतले नाही असे लिहिले.",
+    "dose.ask_retro": {
+      "head": "तुम्ही {slot} ची औषधे घेतली होती का?",
+      "tail": "हो किंवा नाही म्हणा."
+    },
+    "dose.nothing_pending": "लिहिण्यासाठी आता कोणतेही औषध बाकी नाही.",
+    "regimen.speak_now": "आता तुमची औषधे सांगा.",
+    "regimen.take_photo": "आता चिठ्ठीचा फोटो घ्या, किंवा सोडा म्हणा.",
+    "regimen.readback": "",
+    "regimen.conflict": {
+      "head": "{name}: तुम्ही सांगितले आणि फोटोत आहे ते वेगळे आहे.",
+      "field": "{field}: तुम्ही {voice} सांगितले, फोटोत {photo} आहे.",
+      "tail": "कृपया डॉक्टरांना विचारा."
+    },
+    "regimen.photo_only": "{name} फक्त फोटोत होते, तुम्ही सांगितले नाही.",
+    "regimen.ask_doctor": "{name} साठी आठवण लावता येत नाही. कृपया डॉक्टरांना विचारा.",
+    "regimen.confirm_prompt": "ही औषधे सेव्ह करू का? हो किंवा नाही म्हणा.",
+    "regimen.saved": "सेव्ह झाले. मी आठवण करून देईन.",
+    "regimen.cancelled": "काही सेव्ह झाले नाही.",
+    "stock.take_pack_photo": "कृपया औषधाच्या पाकिटाचा फोटो घ्या.",
+    "stock.ask_count": "पाकिटात किती आहेत? संख्या सांगा.",
+    "stock.readback": {
+      "line": "{name} मध्ये {count} जोडू का.",
+      "expiry": "पाकिटाची अंतिम तारीख {expiry} आहे.",
+      "tail": "हो किंवा नाही म्हणा."
+    },
+    "stock.saved": "{name} चा साठा वाढला.",
+    "stock.status": {
+      "entry": "{name}: सुमारे {days} दिवस पुरेल.",
+      "not_counted": "{name}: मोजले जात नाही.",
+      "empty": "मोजण्यासाठी कोणतेही औषध नाही."
+    },
+    "stock.not_counted": "{name} मी मोजत नाही.",
+    "stock.no_match": "हे पाकीट मी एका औषधाशी जुळवू शकलो नाही.",
+    "adherence.summary": "मागील {days} दिवसांत: {taken} घेतली, {missed} चुकली, {not_confirmed} ची खात्री झाली नाही.",
+    "guardian.notified": "मी कुटुंबाला कळवले आहे.",
+    "slot.time_changed": "{slot} ची वेळ आता {time} आहे.",
+    "confirm.ask_again": "मला समजले नाही. कृपया हो किंवा नाही म्हणा.",
+    "confirm.expired": "खूप उशीर झाला. कृपया पुन्हा सांगा.",
+    "help": "तुम्ही आता कोणते औषध घ्यायचे ते विचारू शकता, चिठ्ठी नोंदवू शकता, साठा जोडू शकता, किंवा कुटुंबाला सांगू शकता.",
+    "not_understood": "माफ करा, मला समजले नाही.",
+    "not_allowed": "माफ करा, हे तुमच्यासाठी उपलब्ध नाही.",
+    "ocr.failed": "मला फोटो वाचता आला नाही. पुन्हा प्रयत्न करा किंवा राहू दे म्हणा.",
+    "pair.code_shown": "तुमचा जोडणी कोड {code} आहे.",
+    "rx.duration_not_said": "{name}: किती दिवस घ्यायचे ते सांगितले नाही. कृपया डॉक्टरांना विचारा किती दिवस घ्यायचे.",
+    "stop.confirm_prompt": "{name} बंद करू का? हो किंवा नाही म्हणा.",
+    "stop.done": "{name} बंद केले.",
+    "alert.missed_doses": "मागील दोन दिवसांत {missed} औषधे चुकली आणि {not_confirmed} ची खात्री झाली नाही."
+  }
+}

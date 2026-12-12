@@ -1,0 +1,86 @@
+{
+  "slot_names": {
+    "morning": "सुबह",
+    "afternoon": "दोपहर",
+    "evening": "शाम",
+    "night": "रात"
+  },
+  "fields": {
+    "strength": "ताकत",
+    "amount": "मात्रा",
+    "unit": "इकाई",
+    "slots": "समय",
+    "food": "खाने का तरीका",
+    "duration_days": "दिन"
+  },
+  "none": "कुछ नहीं",
+  "dose_line": "{name}: {dose}।",
+  "name_only": "{name}।",
+  "replies": {
+    "what_now.due": {
+      "head": "अब ये दवाइयाँ लेने का समय है।"
+    },
+    "what_now.next": {
+      "head": "अभी किसी दवाई का समय नहीं है। अगली दवाइयाँ {slot} की हैं।"
+    },
+    "what_now.nothing_today": "आज कोई दवाई लेनी नहीं है।",
+    "day.header": "आज का दिन।",
+    "day.slot": {
+      "head": "{slot}:",
+      "empty": "{slot}: कुछ नहीं।"
+    },
+    "dose.confirm_prompt": {
+      "head": "क्या आपने ये दवाइयाँ ली हैं?",
+      "tail": "हाँ या नहीं बोलिए।"
+    },
+    "dose.logged": "ठीक है, ली हुई लिख दी।",
+    "dose.not_taken": "ठीक है, नहीं ली लिख दी।",
+    "dose.ask_retro": {
+      "head": "क्या आपने {slot} की दवाइयाँ ली थीं?",
+      "tail": "हाँ या नहीं बोलिए।"
+    },
+    "dose.nothing_pending": "अभी लिखने के लिए कोई दवाई बाकी नहीं है।",
+    "regimen.speak_now": "अब अपनी दवाइयाँ बोलिए।",
+    "regimen.take_photo": "अब पर्चे की फोटो लीजिए, या छोड़ो बोलिए।",
+    "regimen.readback": "",
+    "regimen.conflict": {
+      "head": "{name}: आपने जो बोला और फोटो में जो है, वह अलग है।",
+      "field": "{field}: आपने {voice} बोला, फोटो में {photo} है।",
+      "tail": "कृपया डॉक्टर से पूछ लीजिए।"
+    },
+    "regimen.photo_only": "{name} सिर्फ फोटो में थी, आपने नहीं बोली।",
+    "regimen.ask_doctor": "{name} के लिए याद दिलाना नहीं लगाया जा सकता। कृपया डॉक्टर से पूछिए।",
+    "regimen.confirm_prompt": "क्या ये दवाइयाँ सेव कर दूँ? हाँ या नहीं बोलिए।",
+    "regimen.saved": "सेव हो गया। मैं याद दिलाऊँगा।",
+    "regimen.cancelled": "कुछ सेव नहीं हुआ।",
+    "stock.take_pack_photo": "कृपया दवाई के पैक की फोटो लीजिए।",
+    "stock.ask_count": "पैक में कितनी हैं? संख्या बोलिए।",
+    "stock.readback": {
+      "line": "{name} में {count} जोड़ दूँ।",
+      "expiry": "पैक की आख़िरी तारीख {expiry} है।",
+      "tail": "हाँ या नहीं बोलिए।"
+    },
+    "stock.saved": "{name} का स्टॉक बढ़ गया।",
+    "stock.status": {
+      "entry": "{name}: लगभग {days} दिन की बची है।",
+      "not_counted": "{name}: गिनती नहीं होती।",
+      "empty": "गिनने के लिए कोई दवाई नहीं है।"
+    },
+    "stock.not_counted": "{name} की गिनती मैं नहीं रखता।",
+    "stock.no_match": "मैं इस पैक को एक दवाई से नहीं मिला पाया।",
+    "adherence.summary": "पिछले {days} दिनों में: {taken} ली गईं, {missed} छूटीं, {not_confirmed} की पुष्टि नहीं हुई।",
+    "guardian.notified": "मैंने परिवार को बता दिया है।",
+    "slot.time_changed": "{slot} का समय अब {time} है।",
+    "confirm.ask_again": "मैं समझा नहीं। कृपया हाँ या नहीं बोलिए।",
+    "confirm.expired": "बहुत देर हो गई। कृपया फिर से कहिए।",
+    "help": "आप पूछ सकते हैं कि अभी कौन सी दवाई लेनी है, पर्चा रिकॉर्ड कर सकते हैं, स्टॉक जोड़ सकते हैं, या परिवार को बता सकते हैं।",
+    "not_understood": "माफ़ कीजिए, मैं समझा नहीं।",
+    "not_allowed": "माफ़ कीजिए, यह आपके लिए उपलब्ध नहीं है।",
+    "ocr.failed": "मैं फोटो पढ़ नहीं पाया। फिर कोशिश कीजिए या रहने दो बोलिए।",
+    "pair.code_shown": "आपका जोड़ने का कोड {code} है।",
+    "rx.duration_not_said": "{name}: कितने दिन लेनी है, यह नहीं बताया गया। कृपया डॉक्टर से पूछिए कि कितने दिन लेनी है।",
+    "stop.confirm_prompt": "{name} बंद कर दूँ? हाँ या नहीं बोलिए।",
+    "stop.done": "{name} बंद कर दी गई।",
+    "alert.missed_doses": "पिछले दो दिनों में {missed} दवाइयाँ छूटीं और {not_confirmed} की पुष्टि नहीं हुई।"
+  }
+}

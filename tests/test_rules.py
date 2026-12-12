@@ -1,0 +1,80 @@
+"""Rules router: yes/no, numbers, cancel and keyword routing in four languages."""
+import pytest
+
+from app.agent.rules import is_cancel, parse_number, route, yes_no
+
+MEDS = [{"id": 7, "brand": "Pan", "item": {"name_heard": "Pan 40", "name_core": "Pan"}},
+        {"id": 8, "brand": "Dolo", "item": {"name_heard": "Dolo 650", "name_core": "Dolo"}}]
+
+
+@pytest.mark.parametrize("text", ["haan", "ji haan", "हाँ", "होय", "হ্যাঁ", "yes"])
+def test_yes(text):
+    assert yes_no(text, "hi") == "yes"
+
+
+@pytest.mark.parametrize("text", ["nahi", "नहीं", "नाही", "না", "no"])
+def test_no(text):
+    assert yes_no(text, "hi") == "no"
+
+
+@pytest.mark.parametrize("text", ["haan nahi", "nahi nahi theek hai", "ok but no", "hmm", ""])
+def test_mixed_or_empty_is_unclear(text):
+    assert yes_no(text, "hi") == "unclear"
+
+
+@pytest.mark.parametrize("text,tool,role", [
+    ("abhi kaun si dawai", "what_now", "patient"),
+    ("mai ne goli le li", "log_dose", "patient"),
+    ("mai ne goli le li", "not_allowed", "guardian"),
+    ("prescription record karna hai", "start_prescription", "patient"),
+    ("dawai ka stock", "stock_status", "patient"),
+    ("parivar ko batao", "notify_guardian", "patient"),
+    ("stock add karna hai", "start_add_stock", "patient"),
+    ("adherence summary", "adherence_summary", "guardian"),
+    ("adherence summary", "not_allowed", "patient"),
+    ("kuch bhi", "not_understood", "patient"),
+])
+def test_route_tool(text, tool, role):
+    assert route(text, "hi", role, MEDS)["tool"] == tool
+
+
+def test_dose_not_taken_flag():
+    out = route("goli nahi li", "hi", "patient", MEDS)
+    assert out == {"tool": "log_dose", "args": {"taken": False}}
+
+
+@pytest.mark.parametrize("role", ["patient", "guardian"])
+def test_stop_names_one_medicine(role):
+    assert route("Pan band karo", "hi", role, MEDS) == {"tool": "stop_medicine", "args": {"medicine_id": 7}}
+
+
+def test_stop_without_a_single_named_medicine():
+    assert route("stop", "en", "patient", MEDS)["tool"] == "not_understood"
+    two_pans = MEDS + [{"id": 9, "brand": "Pan", "item": {"name_core": "Pan"}}]
+    assert route("Pan band karo", "hi", "patient", two_pans)["tool"] == "not_understood"
+
+
+def test_stop_prefers_the_more_specific_name():
+    meds = MEDS + [{"id": 9, "brand": "Pan D", "item": {"name_core": "Pan D"}}]
+    assert route("Pan D band karo", "hi", "patient", meds)["args"] == {"medicine_id": 9}
+
+
+@pytest.mark.parametrize("text,value", [("tees", 30), ("30", 30), ("३०", 30), ("paanch goli", 5), ("kuch nahi", None)])
+def test_parse_number(text, value):
+    assert parse_number(text, "hi") == value
+
+
+def test_cancel_words_and_stop_is_not_one():
+    assert is_cancel("cancel", "en") and is_cancel("rehne do", "hi")
+    assert not is_cancel("stop", "en")
+
+
+@pytest.mark.parametrize("text,slot,time", [
+    ("raat ka time badlo 9 baje", "night", "21:00"),
+    ("shaam ka time change 7 baje", "evening", "19:00"),
+    ("subah ka time badlo 8:30", "morning", "08:30"),
+    ("raat ka time badlo saade 9 baje", "night", "21:30"),
+])
+def test_set_slot_time_reads_hour_against_slot(text, slot, time):
+    assert route(text, "hi", "patient", MEDS) == {"tool": "set_slot_time",
+                                                    "args": {"slot": slot, "time": time}}

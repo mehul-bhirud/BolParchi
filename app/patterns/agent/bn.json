@@ -1,0 +1,87 @@
+{
+  "review_note": "not yet reviewed",
+  "slot_names": {
+    "morning": "সকাল",
+    "afternoon": "দুপুর",
+    "evening": "সন্ধ্যা",
+    "night": "রাত"
+  },
+  "fields": {
+    "strength": "শক্তি",
+    "amount": "পরিমাণ",
+    "unit": "একক",
+    "slots": "সময়",
+    "food": "খাবারের নিয়ম",
+    "duration_days": "দিন"
+  },
+  "none": "কিছু নেই",
+  "dose_line": "{name}: {dose}।",
+  "name_only": "{name}।",
+  "replies": {
+    "what_now.due": {
+      "head": "এখন এই ওষুধগুলো খাওয়ার সময়।"
+    },
+    "what_now.next": {
+      "head": "এখন কোনো ওষুধের সময় নয়। পরের ওষুধগুলো {slot} এর।"
+    },
+    "what_now.nothing_today": "আজ কোনো ওষুধ খেতে হবে না।",
+    "day.header": "আজকের দিন।",
+    "day.slot": {
+      "head": "{slot}:",
+      "empty": "{slot}: কিছু নেই।"
+    },
+    "dose.confirm_prompt": {
+      "head": "আপনি কি এই ওষুধগুলো খেয়েছেন?",
+      "tail": "হ্যাঁ বা না বলুন।"
+    },
+    "dose.logged": "ঠিক আছে, খেয়েছেন বলে লিখলাম।",
+    "dose.not_taken": "ঠিক আছে, খাননি বলে লিখলাম।",
+    "dose.ask_retro": {
+      "head": "আপনি কি {slot} এর ওষুধ খেয়েছিলেন?",
+      "tail": "হ্যাঁ বা না বলুন।"
+    },
+    "dose.nothing_pending": "লেখার জন্য এখন কোনো ওষুধ বাকি নেই।",
+    "regimen.speak_now": "এখন আপনার ওষুধগুলো বলুন।",
+    "regimen.take_photo": "এখন প্রেসক্রিপশনের ছবি তুলুন, অথবা বাদ দিন বলুন।",
+    "regimen.readback": "",
+    "regimen.conflict": {
+      "head": "{name}: আপনি যা বলেছেন আর ছবিতে যা আছে তা আলাদা।",
+      "field": "{field}: আপনি {voice} বলেছেন, ছবিতে {photo} আছে।",
+      "tail": "অনুগ্রহ করে ডাক্তারকে জিজ্ঞেস করুন।"
+    },
+    "regimen.photo_only": "{name} শুধু ছবিতে ছিল, আপনি বলেননি।",
+    "regimen.ask_doctor": "{name} এর জন্য মনে করানো ঠিক করা যায়নি। অনুগ্রহ করে ডাক্তারকে জিজ্ঞেস করুন।",
+    "regimen.confirm_prompt": "এই ওষুধগুলো কি সেভ করব? হ্যাঁ বা না বলুন।",
+    "regimen.saved": "সেভ হয়েছে। আমি মনে করিয়ে দেব।",
+    "regimen.cancelled": "কিছু সেভ হয়নি।",
+    "stock.take_pack_photo": "অনুগ্রহ করে ওষুধের প্যাকেটের ছবি তুলুন।",
+    "stock.ask_count": "প্যাকেটে কতগুলো আছে? সংখ্যাটি বলুন।",
+    "stock.readback": {
+      "line": "{name} এ {count} যোগ করব?",
+      "expiry": "প্যাকেটের শেষ তারিখ {expiry}।",
+      "tail": "হ্যাঁ বা না বলুন।"
+    },
+    "stock.saved": "{name} এর মজুত বেড়েছে।",
+    "stock.status": {
+      "entry": "{name}: প্রায় {days} দিন চলবে।",
+      "not_counted": "{name}: গোনা হয় না।",
+      "empty": "গোনার মতো কোনো ওষুধ নেই।"
+    },
+    "stock.not_counted": "{name} আমি গুনি না।",
+    "stock.no_match": "আমি এই প্যাকেটটি একটি ওষুধের সাথে মেলাতে পারিনি।",
+    "adherence.summary": "গত {days} দিনে: {taken} খাওয়া হয়েছে, {missed} বাদ গেছে, {not_confirmed} নিশ্চিত নয়।",
+    "guardian.notified": "আমি পরিবারকে জানিয়েছি।",
+    "slot.time_changed": "{slot} এর সময় এখন {time}।",
+    "confirm.ask_again": "আমি বুঝতে পারিনি। অনুগ্রহ করে হ্যাঁ বা না বলুন।",
+    "confirm.expired": "অনেক দেরি হয়ে গেছে। অনুগ্রহ করে আবার বলুন।",
+    "help": "আপনি জিজ্ঞেস করতে পারেন এখন কোন ওষুধ খাবেন, প্রেসক্রিপশন রেকর্ড করতে পারেন, মজুত যোগ করতে পারেন, বা পরিবারকে জানাতে পারেন।",
+    "not_understood": "দুঃখিত, আমি বুঝতে পারিনি।",
+    "not_allowed": "দুঃখিত, এটি আপনার জন্য নয়।",
+    "ocr.failed": "আমি ছবিটি পড়তে পারিনি। আবার চেষ্টা করুন অথবা বাতিল বলুন।",
+    "pair.code_shown": "আপনার জোড়ার কোড {code}।",
+    "rx.duration_not_said": "{name}: কত দিন খেতে হবে তা বলা হয়নি। অনুগ্রহ করে ডাক্তারকে জিজ্ঞেস করুন কত দিন খেতে হবে।",
+    "stop.confirm_prompt": "{name} বন্ধ করব? হ্যাঁ বা না বলুন।",
+    "stop.done": "{name} বন্ধ করা হয়েছে।",
+    "alert.missed_doses": "গত দুই দিনে {missed}টি ওষুধ বাদ গেছে এবং {not_confirmed}টি নিশ্চিত নয়।"
+  }
+}

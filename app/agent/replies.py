@@ -1,0 +1,205 @@
+"""Reply builder. Every fact line comes from app/patterns/agent/{lang}.json and the sentence helpers."""
+import json
+import pathlib
+import unicodedata
+
+from app import sentences
+from app.sentences import LANGUAGES
+
+_SLOTS = ("morning", "afternoon", "evening", "night")
+_DIR = pathlib.Path(__file__).resolve().parent.parent / "patterns" / "agent"
+
+# Fields each reply id needs. Lists: items (reader items), entries ({item, days}).
+_REQUIRED = {
+    "what_now.due": ("items",),
+    "what_now.next": ("slot", "items"),
+    "what_now.nothing_today": (),
+    "day.header": (),
+    "day.slot": ("slot", "items"),
+    "dose.confirm_prompt": ("items",),
+    "dose.logged": (),
+    "dose.not_taken": (),
+    "dose.ask_retro": ("slot", "items"),
+    "dose.nothing_pending": (),
+    "regimen.speak_now": (),
+    "regimen.take_photo": (),
+    "regimen.readback": ("item",),
+    "regimen.conflict": ("item",),
+    "regimen.photo_only": ("item",),
+    "regimen.ask_doctor": ("item",),
+    "regimen.confirm_prompt": (),
+    "regimen.saved": (),
+    "regimen.cancelled": (),
+    "stock.take_pack_photo": (),
+    "stock.ask_count": (),
+    "stock.readback": ("item", "count"),
+    "stock.saved": ("item",),
+    "stock.status": ("entries",),
+    "stock.not_counted": ("item",),
+    "stock.no_match": (),
+    "adherence.summary": ("days", "taken", "missed", "not_confirmed"),
+    "guardian.notified": (),
+    "slot.time_changed": ("slot", "time"),
+    "confirm.ask_again": (),
+    "confirm.expired": (),
+    "help": (),
+    "not_understood": (),
+    "not_allowed": (),
+    "ocr.failed": (),
+    "pair.code_shown": ("code",),
+    "rx.duration_not_said": ("item",),
+    "stop.confirm_prompt": ("item",),
+    "stop.done": ("item",),
+    "alert.missed_doses": ("missed", "not_confirmed"),
+}
+
+
+def _load():
+    out = {}
+    for lang in LANGUAGES:
+        with open(_DIR / f"{lang}.json", encoding="utf-8") as fh:
+            out[lang] = json.load(fh)
+    return out
+
+
+_P = _load()
+
+
+def all_ids():
+    return set(_REQUIRED)
+
+
+def _nfc(line):
+    return unicodedata.normalize("NFC", line)
+
+
+def _agent(lang):
+    if lang not in _P:
+        raise ValueError(f"unknown language: {lang!r}")
+    return _P[lang]
+
+
+def _name(item):
+    name = item.get("name_heard") or item.get("name_matched") or item.get("name_core")
+    if not name:
+        raise ValueError("item has no name")
+    return name
+
+
+def _slot(a, slot):
+    if slot not in _SLOTS:
+        raise ValueError(f"unknown slot: {slot!r}")
+    return a["slot_names"][slot]
+
+
+def _num(lang, value):
+    return sentences._digits(value)
+
+
+def dose_lines(item, lang):
+    """Fact lines for one medicine: its name and dose, then the food rule when known."""
+    a = _agent(lang)
+    name = _name(item)
+    dose = sentences.dose_phrase(item, lang)
+    out = [a["dose_line"].format(name=name, dose=dose) if dose else a["name_only"].format(name=name)]
+    food = item.get("food")
+    if food and "food" not in (item.get("not_said") or []):
+        out.append(sentences._cap(sentences._pat(lang)["food"][food]))
+    return out
+
+
+def _value(lang, field, value):
+    a = _agent(lang)
+    if value in (None, "", [], {}):
+        return a["none"]
+    if field == "slots":
+        return sentences._times(sentences._pat(lang), {"slots": value}) or a["none"]
+    if field == "food":
+        return sentences._pat(lang)["food"].get(value, str(value)).rstrip(".।")
+    if field == "amount":
+        return sentences._digits(value)
+    return str(value)
+
+
+def _conflict(a, lang, f):
+    item = f["item"]
+    out = [a["head"].format(name=_name(item))]
+    labels = _agent(lang)["fields"]
+    for c in item.get("conflicts") or []:
+        out.append(a["field"].format(field=labels.get(c["field"], c["field"]),
+                                     voice=_value(lang, c["field"], c.get("voice")),
+                                     photo=_value(lang, c["field"], c.get("photo"))))
+    out.append(a["tail"])
+    return out
+
+
+def _stock_status(a, lang, f):
+    out = []
+    for e in f["entries"]:
+        name = _name(e["item"])
+        if e.get("days") is None:
+            out.append(a["not_counted"].format(name=name))
+        else:
+            out.append(a["entry"].format(name=name, days=_num(lang, e["days"])))
+    return out or [a["empty"]]
+
+
+def _with_items(head, items, lang, tail=None):
+    out = [head]
+    for item in items:
+        out.extend(dose_lines(item, lang))
+    if tail:
+        out.append(tail)
+    return out
+
+
+def _compose(rid, a, lang, f):
+    if rid == "what_now.due":
+        return _with_items(a["head"], f["items"], lang)
+    if rid == "what_now.next":
+        return _with_items(a["head"].format(slot=_slot(_agent(lang), f["slot"])), f["items"], lang)
+    if rid == "day.slot":
+        slot = _slot(_agent(lang), f["slot"])
+        if not f["items"]:
+            return [a["empty"].format(slot=slot)]
+        return _with_items(a["head"].format(slot=slot), f["items"], lang)
+    if rid == "dose.confirm_prompt":
+        return _with_items(a["head"], f["items"], lang, a["tail"])
+    if rid == "dose.ask_retro":
+        head = a["head"].format(slot=_slot(_agent(lang), f["slot"]))
+        return _with_items(head, f["items"], lang, a["tail"])
+    if rid == "regimen.readback":
+        return sentences.medicine_lines(f["item"], lang)
+    if rid == "regimen.conflict":
+        return _conflict(a, lang, f)
+    if rid == "stock.readback":
+        out = [a["line"].format(name=_name(f["item"]), count=_num(lang, f["count"]))]
+        if f.get("expiry"):
+            out.append(a["expiry"].format(expiry=f["expiry"]))
+        out.append(a["tail"])
+        return out
+    if rid == "stock.status":
+        return _stock_status(a, lang, f)
+    if rid == "adherence.summary":
+        return [a.format(days=_num(lang, f["days"]), taken=_num(lang, f["taken"]),
+                         missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
+    if rid == "alert.missed_doses":
+        return [a.format(missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
+    if rid == "slot.time_changed":
+        return [a.format(slot=_slot(_agent(lang), f["slot"]), time=f["time"])]
+    if rid == "pair.code_shown":
+        return [a.format(code=" ".join(str(f["code"])))]
+    if "item" in f:
+        return [a.format(name=_name(f["item"]))]
+    return [a]
+
+
+def build(reply_id, lang, **fields):
+    """Fact lines for a reply id; raises ValueError for an unknown id or a missing field."""
+    if reply_id not in _REQUIRED:
+        raise ValueError(f"unknown reply id: {reply_id!r}")
+    missing = [k for k in _REQUIRED[reply_id] if k not in fields]
+    if missing:
+        raise ValueError(f"{reply_id}: missing field {missing[0]!r}")
+    a = _agent(lang)["replies"][reply_id]
+    return [_nfc(line) for line in _compose(reply_id, a, lang, fields)]
