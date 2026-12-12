@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timedelta
 
 from app import sweeper
-from tests.api_support import Api, wav_bytes
+from tests.api_support import Api, check_response, wav_bytes
 from tests.conftest import REPO_ROOT
 from tests.turn_support import IST, pill
 
@@ -143,6 +143,7 @@ class Scenario:
         if r.status_code != 200:
             return
         body, want = r.json(), step.get("expect") or {}
+        check_response("POST", "/turn", r.status_code, body)
         ids = body["debug"]["reply_ids"]
         if "reply_ids" in want:
             assert ids == want["reply_ids"], f"{label}: reply ids {ids}"
@@ -163,6 +164,8 @@ class Scenario:
         r = self.api.call(step.get("device"), step["method"], step["path"], json=body)
         assert r.status_code == step.get("status", 200), f"{label}: {r.status_code} {r.text}"
         data = r.json() if r.content else {}
+        if r.content and r.headers.get("content-type", "").startswith("application/json"):
+            check_response(step["method"], step["path"], r.status_code, data)
         for path, expected in (step.get("expect") or {}).items():
             assert dig(data, path) == expected, f"{label}: {path} is {dig(data, path)!r}"
         for var, path in (step.get("save") or {}).items():

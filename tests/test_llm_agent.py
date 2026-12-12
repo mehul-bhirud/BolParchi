@@ -143,3 +143,16 @@ def test_turn_uses_the_llm_router_and_filters_its_chat_line(tmp_path):
     rig.ctx.llm_client, _ = client_for(call("what_now", {"chat_line": "Good, keep going"}))
     last = rig.turn("hmm what do I take")["lines"][-1]
     assert (last["kind"], last["text"]) == ("chat", "Good, keep going")
+
+
+def test_llm_invented_slot_time_is_not_applied(tmp_path):
+    from tests.turn_support import Rig
+
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    before = rig.store.get_patient(rig.pid)["slot_times"]
+    rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "22:00", "chat_line": None}))
+    assert rig.ids(rig.turn("change my night time")) == ["not_understood"]
+    assert rig.store.get_patient(rig.pid)["slot_times"] == before
+    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["not_understood"]
+    rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "21:00", "chat_line": None}))
+    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["slot.time_changed"]

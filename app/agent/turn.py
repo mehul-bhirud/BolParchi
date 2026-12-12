@@ -58,6 +58,7 @@ class _Turn:
         self.event = inputs.get("event") or "press"
         self.lines, self.reply_ids = [], []
         self.chat = None
+        self.pending = None
         self.intent = "none"
         self.ocr_used = None
         self.meds = {m["id"]: m for m in self.store.list_medicines(self.pid, active_only=False)}
@@ -85,7 +86,8 @@ class _Turn:
 
     def claim(self):
         """True for the one caller that removes the open pending action."""
-        if self.store.pending_clear(self.pid):
+        row = self.pending
+        if row and self.store.pending_clear(self.pid, row["kind"], row["expires_at"]):
             return True
         self.say("confirm.expired")
         return False
@@ -102,7 +104,7 @@ class _Turn:
     # ------------------------------------------------------------ main order
 
     def run(self):
-        pending = self.store.pending_get(self.pid, self.now)
+        pending = self.pending = self.store.pending_get(self.pid, self.now)
         if self.event == "app_open":
             self.ctx.retro_snooze.discard(self.pid)
         if pending and self._stale(pending):
@@ -140,6 +142,9 @@ class _Turn:
 
     def _ignored_by_guardian(self, pending):
         return self.role != "patient" and pending["kind"] in DOSE_KINDS
+
+    def _dose_question_open(self):
+        return bool(self.pending and self.pending["kind"] in DOSE_KINDS)
 
     def _response(self):
         out_lines = []
@@ -257,6 +262,8 @@ class _Turn:
             tool = "not_understood"
         elif not rules.allowed(self.role, tool):
             tool = "not_allowed"
+        elif tool in _OPENS_PENDING and self.role != "patient" and self._dose_question_open():
+            tool = "not_allowed"
         self.intent = tool
         getattr(self, _HANDLERS[tool])(args, tool)
         self._add_chat(choice.get("chat_line"), medicines)
@@ -345,6 +352,8 @@ class _Turn:
 
     def _set_slot_time(self, args, tool):
         slot, time = args.get("slot"), str(args.get("time") or "")
+        if rules._time_args(rules.tokens(self.text)) != {"slot": slot, "time": time}:
+            time = ""
         try:
             hour, minute = (int(p) for p in time.split(":"))
             valid = slot in schedule.SLOTS and 0 <= hour <= 23 and 0 <= minute <= 59
@@ -505,6 +514,8 @@ class _Turn:
         self.store.stock_change(payload["medicine_id"], float(payload["count"]), "pack", self.now)
         self.say("stock.saved", item=self.item(payload["medicine_id"]))
 
+
+_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock")
 
 _HANDLERS = {
     "what_now": "_what_now", "day_schedule": "_day_schedule", "log_dose": "_log_dose",

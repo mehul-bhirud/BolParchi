@@ -93,6 +93,27 @@ def test_guardian_cannot_answer_patient_retro(rig):
     assert rig.ids(rig.turn("haan")) == ["dose.logged"]
 
 
+def test_guardian_cannot_replace_the_patients_dose_question(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    assert rig.ids(rig.turn("le li")) == ["dose.confirm_prompt"]
+    assert rig.ids(rig.turn("Pan band karo", role="guardian")) == ["not_allowed"]
+    assert rig.ids(rig.turn("haan")) == ["dose.logged"]
+    assert rig.store.get_medicine(med["id"])["active"] and rig.statuses() == ["taken"]
+
+
+def test_yes_cannot_apply_a_question_that_changed_after_it_was_read(rig):
+    med = rig.seed()
+    rig.clock.at(7, 0)
+    rig.turn("stop Pan")
+    read = rig.store.pending_get(rig.pid, rig.clock.now())
+    rig.store.pending_put(rig.pid, "confirm_dose", {"dose_ids": [], "day": "2026-12-05", "slot": "morning"},
+                          rig.clock.now() + timedelta(seconds=60))
+    assert not rig.store.pending_clear(rig.pid, read["kind"], read["expires_at"])
+    assert rig.store.pending_get(rig.pid, rig.clock.now())["kind"] == "confirm_dose"
+    assert rig.store.get_medicine(med["id"])["active"]
+
+
 def test_chat_line_with_digit_is_dropped_and_clean_one_kept(rig):
     rig.seed()
     rig.clock.at(8, 10)
@@ -139,6 +160,12 @@ def test_slot_time_change_bumps_state(rig):
     result = rig.turn("subah ka time badlo 7 baje")
     assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "07:00"
     assert result["state_version"] > before
+
+
+def test_slot_time_without_a_spoken_time_changes_nothing(rig):
+    result = rig.turn("raat ka time badlo")
+    assert rig.ids(result) == ["not_understood"]
+    assert rig.store.get_patient(rig.pid)["slot_times"] == rig.patient["slot_times"]
 
 
 def test_role_limits_and_guardian_tools(rig):

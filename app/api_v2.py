@@ -84,6 +84,15 @@ def _utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def _contract_item(item):
+    """The item with `conflicts` as {field: {voice, photo}}, the shape the API contract defines."""
+    found = item.get("conflicts")
+    if found is None or isinstance(found, dict):
+        return item
+    return {**item, "conflicts": {c["field"]: {"voice": c.get("voice"), "photo": c.get("photo")}
+                                  for c in found}}
+
+
 def install(app, *, fail, rate_limiter, client_key):
     """Mount the router on `app`. The helpers come from app.main so errors and limits match the web API."""
     router = APIRouter(prefix="/api/v2")
@@ -296,7 +305,7 @@ def install(app, *, fail, rate_limiter, client_key):
         patient = linked_patient(device)
         out = []
         for med in store().list_medicines(patient["id"]):
-            item = med["item"]
+            item = _contract_item(med["item"])
             countable = stock_rules.is_countable(item)
             units = store().stock_get(med["id"]) if countable else None
             out.append({

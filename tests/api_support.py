@@ -1,6 +1,7 @@
 """Helpers for /api/v2 tests: contract validation, fake network clients and a client with devices."""
 import io
 import json
+import re
 import wave
 
 import httpx
@@ -20,6 +21,23 @@ def check_schema(name, instance):
     """Validate `instance` against a schema of docs/api/openapi.yaml; raises on a mismatch."""
     Draft202012Validator({"$ref": f"#/components/schemas/{name}",
                           "components": _SPEC["components"]}).validate(instance)
+
+
+def check_response(method, path, status, body):
+    """Validate a response body against the openapi schema of that route and status."""
+    path = path.split("?")[0]
+    for template, ops in _SPEC["paths"].items():
+        if re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", template), path):
+            response = ops[method.lower()]["responses"].get(str(status))
+            break
+    else:
+        raise AssertionError(f"{path} is not in openapi.yaml")
+    assert response is not None, f"{method} {path} has no {status} response in openapi.yaml"
+    if "$ref" in response:
+        response = _SPEC["components"]["responses"][response["$ref"].rsplit("/", 1)[1]]
+    schema = ((response.get("content") or {}).get("application/json") or {}).get("schema")
+    if schema is not None:
+        Draft202012Validator({**schema, "components": _SPEC["components"]}).validate(body)
 
 
 def wav_bytes(seconds=1, rate=8000):

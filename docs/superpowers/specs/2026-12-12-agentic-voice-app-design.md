@@ -155,7 +155,7 @@ With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic
 | `stock_status` | patient, guardian | Days left per medicine. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian` | patient | The patient asks to tell family; creates a `patient_request` alert. |
-| `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time (confirmed). |
+| `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time at once, only when the transcript itself says the slot and the time (the model's values are checked against the rules parse); otherwise `not_understood`. |
 | `stop_medicine(medicine_id)` | patient, guardian | Reads back one medicine by its fixed pattern and needs a spoken yes. On yes the medicine becomes inactive, its end date is today and its future pending doses become skipped. |
 | `help` | all | Says what can be asked. |
 | `not_understood` | all | Fallback reply. |
@@ -190,7 +190,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `patients` | `id`, `language`, `tz` (default `Asia/Kolkata`), `slot_times` (json) | One per patient device. |
 | `devices` | `id`, `token_hash`, `role` (patient or guardian), `patient_id`, `push_token`, `language`, `created_at` | The token is shown once and stored hashed. A guardian device links to one patient. |
 | `pairing_codes` | `code`, `patient_id`, `expires_at`, `used_at` | 6 digits, 10 minutes, single use. |
-| `medicines` | `id`, `patient_id`, `item` (json, the existing reader item shape), `brand`, `generic`, `start_date`, `end_date` (null when ongoing), `active`, `schedulable`, `source` (voice, photo or both), `created_at` | The item gains two optional keys: `provenance` (field to source) and `conflicts` (field to both values). |
+| `medicines` | `id`, `patient_id`, `item` (json, the existing reader item shape), `brand`, `generic`, `start_date`, `end_date` (null when ongoing), `active`, `schedulable`, `source` (voice, photo or both), `created_at` | The item gains two optional keys: `provenance` (field to source) and `conflicts` (field to both values; stored as a list of `{field, voice, photo}`, served by `GET /medicines` as an object keyed by field). |
 | `dose_events` | `id`, `patient_id`, `medicine_id`, `dose_date`, `slot`, `status` (pending, taken, missed, skipped), `answered_at`, `source` | One row per medicine, date and slot, created when the day is first needed. |
 | `stock` | `medicine_id` (key), `units`, `updated_at` | Units are numeric so half tablets work. |
 | `stock_events` | `id`, `medicine_id`, `delta`, `reason`, `created_at` | Every change, including each taken dose. |
