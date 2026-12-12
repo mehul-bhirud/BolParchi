@@ -82,6 +82,8 @@
     "rx.duration_not_said": "{name}: কত দিন খেতে হবে তা বলা হয়নি। অনুগ্রহ করে ডাক্তারকে জিজ্ঞেস করুন কত দিন খেতে হবে।",
     "stop.confirm_prompt": "{name} বন্ধ করব? হ্যাঁ বা না বলুন।",
     "stop.done": "{name} বন্ধ করা হয়েছে।",
-    "alert.missed_doses": "গত দুই দিনে {missed}টি ওষুধ বাদ গেছে এবং {not_confirmed}টি নিশ্চিত নয়।"
+    "alert.missed_doses": "গত দুই দিনে {missed}টি ওষুধ বাদ গেছে এবং {not_confirmed}টি নিশ্চিত নয়।",
+    "alert.low_stock": "একটি ওষুধ কমে গেছে।",
+    "alert.patient_request": "আপনি যাঁর যত্ন নেন, তিনি আপনার সাহায্য চেয়েছেন।"
   }
 }

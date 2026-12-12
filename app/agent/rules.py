@@ -25,6 +25,7 @@ _CANCEL = _phrases(_W["cancel"])
 _INTENTS = {tool: _phrases(words) for tool, words in _W["intents"].items()}
 _SLOTS = {slot: _phrases(words) for slot, words in _W["slots"].items()}
 _NOT_TAKEN = _phrases(_W["not_taken"])
+_SKIP = _phrases(_W["skip"])
 _INTENTS["log_dose"] += _NOT_TAKEN
 _NUMBER_BY_WORD = {fold(w): float(v) for v, words in vocab.NUMBER_WORDS.items() for w in words}
 
@@ -50,6 +51,15 @@ def yes_no(text, lang):
 
 def is_cancel(text, lang):
     return _has(tokens(text or ""), _CANCEL)
+
+
+def is_skip(text, lang):
+    return _has(tokens(text or ""), _SKIP)
+
+
+def allowed(role, tool):
+    """False when the role may not use the tool."""
+    return tool not in _DENIED.get(role, ())
 
 
 def parse_number(text, lang):

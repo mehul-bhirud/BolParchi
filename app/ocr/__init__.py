@@ -1,6 +1,6 @@
 """Image reading behind one call: read_image(kind, image_bytes, mime) -> dict.
 
-The provider is chosen from settings: Gemini, Claude or canned fixtures.
+The provider is chosen from settings: OpenRouter or canned fixtures.
 """
 
 import os
@@ -12,43 +12,39 @@ from app.ocr.schemas import SCHEMAS
 
 __all__ = ["OcrFailed", "get_reader", "read_image", "provider_name"]
 
-PROVIDERS = ("gemini", "claude", "fixture")
+PROVIDERS = ("openrouter", "fixture")
 
 
 def _env_settings():
     env = os.environ.get
     return SimpleNamespace(
         ocr_provider=(env("OCR_PROVIDER") or "auto").strip().lower(),
-        gemini_api_key=(env("GEMINI_API_KEY") or "").strip(),
-        anthropic_api_key=(env("ANTHROPIC_API_KEY") or "").strip(),
+        openrouter_api_key=(env("OPENROUTER_API_KEY") or "").strip(),
+        ocr_model=(env("OCR_MODEL") or "").strip(),
+        openrouter_base_url=(env("OPENROUTER_BASE_URL") or "").strip(),
     )
 
 
 def provider_name(settings) -> str:
-    """The provider the settings select: an explicit one, else the first with a key."""
+    """The provider the settings select: an explicit one, else openrouter when a key is set."""
     choice = (getattr(settings, "ocr_provider", "auto") or "auto").strip().lower()
     if choice in PROVIDERS:
         return choice
-    if getattr(settings, "gemini_api_key", ""):
-        return "gemini"
-    if getattr(settings, "anthropic_api_key", ""):
-        return "claude"
-    return "fixture"
+    return "openrouter" if getattr(settings, "openrouter_api_key", "") else "fixture"
 
 
-def get_reader(settings=None, clients: dict | None = None):
-    """Return a callable (kind, image_bytes, mime) -> dict. `clients` injects SDK clients for tests."""
+def get_reader(settings=None, client=None):
+    """Return a callable (kind, image_bytes, mime) -> dict. `client` injects an httpx client for tests."""
     settings = settings or _env_settings()
-    clients = clients or {}
-    name = provider_name(settings)
-    if name == "gemini":
-        from app.ocr.gemini import GeminiReader
+    if provider_name(settings) == "openrouter":
+        from app.ocr.openrouter import DEFAULT_MODEL, OpenRouterReader
+        from app.openrouter import DEFAULT_BASE_URL
 
-        return GeminiReader(getattr(settings, "gemini_api_key", ""), client=clients.get("gemini"))
-    if name == "claude":
-        from app.ocr.claude import ClaudeReader
-
-        return ClaudeReader(getattr(settings, "anthropic_api_key", ""), client=clients.get("claude"))
+        return OpenRouterReader(
+            getattr(settings, "openrouter_api_key", ""),
+            model=getattr(settings, "ocr_model", "") or DEFAULT_MODEL,
+            base_url=getattr(settings, "openrouter_base_url", "") or DEFAULT_BASE_URL,
+            client=client)
     return fixture.read
 
 

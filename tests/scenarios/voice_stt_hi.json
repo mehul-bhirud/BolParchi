@@ -1,0 +1,15 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "hi"},
+  "devices": {"me": {"role": "patient"}},
+  "seed": [{"name": "Pan", "slots": ["morning"], "stock": 10, "duration_days": 10}],
+  "stt": {"clip_what_now": "अभी कौन सी दवाई", "clip_took": "ले ली", "clip_yes": "हाँ"},
+  "steps": [
+    {"do": "turn", "device": "me", "at": "08:10", "audio": "clip_what_now", "say": "device text is not used",
+     "expect": {"reply_ids": ["what_now.due"], "stt": "sarvam"}},
+    {"do": "turn", "device": "me", "audio": "clip_took",
+     "expect": {"reply_ids": ["dose.confirm_prompt"], "stt": "sarvam"}},
+    {"do": "turn", "device": "me", "audio": "clip_yes",
+     "expect": {"reply_ids": ["dose.logged"]}, "facts": {"pan_stock": 9}}
+  ]
+}

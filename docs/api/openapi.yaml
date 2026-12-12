@@ -180,7 +180,7 @@ paths:
       summary: One conversational turn
       description: |
         Pipeline: speech to text (Sarvam when a key and audio exist, else the device transcript),
-        resolve a pending action if one is open, else pick an intent (Claude tool use or the rules
+        resolve a pending action if one is open, else pick an intent (LLM tool calling or the rules
         router), run the deterministic handler, and build fact lines from fixed patterns plus an
         optional filtered chat line. At least one of `audio`, `transcript` or `image` is required,
         except when `context.event` is `app_open` or `notification`.
@@ -452,13 +452,13 @@ components:
       properties:
         router:
           type: string
-          enum: [claude, rules]
+          enum: [llm, rules]
         stt:
           type: string
           enum: [sarvam, device]
         ocr:
           type: string
-          enum: [gemini, claude, fixture]
+          enum: [openrouter, fixture]
         tts:
           type: string
           enum: [sarvam, device]
@@ -655,13 +655,13 @@ components:
           description: Tool or handler name, for example what_now, resolve_yes_no, not_understood.
         router:
           type: string
-          enum: [claude, rules]
+          enum: [llm, rules]
         stt:
           type: string
           enum: [sarvam, device, none]
         ocr:
           type: [string, "null"]
-          enum: [gemini, claude, fixture, null]
+          enum: [openrouter, fixture, null]
         reply_ids:
           type: array
           description: Reply template ids used, in order. Checked by the scenario tests.

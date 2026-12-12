@@ -1,114 +1,97 @@
+import base64
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from app.ocr import OcrFailed, get_reader, provider_name, read_image
-from app.ocr import claude as claude_mod
 from app.ocr import fixture
-from app.ocr import gemini as gemini_mod
 from app.ocr.schemas import PACK_SCHEMA, PRESCRIPTION_SCHEMA
 
 PACK = {"brand": "Pan", "strength": "40 mg", "units_per_pack": 30, "expiry": "2027-08"}
 
 
-def settings(provider="auto", gemini="", claude=""):
-    return SimpleNamespace(ocr_provider=provider, gemini_api_key=gemini, anthropic_api_key=claude)
+def settings(provider="auto", key="", model="", base_url=""):
+    return SimpleNamespace(ocr_provider=provider, openrouter_api_key=key, ocr_model=model,
+                           openrouter_base_url=base_url)
 
 
-class FakeGemini:
-    def __init__(self, text=None, error=None):
-        self.calls, self._text, self._error = [], text, error
-        self.models = SimpleNamespace(generate_content=self._generate)
+def fake_router(content=None, status=200, body=None, raises=None):
+    """An httpx client whose transport records requests and answers with a canned reply."""
+    seen = []
 
-    def _generate(self, **kwargs):
-        self.calls.append(kwargs)
-        if self._error:
-            raise self._error
-        return SimpleNamespace(text=self._text)
+    def handler(request):
+        seen.append(request)
+        if raises:
+            raise raises
+        payload = body if body is not None else {
+            "choices": [{"message": {"role": "assistant", "content": content}}]}
+        return httpx.Response(status, json=payload)
 
-
-class FakeClaude:
-    def __init__(self, text=None, error=None):
-        self.calls, self._text, self._error = [], text, error
-        self.messages = SimpleNamespace(create=self._create)
-
-    def _create(self, **kwargs):
-        self.calls.append(kwargs)
-        if self._error:
-            raise self._error
-        return SimpleNamespace(content=[SimpleNamespace(type="text", text=self._text)])
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
 
 
-@pytest.mark.parametrize("provider,gemini,claude,expected", [
-    ("auto", "g", "c", "gemini"),
-    ("auto", "", "c", "claude"),
-    ("auto", "", "", "fixture"),
-    ("gemini", "", "c", "gemini"),
-    ("claude", "g", "", "claude"),
-    ("fixture", "g", "c", "fixture"),
+@pytest.mark.parametrize("provider,key,expected", [
+    ("auto", "k", "openrouter"),
+    ("auto", "", "fixture"),
+    ("openrouter", "", "openrouter"),
+    ("fixture", "k", "fixture"),
 ])
-def test_provider_choice(provider, gemini, claude, expected):
-    assert provider_name(settings(provider, gemini, claude)) == expected
+def test_provider_choice(provider, key, expected):
+    assert provider_name(settings(provider, key)) == expected
 
 
-def test_no_keys_reads_fixtures():
-    reader = get_reader(settings())
-    assert reader is fixture.read
+def test_no_key_reads_fixtures():
+    assert get_reader(settings()) is fixture.read
 
 
-def test_gemini_returns_parsed_json_with_model_schema_and_image():
-    fake = FakeGemini(json.dumps(PACK))
-    reader = get_reader(settings("gemini", gemini="k"), clients={"gemini": fake})
-    assert read_image("pack", b"img-bytes", "image/jpeg", reader=reader) == PACK
-    call = fake.calls[0]
-    assert call["model"] == gemini_mod.MODEL == "gemini-4-hydrogen"
-    config = call["config"]
-    assert config.response_mime_type == "application/json"
-    assert config.response_json_schema == PACK_SCHEMA
-    assert config.thinking_config.thinking_level.value == "LOW"
-    image_part = call["contents"][0]
-    assert image_part.inline_data.data == b"img-bytes"
-    assert image_part.inline_data.mime_type == "image/jpeg"
-    assert "never guess" in call["contents"][1].lower()
-
-
-def test_claude_parses_json_text_with_model_schema_and_image():
-    fake = FakeClaude(json.dumps(PACK))
-    reader = get_reader(settings("claude", claude="k"), clients={"claude": fake})
+def test_request_has_model_image_schema_and_key():
+    client, seen = fake_router(json.dumps(PACK))
+    reader = get_reader(settings("openrouter", "sk-test", model="google/other", base_url="https://or.test/v1/"),
+                        client=client)
     assert read_image("pack", b"img-bytes", "image/png", reader=reader) == PACK
-    call = fake.calls[0]
-    assert call["model"] == claude_mod.MODEL == "claude-opus-5-5"
-    assert call["output_config"] == {"format": {"type": "json_schema", "schema": PACK_SCHEMA}}
-    blocks = call["messages"][0]["content"]
-    image = next(b for b in blocks if b["type"] == "image")
-    assert image["source"]["media_type"] == "image/png"
-    assert call["timeout"] > 0
+    request = seen[0]
+    assert str(request.url) == "https://or.test/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer sk-test"
+    body = json.loads(request.content)
+    assert body["model"] == "google/other"
+    assert body["provider"] == {"require_parameters": True}
+    assert body["response_format"] == {
+        "type": "json_schema", "json_schema": {"name": "pack", "strict": True, "schema": PACK_SCHEMA}}
+    parts = body["messages"][0]["content"]
+    image = next(p for p in parts if p["type"] == "image_url")
+    assert image["image_url"]["url"] == "data:image/png;base64," + base64.b64encode(b"img-bytes").decode()
+    assert "never guess" in next(p for p in parts if p["type"] == "text")["text"].lower()
 
 
-def test_prescription_kind_sends_the_prescription_schema():
-    fake = FakeClaude(json.dumps({"medicines": []}))
-    reader = get_reader(settings("claude", claude="k"), clients={"claude": fake})
+def test_default_model_and_prescription_schema():
+    client, seen = fake_router(json.dumps({"medicines": []}))
+    reader = get_reader(settings("auto", "k"), client=client)
     read_image("prescription", b"x", "image/jpeg", reader=reader)
-    assert fake.calls[0]["output_config"]["format"]["schema"] == PRESCRIPTION_SCHEMA
+    body = json.loads(seen[0].content)
+    assert body["model"] == "google/gemini-4-hydrogen"
+    assert body["response_format"]["json_schema"]["schema"] == PRESCRIPTION_SCHEMA
+    assert str(seen[0].url) == "https://openrouter.ai/api/v1/chat/completions"
 
 
-@pytest.mark.parametrize("provider,kind,fake", [
-    ("gemini", "pack", FakeGemini(error=RuntimeError("boom"))),
-    ("claude", "pack", FakeClaude(error=RuntimeError("boom"))),
-    ("gemini", "pack", FakeGemini("not json")),
-    ("claude", "pack", FakeClaude("not json")),
-    ("gemini", "pack", FakeGemini(json.dumps({"brand": 5}))),
-    ("claude", "prescription", FakeClaude(json.dumps({"medicines": "none"}))),
+@pytest.mark.parametrize("kind,kwargs", [
+    ("pack", {"raises": httpx.ConnectError("down")}),
+    ("pack", {"status": 429, "body": {"error": {"code": 429, "message": "slow down"}}}),
+    ("pack", {"body": {"error": {"code": 502, "message": "provider"}}}),
+    ("pack", {"body": {"choices": [{"message": {"content": "{}"}, "error": {"code": 502, "message": "x"}}]}}),
+    ("pack", {"content": "not json"}),
+    ("pack", {"content": json.dumps({"brand": 5})}),
+    ("prescription", {"content": json.dumps({"medicines": "none"})}),
 ])
-def test_provider_errors_and_bad_json_raise_ocr_failed(provider, kind, fake):
-    key = "gemini_api_key" if provider == "gemini" else "anthropic_api_key"
-    reader = get_reader(SimpleNamespace(ocr_provider=provider, **{key: "k"}), clients={provider: fake})
+def test_failures_raise_ocr_failed(kind, kwargs):
+    client, _ = fake_router(**kwargs)
+    reader = get_reader(settings("openrouter", "k"), client=client)
     with pytest.raises(OcrFailed):
         read_image(kind, b"x", "image/jpeg", reader=reader)
 
 
 def test_explicit_provider_without_key_fails_clearly():
     with pytest.raises(OcrFailed) as caught:
-        get_reader(settings("gemini"))
+        get_reader(settings("openrouter"))
     assert caught.value.code == "ocr_not_configured"

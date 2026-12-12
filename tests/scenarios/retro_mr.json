@@ -1,0 +1,25 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "mr"},
+  "devices": {"me": {"role": "patient"}, "family": {"role": "guardian"}},
+  "seed": [{"name": "Pan", "slots": ["morning"], "stock": 5, "duration_days": 10}],
+  "steps": [
+    {"do": "turn", "device": "me", "at": "12:30", "event": "app_open",
+     "expect": {"reply_ids": ["dose.ask_retro"], "action": "confirm"}, "facts": {"pending": "retro"}},
+    {"do": "turn", "device": "family", "say": "होय",
+     "expect": {"reply_ids": ["not_allowed"]}, "facts": {"pending": "retro", "missed_doses": 0}},
+    {"do": "turn", "device": "me", "say": "नाही",
+     "expect": {"reply_ids": ["dose.not_taken"]},
+     "facts": {"pan_morning_today": "missed", "pan_stock": 5, "alerts_missed": 0}},
+    {"do": "sweep", "at": "13:00", "expect": {"alerts_created": 0}},
+    {"do": "turn", "device": "me", "at": "12:30", "day": 1, "event": "app_open",
+     "expect": {"reply_ids": ["dose.ask_retro"]}},
+    {"do": "turn", "device": "me", "say": "नाही",
+     "expect": {"reply_ids": ["dose.not_taken"]}, "facts": {"missed_doses": 2}},
+    {"do": "sweep", "at": "13:00", "day": 1, "expect": {"alerts_created": 1, "doses_marked_missed": 0}},
+    {"do": "call", "device": "family", "method": "GET", "path": "/alerts",
+     "expect": {"alerts.0.kind": "missed_doses", "alerts.0.payload.missed_count": 2,
+                "alerts.0.payload.not_confirmed_count": 0}},
+    {"do": "sweep", "at": "14:00", "day": 1, "expect": {"alerts_created": 0}, "facts": {"alerts_missed": 1}}
+  ]
+}

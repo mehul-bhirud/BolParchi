@@ -1,0 +1,26 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "hi"},
+  "devices": {"me": {"role": "patient"}},
+  "steps": [
+    {"do": "turn", "device": "me", "say": "प्रिस्क्रिप्शन",
+     "expect": {"reply_ids": ["regimen.speak_now"]}},
+    {"do": "turn", "device": "me", "say": "Pan 40 एक गोली सुबह और रात",
+     "expect": {"reply_ids": ["regimen.take_photo"]}},
+    {"do": "turn", "device": "me", "say": "छोड़ो",
+     "expect": {"reply_ids_include": ["regimen.readback", "rx.duration_not_said", "regimen.confirm_prompt"]}},
+    {"do": "turn", "device": "me", "say": "हाँ",
+     "expect": {"reply_ids": ["regimen.saved"]},
+     "facts": {"medicines_active": 1, "pan_end_date": null}},
+    {"do": "turn", "device": "me", "at": "08:05", "say": "आज की दवाई",
+     "expect": {"reply_ids_include": ["day.header", "day.slot"]},
+     "facts": {"pan_night_today": "pending"}},
+    {"do": "turn", "device": "me", "at": "08:10", "say": "Pan बंद करो",
+     "expect": {"reply_ids": ["stop.confirm_prompt"], "action": "confirm"},
+     "facts": {"pan_active": true, "pending": "confirm_stop"}},
+    {"do": "turn", "device": "me", "say": "हाँ",
+     "expect": {"reply_ids": ["stop.done"]},
+     "facts": {"pan_active": false, "pan_end_date": "2026-12-05", "pan_night_today": "skipped",
+               "pending": null}}
+  ]
+}

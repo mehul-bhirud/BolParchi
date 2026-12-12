@@ -1,0 +1,18 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "hi"},
+  "devices": {"me": {"role": "patient"}},
+  "steps": [
+    {"do": "turn", "device": "me", "say": "प्रिस्क्रिप्शन", "expect": {"reply_ids": ["regimen.speak_now"]}},
+    {"do": "turn", "device": "me", "say": "Pan 40 एक गोली सुबह 5 दिन",
+     "expect": {"reply_ids": ["regimen.take_photo"]}},
+    {"do": "turn", "device": "me", "event": "image", "image": "prescription_conflict",
+     "expect": {"reply_ids_include": ["regimen.conflict", "regimen.confirm_prompt"]}},
+    {"do": "turn", "device": "me", "say": "हाँ",
+     "expect": {"reply_ids": ["regimen.saved"]},
+     "facts": {"pan_schedulable": false, "medicines_total": 2}},
+    {"do": "turn", "device": "me", "at": "08:10", "say": "अभी कौन सी दवाई",
+     "expect": {"reply_ids_exclude": ["what_now.due"]}, "facts": {"pan_morning_today": "none"}},
+    {"do": "call", "device": "me", "method": "GET", "path": "/medicines"}
+  ]
+}

@@ -281,6 +281,8 @@ class Store:
 
     def update_patient(self, patient_id: str, **fields) -> None:
         self._update("patients", patient_id, fields, _PATIENT_FIELDS)
+        if "slot_times" in fields:
+            self._bump(patient_id)
 
     def create_device(self, role: str, language: str, patient_id: str | None,
                       token_hash: str) -> dict:
@@ -474,9 +476,13 @@ class Store:
                   " payload = excluded.payload, expires_at = excluded.expires_at",
                   (patient_id, kind, json.dumps(payload, ensure_ascii=False), _iso(expires_at)))
 
-    def pending_clear(self, patient_id: str) -> bool:
-        """Delete the row; True only for the caller that actually removed it, so a repeat does nothing."""
-        return self._run("DELETE FROM pending_actions WHERE patient_id = ?", (patient_id,), "count") > 0
+    def pending_clear(self, patient_id: str, kind: str | None = None, expires_at: str | None = None) -> bool:
+        """Delete the row (only if it still has this kind and expiry, when given); True when removed."""
+        sql, args = "DELETE FROM pending_actions WHERE patient_id = ?", [patient_id]
+        if kind is not None:
+            sql += " AND kind = ? AND expires_at = ?"
+            args += [kind, expires_at]
+        return self._run(sql, tuple(args), "count") > 0
 
     # ---- guardian alerts, recordings and spoken lines
     @staticmethod

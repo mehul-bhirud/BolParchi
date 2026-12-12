@@ -1,0 +1,190 @@
+"""Turn core: pending answers, dose handlers and the retro question, through the real turn code."""
+from datetime import timedelta
+
+import pytest
+
+from tests.turn_support import Rig, pill
+
+
+@pytest.fixture
+def rig(tmp_path):
+    return Rig(tmp_path)
+
+
+def stock(rig, med):
+    return rig.store.stock_get(med["id"])
+
+
+def test_what_now_due_then_next(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    assert rig.ids(rig.turn("which medicine now")) == ["what_now.due"]
+    rig.turn("le li")
+    rig.turn("haan")
+    assert stock(rig, med) == 9
+    rig.clock.at(15, 0)
+    rig.seed(pill("Dolo", slots=("evening",)))
+    assert rig.ids(rig.turn("which medicine now")) == ["what_now.next"]
+
+
+def test_log_dose_needs_yes_and_applies_once(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    assert rig.ids(rig.turn("le li")) == ["dose.confirm_prompt"]
+    assert stock(rig, med) == 10
+    assert rig.ids(rig.turn("haan")) == ["dose.logged"]
+    assert rig.ids(rig.turn("haan")) == ["confirm.expired"]
+    assert stock(rig, med) == 9
+    assert rig.statuses() == ["taken"]
+
+
+def test_yes_after_expiry_changes_nothing(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    rig.turn("le li")
+    rig.clock.current += timedelta(seconds=301)
+    assert rig.ids(rig.turn("haan")) == ["confirm.expired"]
+    assert stock(rig, med) == 10
+    assert rig.statuses() == ["pending"]
+
+
+def test_mixed_answer_asks_again_and_keeps_pending(rig):
+    rig.seed()
+    rig.clock.at(8, 10)
+    rig.turn("le li")
+    result = rig.turn("haan nahi")
+    assert rig.ids(result) == ["confirm.ask_again"]
+    assert result["action"]["type"] == "confirm" and result["action"]["pending_id"]
+    assert rig.ids(rig.turn("haan")) == ["dose.logged"]
+
+
+def test_retro_question_then_no_marks_missed(rig):
+    rig.seed()
+    rig.clock.at(12, 30)
+    result = rig.turn(None, event="app_open")
+    assert rig.ids(result) == ["dose.ask_retro"]
+    assert rig.ids(rig.turn("nahi")) == ["dose.not_taken"]
+    assert rig.statuses() == ["missed"]
+
+
+def test_retro_yes_marks_taken_and_lowers_stock(rig):
+    med = rig.seed()
+    rig.clock.at(12, 30)
+    rig.turn(None, event="app_open")
+    rig.turn("haan")
+    assert rig.statuses() == ["taken"] and stock(rig, med) == 9
+
+
+def test_cancel_retro_waits_for_next_app_open(rig):
+    rig.seed()
+    rig.clock.at(12, 30)
+    rig.turn(None, event="app_open")
+    rig.turn("cancel")
+    assert rig.ids(rig.turn("which medicine now")) != ["dose.ask_retro"]
+    assert rig.ids(rig.turn(None, event="app_open")) == ["dose.ask_retro"]
+
+
+def test_guardian_cannot_answer_patient_retro(rig):
+    rig.seed()
+    rig.clock.at(12, 30)
+    rig.turn(None, event="app_open")
+    assert rig.ids(rig.turn("haan", role="guardian")) == ["not_allowed"]
+    assert rig.statuses() == ["pending"]
+    assert rig.ids(rig.turn("haan")) == ["dose.logged"]
+
+
+def test_guardian_cannot_replace_the_patients_dose_question(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    assert rig.ids(rig.turn("le li")) == ["dose.confirm_prompt"]
+    assert rig.ids(rig.turn("Pan band karo", role="guardian")) == ["not_allowed"]
+    assert rig.ids(rig.turn("haan")) == ["dose.logged"]
+    assert rig.store.get_medicine(med["id"])["active"] and rig.statuses() == ["taken"]
+
+
+def test_yes_cannot_apply_a_question_that_changed_after_it_was_read(rig):
+    med = rig.seed()
+    rig.clock.at(7, 0)
+    rig.turn("stop Pan")
+    read = rig.store.pending_get(rig.pid, rig.clock.now())
+    rig.store.pending_put(rig.pid, "confirm_dose", {"dose_ids": [], "day": "2026-12-05", "slot": "morning"},
+                          rig.clock.now() + timedelta(seconds=60))
+    assert not rig.store.pending_clear(rig.pid, read["kind"], read["expires_at"])
+    assert rig.store.pending_get(rig.pid, rig.clock.now())["kind"] == "confirm_dose"
+    assert rig.store.get_medicine(med["id"])["active"]
+
+
+def test_chat_line_with_digit_is_dropped_and_clean_one_kept(rig):
+    rig.seed()
+    rig.clock.at(8, 10)
+    rig.ctx.router = lambda t, lang, role, meds: {"tool": "what_now", "args": {}, "chat_line": "Take 2 now"}
+    assert {l["kind"] for l in rig.turn("anything")["lines"]} == {"fact"}
+    rig.ctx.router = lambda t, lang, role, meds: {"tool": "what_now", "args": {}, "chat_line": "Stay well today"}
+    lines = rig.turn("anything")["lines"]
+    assert lines[-1]["kind"] == "chat" and lines[-1]["text"] == "Stay well today"
+
+
+def test_liquid_dose_leaves_stock_alone(rig):
+    med = rig.seed(pill("Corex", unit="ml", amount=5), stock=0)
+    rig.clock.at(8, 10)
+    rig.turn("le li")
+    rig.turn("haan")
+    assert rig.statuses() == ["taken"] and rig.store.stock_events(med["id"]) == []
+
+
+def test_stop_medicine_yes_ends_it(rig):
+    med = rig.seed()
+    rig.clock.at(8, 10)
+    rig.store.ensure_doses(rig.pid, rig.clock.now().date())
+    rig.clock.at(7, 0)
+    assert rig.ids(rig.turn("stop Pan")) == ["stop.confirm_prompt"]
+    assert rig.store.get_medicine(med["id"])["active"]
+    assert rig.ids(rig.turn("haan")) == ["stop.done"]
+    row = rig.store.get_medicine(med["id"])
+    assert not row["active"] and row["end_date"] == "2026-12-05"
+    assert rig.statuses() == ["skipped"]
+
+
+def test_stop_medicine_no_changes_nothing(rig):
+    med = rig.seed()
+    rig.turn("stop Pan")
+    rig.turn("nahi")
+    assert rig.store.get_medicine(med["id"])["active"]
+
+
+def test_slot_time_change_bumps_state(rig):
+    before = rig.store.state_version(rig.pid)
+    result = rig.turn("raat ka time badlo 9 baje")
+    assert rig.ids(result) == ["slot.time_changed"]
+    assert rig.store.get_patient(rig.pid)["slot_times"]["night"] == "21:00"
+    result = rig.turn("subah ka time badlo 7 baje")
+    assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "07:00"
+    assert result["state_version"] > before
+
+
+def test_slot_time_without_a_spoken_time_changes_nothing(rig):
+    result = rig.turn("raat ka time badlo")
+    assert rig.ids(result) == ["not_understood"]
+    assert rig.store.get_patient(rig.pid)["slot_times"] == rig.patient["slot_times"]
+
+
+def test_role_limits_and_guardian_tools(rig):
+    rig.seed()
+    assert rig.ids(rig.turn("adherence summary")) == ["not_allowed"]
+    assert rig.ids(rig.turn("adherence summary", role="guardian")) == ["adherence.summary"]
+    assert rig.ids(rig.turn("parivar ko batao")) == ["guardian.notified"]
+    assert [a["kind"] for a in rig.store.list_alerts(rig.pid)] == ["patient_request"]
+
+
+def test_day_and_stock_status(rig):
+    rig.seed()
+    assert rig.ids(rig.turn("aaj ka schedule")) == ["day.header"] + ["day.slot"] * 4
+    assert rig.ids(rig.turn("dawai ka stock")) == ["stock.status"]
+
+
+def test_lines_are_stored_and_audio_url_follows_hosted_voice(tmp_path):
+    hosted = Rig(tmp_path / "a", sarvam_api_key="k")
+    line = hosted.turn("help")["lines"][0]
+    assert hosted.store.spoken_get(line["key"])["text"] == line["text"]
+    assert line["audio_url"] == f"/api/v2/audio/{line['key']}"
+    assert "audio_url" not in Rig(tmp_path / "b").turn("help")["lines"][0]

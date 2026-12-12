@@ -77,11 +77,10 @@ The product pitch changes with this choice. Before: "No AI writes what the patie
 
 **Chosen: hosted for the prototype, behind one interface** so an on device model can replace it later without touching the callers. The interface is `read_image(kind, image_bytes, mime) -> dict` where `kind` is `prescription` or `pack`. Providers:
 
-- `gemini`: model id `gemini-4-hydrogen` through the Python `google-genai` SDK. One `generate_content` call with the image as an inline part, `response_mime_type` set to `application/json`, `response_json_schema` set to our schema, and thinking level `low`. The schema must stay inside the subset the SDK documents for `response_json_schema` (types, enums, items, properties, required, anyOf, min and max, additionalProperties); no regex patterns.
-- `claude`: model `claude-opus-5-5` through the Anthropic SDK with structured outputs (`output_config.format` of type `json_schema`).
+- `openrouter`: every hosted model call goes through OpenRouter (`POST {OPENROUTER_BASE_URL}/chat/completions`, OpenAI compatible, bearer key). One user message holds the instruction text and one `image_url` part carrying the photo as a base64 data URL. `response_format` is `json_schema` with `strict` true and our schema, and `provider.require_parameters` is true so the request only reaches providers that honour it. The model is `OCR_MODEL`, default `google/gemini-4-hydrogen`; a different vision model is a config change. The schema stays inside the strict `json_schema` subset (types, enums, items, properties, required, anyOf, additionalProperties); no regex patterns. Calls use `httpx`; there is no Google or Anthropic SDK.
 - `fixture`: returns canned JSON from `tests/fixtures/ocr/*.json`, found by image hash or file name. Used in tests and in key free emulator demos.
 
-`OCR_PROVIDER` is `auto`, `gemini`, `claude` or `fixture`. With `auto`: Gemini if `GEMINI_API_KEY` is set, else Claude if `ANTHROPIC_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
+`OCR_PROVIDER` is `auto`, `openrouter` or `fixture`. With `auto`: openrouter if `OPENROUTER_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
 
 ### 5.3 Expo Go or a development build
 
@@ -111,8 +110,8 @@ flowchart TD
     E --> F
     F --> G{Pending action for this patient?}
     G -->|yes| H[Resolve: yes or no, dictation text, or image]
-    G -->|no| I{Anthropic key?}
-    I -->|yes| J[Claude tool use: pick one tool]
+    G -->|no| I{OpenRouter key?}
+    I -->|yes| J[LLM tool calling: pick one tool]
     I -->|no| K[Rules router: keyword intents]
     J --> L[Deterministic handler]
     K --> L
@@ -131,7 +130,7 @@ flowchart TD
 |---|---|
 | `app/domain/` | Pure functions: `schedule`, `doses`, `stock`, `escalation`. No I/O. Every function that needs time takes `now` as an argument. |
 | `app/ocr/` | OCR providers behind `read_image`, and fusion of voice and photo results. |
-| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), Claude agent (`claude_agent`), turn orchestrator (`turn`). |
+| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), LLM agent (`llm_agent`), turn orchestrator (`turn`). |
 | `app/stt.py` | Speech to text. Sarvam `saaras:v4` when `SARVAM_API_KEY` is set. |
 | `app/push.py` | Expo push client. |
 | `app/api_v2.py` | The `/api/v2` router, mounted in `app/main.py`. |
@@ -144,7 +143,7 @@ When audio and `SARVAM_API_KEY` are both present, the server calls Sarvam `saara
 
 ### 6.3 Understanding the request
 
-With `ANTHROPIC_API_KEY`, the model chosen by `AGENT_MODEL` (default `claude-haiku-5-5`) is called through the Anthropic Python SDK with tools. Every tool is `strict`, has `additionalProperties` false, and the call forces a tool (`tool_choice` of type `any`) with parallel tool use disabled, so exactly one tool call comes back. Text blocks are discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
+With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `required` with `parallel_tool_calls` false and `provider.require_parameters` true, so exactly one tool call comes back. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
 
 | Tool | Who may use it | What it does |
 |---|---|---|
@@ -156,7 +155,7 @@ With `ANTHROPIC_API_KEY`, the model chosen by `AGENT_MODEL` (default `claude-hai
 | `stock_status` | patient, guardian | Days left per medicine. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian` | patient | The patient asks to tell family; creates a `patient_request` alert. |
-| `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time (confirmed). |
+| `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time at once, only when the transcript itself says the slot and the time (the model's values are checked against the rules parse); otherwise `not_understood`. |
 | `stop_medicine(medicine_id)` | patient, guardian | Reads back one medicine by its fixed pattern and needs a spoken yes. On yes the medicine becomes inactive, its end date is today and its future pending doses become skipped. |
 | `help` | all | Says what can be asked. |
 | `not_understood` | all | Fallback reply. |
@@ -170,7 +169,7 @@ The tool list sent to the model is filtered by the caller's role, so a guardian 
 - `lines`: items of `{key, kind (fact or chat), language, text, audio_url optional}`;
 - `action`: `{type (none, confirm, start_dictation, open_camera), camera_kind (prescription or pack), pending_id}`;
 - `state_version`: an integer that rises on every state change, so the phone knows when to refresh its day strip;
-- `debug`: `{intent, router (claude or rules), stt (sarvam or device), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
+- `debug`: `{intent, router (llm or rules), stt (sarvam or device), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
 
 The exact schemas are in `docs/api/openapi.yaml`, which is the contract; the mobile client types are written from it.
 
@@ -191,7 +190,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `patients` | `id`, `language`, `tz` (default `Asia/Kolkata`), `slot_times` (json) | One per patient device. |
 | `devices` | `id`, `token_hash`, `role` (patient or guardian), `patient_id`, `push_token`, `language`, `created_at` | The token is shown once and stored hashed. A guardian device links to one patient. |
 | `pairing_codes` | `code`, `patient_id`, `expires_at`, `used_at` | 6 digits, 10 minutes, single use. |
-| `medicines` | `id`, `patient_id`, `item` (json, the existing reader item shape), `brand`, `generic`, `start_date`, `end_date` (null when ongoing), `active`, `schedulable`, `source` (voice, photo or both), `created_at` | The item gains two optional keys: `provenance` (field to source) and `conflicts` (field to both values). |
+| `medicines` | `id`, `patient_id`, `item` (json, the existing reader item shape), `brand`, `generic`, `start_date`, `end_date` (null when ongoing), `active`, `schedulable`, `source` (voice, photo or both), `created_at` | The item gains two optional keys: `provenance` (field to source) and `conflicts` (field to both values; stored as a list of `{field, voice, photo}`, served by `GET /medicines` as an object keyed by field). |
 | `dose_events` | `id`, `patient_id`, `medicine_id`, `dose_date`, `slot`, `status` (pending, taken, missed, skipped), `answered_at`, `source` | One row per medicine, date and slot, created when the day is first needed. |
 | `stock` | `medicine_id` (key), `units`, `updated_at` | Units are numeric so half tablets work. |
 | `stock_events` | `id`, `medicine_id`, `delta`, `reason`, `created_at` | Every change, including each taken dose. |
@@ -244,9 +243,9 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 ### 8.5 Escalation and the sweep
 
 - **Missed doses.** Alert the guardian when the doses in a rolling 48 hours that are either missed or not confirmed reach `MISSED_ALERT_THRESHOLD` (default 2). A dose is not confirmed when it is still pending more than 3 hours past its slot (see Unconfirmed in 8.4). A patient who never opens the app therefore triggers the alert the same day. The alert payload gives the two counts separately (`missed_count` and `not_confirmed_count`), and the guardian text (reply id `alert.missed_doses`) says "not confirmed" for the second. At most one such alert per patient per calendar day (patient time zone). The rule is decision D36.
-- **Low stock.** Alert when `days_left` is at most `LOW_STOCK_DAYS` (default 3). Once per medicine until its stock rises.
+- **Low stock.** Alert when `days_left` is at most `LOW_STOCK_DAYS` (default 3). Once per medicine until its stock rises. A medicine whose stock was never entered raises no alert.
 - **Sweep.** `run_sweep(now)` auto marks stale pending doses as missed, evaluates both alert rules and sends pushes. It is called by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret` equal to `SWEEP_SECRET`), and by an in process asyncio loop every `SWEEP_INTERVAL_S` seconds (default 300) when `RUN_SWEEPER=1`. A serverless host uses the endpoint with an external scheduler.
-- **Delivery.** Alerts go out by Expo push when the guardian device has a push token (the Expo service takes up to 100 messages per request), and are always available by polling `GET /api/v2/alerts?since=`. Notification text never contains a medicine name, so nothing sensitive shows on a lock screen. Names are shown inside the app.
+- **Delivery.** Every undelivered alert of the last 48 hours (including a patient's "tell my family" request) goes out by Expo push when the guardian device has a push token (the Expo service takes up to 100 messages per request), and are always available by polling `GET /api/v2/alerts?since=`. Notification text never contains a medicine name, so nothing sensitive shows on a lock screen. Names are shown inside the app.
 
 ## 9. Mobile app
 
@@ -317,7 +316,7 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D19 | Agent voice option B. Pitch becomes "No AI says a medicine, a dose or a time". |
 | D20 | Reminders are in. Reverses `docs/11` "Not doing" and `docs/01` Never. |
 | D21 | Photo reading is in. Reverses `docs/01` Never. |
-| D22 | OCR is hosted behind one interface, with Gemini, Claude and fixture providers. |
+| D22 | OCR is hosted behind one interface, with OpenRouter and fixture providers (the original Gemini and Claude direct providers were replaced by D37). |
 | D23 | Identity by device token. No accounts. Guardian pairs by a 10 minute code. |
 | D24 | Every state change is read back and needs a spoken yes. 5 minute server side expiry. |
 | D25 | No key mode must fully work. Each keyed feature switches on independently. |
@@ -332,3 +331,4 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D34 | Sweep is an endpoint plus an optional in process loop. |
 | D35 | A medicine with no duration said is scheduled as ongoing, not blocked. The gap is read back (`rx.duration_not_said`) and never filled, and `stop_medicine` ends a medicine by voice with a spoken yes. Reason: doctors often omit days for ongoing medicines, so blocking them would silence reminders for the very patients who need them. |
 | D36 | Missed-dose alerts count doses that are missed or not confirmed (pending more than 3 hours past the slot) in the rolling 48 hours. Threshold and once per local day are unchanged. Reason: the guardian needs to know the same day, not only after the patient opens the app or a day passes. |
+| D37 | Every hosted model call (image reading and the agent) goes through OpenRouter, not the Google or Anthropic SDKs. Models are picked by name (`OCR_MODEL`, `AGENT_MODEL`). Reason: one key and one bill for every model; models are picked by name. |

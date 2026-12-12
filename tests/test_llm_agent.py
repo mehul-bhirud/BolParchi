@@ -1,0 +1,158 @@
+"""LLM tool choice through a fake OpenRouter transport: mapping, strict request shape and fallbacks."""
+import json
+
+import httpx
+import pytest
+
+from app.agent import llm_agent, rules
+from app.config import Settings
+from tests.conftest import make_item
+
+MEDS = [{"id": "m-pan-1", "brand": "Pan", "item": make_item(name_heard="Pan", name_core="Pan", name_matched="Pan")},
+        {"id": "m-dolo-2", "brand": "Dolo", "item": make_item(name_heard="Dolo", name_core="Dolo", name_matched="Dolo")}]
+
+
+def settings(**kw):
+    return Settings(data_dir=".", public_base_url="", clinic_name="", openrouter_api_key="k", **kw)
+
+
+def call(name, args, extra_message=None):
+    message = {"role": "assistant", "content": None, "tool_calls": [
+        {"id": "c1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+    message.update(extra_message or {})
+    return {"choices": [{"message": message}]}
+
+
+def client_for(body=None, status=200, raises=None):
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        if raises:
+            raise raises
+        return httpx.Response(status, json=body)
+
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+def choose(body, text="which medicine now", role="patient", **kw):
+    client, seen = client_for(body, **kw)
+    return llm_agent.choose_tool(settings(), text, role, MEDS, "en", client=client), seen
+
+
+def test_tool_call_is_mapped_with_args_and_chat_line():
+    result, _ = choose(call("log_dose", {"slot": "morning", "taken": True, "medicine_ids": ["m-pan-1"],
+                                         "chat_line": "Well done"}))
+    assert result == {"tool": "log_dose", "chat_line": "Well done",
+                      "args": {"slot": "morning", "taken": True, "medicine_ids": ["m-pan-1"]}}
+
+
+def test_null_optional_arguments_are_dropped():
+    result, _ = choose(call("log_dose", {"slot": None, "taken": True, "medicine_ids": None, "chat_line": None}))
+    assert result == {"tool": "log_dose", "args": {"taken": True}, "chat_line": None}
+
+
+def test_request_is_strict_and_forces_one_tool():
+    _, seen = choose(call("what_now", {"chat_line": None}))
+    body = seen[0]
+    assert body["model"] == "anthropic/claude-haiku-5.5"
+    assert body["tool_choice"] == "required" and body["parallel_tool_calls"] is False
+    assert body["provider"] == {"require_parameters": True}
+    assert body["tools"] and all(t["type"] == "function" and t["function"]["strict"] is True
+                                 and t["function"]["parameters"]["additionalProperties"] is False
+                                 for t in body["tools"])
+    for tool in body["tools"]:
+        params = tool["function"]["parameters"]
+        assert set(params["required"]) == set(params["properties"])
+    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+    assert body["messages"][1]["content"] == "which medicine now"
+
+
+def test_request_carries_no_medicine_name():
+    _, seen = choose(call("what_now", {"chat_line": None}), text="stop the tablet")
+    raw = json.dumps(seen[0])
+    assert "Pan" not in raw and "Dolo" not in raw
+    assert "m-pan-1" in raw
+
+
+@pytest.mark.parametrize("role,absent", [("guardian", {"log_dose", "notify_guardian"}),
+                                          ("patient", {"adherence_summary"})])
+def test_tools_are_filtered_by_role(role, absent):
+    _, seen = choose(call("what_now", {"chat_line": None}), role=role)
+    offered = {t["function"]["name"] for t in seen[0]["tools"]}
+    assert not offered & absent and "what_now" in offered
+
+
+@pytest.mark.parametrize("body", [
+    {"choices": [{"message": {"role": "assistant", "content": "Take Pan now."}}]},
+    call("what_now", {"chat_line": None}, {"tool_calls": []}),
+    call("no_such_tool", {}),
+    call("adherence_summary", {"chat_line": None}),
+    call("stop_medicine", {"medicine_id": "m-unknown", "chat_line": None}),
+    call("log_dose", {"slot": "morning", "taken": True, "medicine_ids": ["m-unknown"], "chat_line": None}),
+    call("log_dose", {"slot": "dawn", "taken": True, "medicine_ids": None, "chat_line": None}),
+    call("set_slot_time", {"slot": "night", "time": "25:99", "chat_line": None}),
+    call("what_now", {"chat_line": None, "extra": 1}),
+    call("what_now", {"chat_line": 7}),
+])
+def test_bad_replies_fall_back_to_the_rules_router(body):
+    result, _ = choose(body, text="abhi kaun si dawai")
+    assert result["tool"] == rules.route("abhi kaun si dawai", "en", "patient", MEDS)["tool"] == "what_now"
+    assert result["chat_line"] is None
+
+
+def test_malformed_argument_json_falls_back():
+    body = call("what_now", {})
+    body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = "{not json"
+    result, _ = choose(body, text="abhi kaun si dawai")
+    assert result["tool"] == "what_now" and result["chat_line"] is None
+
+
+@pytest.mark.parametrize("kwargs", [{"raises": httpx.ConnectError("down")}, {"status": 429, "body": {"error": {}}}])
+def test_provider_errors_fall_back(kwargs):
+    kwargs.setdefault("body", None)
+    result, _ = choose(**kwargs, text="abhi kaun si dawai")
+    assert result["tool"] == "what_now"
+
+
+def test_text_content_next_to_a_tool_call_is_discarded():
+    result, _ = choose(call("help", {"chat_line": None}, {"content": "Take Pan 40 now"}))
+    assert result == {"tool": "help", "args": {}, "chat_line": None}
+
+
+def test_stop_medicine_uses_the_name_matched_on_the_server():
+    result, _ = choose(call("stop_medicine", {"medicine_id": "m-dolo-2", "chat_line": None}), text="Pan band karo")
+    assert result["tool"] == "stop_medicine" and result["args"] == {"medicine_id": "m-pan-1"}
+
+
+def test_set_slot_time_is_mapped():
+    result, _ = choose(call("set_slot_time", {"slot": "night", "time": "21:30", "chat_line": None}))
+    assert result["args"] == {"slot": "night", "time": "21:30"}
+
+
+def test_turn_uses_the_llm_router_and_filters_its_chat_line(tmp_path):
+    from tests.turn_support import Rig, pill
+
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    rig.seed(pill("Pan"))
+    rig.clock.at(8, 10)
+    rig.ctx.llm_client, _ = client_for(call("what_now", {"chat_line": "Take Pan 40 now"}))
+    result = rig.turn("hmm what do I take")
+    assert rig.ids(result) == ["what_now.due"] and result["debug"]["router"] == "llm"
+    assert all(line["kind"] == "fact" for line in result["lines"])
+    rig.ctx.llm_client, _ = client_for(call("what_now", {"chat_line": "Good, keep going"}))
+    last = rig.turn("hmm what do I take")["lines"][-1]
+    assert (last["kind"], last["text"]) == ("chat", "Good, keep going")
+
+
+def test_llm_invented_slot_time_is_not_applied(tmp_path):
+    from tests.turn_support import Rig
+
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    before = rig.store.get_patient(rig.pid)["slot_times"]
+    rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "22:00", "chat_line": None}))
+    assert rig.ids(rig.turn("change my night time")) == ["not_understood"]
+    assert rig.store.get_patient(rig.pid)["slot_times"] == before
+    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["not_understood"]
+    rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "21:00", "chat_line": None}))
+    assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["slot.time_changed"]
