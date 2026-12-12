@@ -152,3 +152,14 @@ def test_provider_error_in_a_prescription_photo_keeps_pending(rig):
     rig.ctx.reader = broken
     result = to_readback(rig)
     assert rig.ids(result) == ["ocr.failed"] and result["action"]["camera_kind"] == "prescription"
+
+
+def test_demo_default_reads_an_unknown_photo_as_the_sample_prescription(tmp_path):
+    rig = Rig(tmp_path, ocr_fixture_default=True)
+    result = to_readback(rig, b"not a fixture photo")
+    assert "regimen.confirm_prompt" in rig.ids(result) and "Telma" in str(result)
+
+
+def test_unknown_photo_without_demo_default_is_could_not_read(rig):
+    result = to_readback(rig, b"not a fixture photo")
+    assert rig.ids(result) == ["ocr.failed"]

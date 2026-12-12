@@ -3,6 +3,7 @@
 The provider is chosen from settings: OpenRouter or canned fixtures.
 """
 
+import functools
 import os
 from types import SimpleNamespace
 
@@ -21,6 +22,7 @@ def _env_settings():
         ocr_provider=(env("OCR_PROVIDER") or "auto").strip().lower(),
         openrouter_api_key=(env("OPENROUTER_API_KEY") or "").strip(),
         ocr_model=(env("OCR_MODEL") or "").strip(),
+        ocr_fixture_default=(env("OCR_FIXTURE_DEFAULT") or "").strip().lower() in ("1", "true", "yes"),
         openrouter_base_url=(env("OPENROUTER_BASE_URL") or "").strip(),
     )
 
@@ -45,6 +47,8 @@ def get_reader(settings=None, client=None):
             model=getattr(settings, "ocr_model", "") or DEFAULT_MODEL,
             base_url=getattr(settings, "openrouter_base_url", "") or DEFAULT_BASE_URL,
             client=client)
+    if getattr(settings, "ocr_fixture_default", False):
+        return functools.partial(fixture.read, demo_default=True)
     return fixture.read
 
 

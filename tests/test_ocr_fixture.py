@@ -45,5 +45,5 @@ def test_every_fixture_validates_against_its_schema():
     files = sorted(FIXTURES.glob("*.json"))
     assert len(files) >= 4
     for path in files:
-        kind = "prescription" if path.name.startswith("prescription") else "pack"
+        kind = "prescription" if "prescription" in path.name else "pack"
         assert errors(SCHEMAS[kind], json.loads(path.read_text(encoding="utf-8"))) == [], path.name

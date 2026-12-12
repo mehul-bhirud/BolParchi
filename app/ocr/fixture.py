@@ -28,8 +28,11 @@ def _marker_name(image_bytes: bytes):
     return name if _NAME.match(name) else None
 
 
-def read(kind: str, image_bytes: bytes, mime: str, directory: Path | None = None) -> dict:
-    """Return the canned result for this image, or raise OcrFailed('ocr_no_fixture')."""
+def read(kind: str, image_bytes: bytes, mime: str, directory: Path | None = None,
+         demo_default: bool = False) -> dict:
+    """Return the canned result for this image, or raise OcrFailed('ocr_no_fixture').
+
+    With demo_default, an unknown image reads as the sample prescription or pack."""
     root = directory or fixture_dir()
     stems = [hashlib.sha256(image_bytes).hexdigest()]
     name = _marker_name(image_bytes)
@@ -39,4 +42,7 @@ def read(kind: str, image_bytes: bytes, mime: str, directory: Path | None = None
         path = root / f"{stem}.json"
         if path.is_file():
             return json.loads(path.read_text(encoding="utf-8"))
+    demo = root / f"demo_{kind}.json"
+    if demo_default and demo.is_file():
+        return json.loads(demo.read_text(encoding="utf-8"))
     raise OcrFailed("ocr_no_fixture", "no fixture matches this image")

@@ -38,6 +38,8 @@ class Settings:
     agent_model: str = "anthropic/claude-haiku-5.5"
     ocr_model: str = "google/gemini-4-hydrogen"
     ocr_choice: str = "auto"
+    # Demo only: unknown photos read as a sample prescription or pack when no fixture matches.
+    ocr_fixture_default: bool = False
     sweep_secret: str = ""
     run_sweeper: bool = False
     sweep_interval_s: int = 300
@@ -114,6 +116,7 @@ def load_settings() -> Settings:
         agent_model=_env("AGENT_MODEL") or "anthropic/claude-haiku-5.5",
         ocr_model=_env("OCR_MODEL") or "google/gemini-4-hydrogen",
         ocr_choice=_env("OCR_PROVIDER").lower() if _env("OCR_PROVIDER").lower() in OCR_CHOICES else "auto",
+        ocr_fixture_default=_env("OCR_FIXTURE_DEFAULT").lower() in ("1", "true", "yes"),
         sweep_secret=_env("SWEEP_SECRET"),
         run_sweeper=_env("RUN_SWEEPER") == "1",
         sweep_interval_s=_int("SWEEP_INTERVAL_S", 300, 1),
