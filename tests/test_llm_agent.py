@@ -42,9 +42,17 @@ def choose(body, text="which medicine now", role="patient", **kw):
 
 def test_tool_call_is_mapped_with_args_and_chat_line():
     result, _ = choose(call("log_dose", {"slot": "morning", "taken": True, "medicine_ids": ["m-pan-1"],
-                                         "chat_line": "Well done"}))
+                                         "chat_line": "Well done"}), text="Pan le li subah")
     assert result == {"tool": "log_dose", "chat_line": "Well done",
                       "args": {"slot": "morning", "taken": True, "medicine_ids": ["m-pan-1"]}}
+
+
+def test_log_dose_ids_the_model_guessed_are_ignored():
+    guessed = call("log_dose", {"slot": None, "taken": True, "medicine_ids": ["m-dolo-2"], "chat_line": None})
+    result, _ = choose(guessed, text="le li")
+    assert result["tool"] == "log_dose" and result["args"] == {"taken": True}
+    result, _ = choose(guessed, text="Pan le li")
+    assert result["args"] == {"taken": True}
 
 
 def test_null_optional_arguments_are_dropped():
@@ -123,6 +131,11 @@ def test_text_content_next_to_a_tool_call_is_discarded():
 def test_stop_medicine_uses_the_name_matched_on_the_server():
     result, _ = choose(call("stop_medicine", {"medicine_id": "m-dolo-2", "chat_line": None}), text="Pan band karo")
     assert result["tool"] == "stop_medicine" and result["args"] == {"medicine_id": "m-pan-1"}
+
+
+def test_stop_medicine_without_a_spoken_name_is_not_understood():
+    result, _ = choose(call("stop_medicine", {"medicine_id": "m-dolo-2", "chat_line": None}), text="stop it now")
+    assert result["tool"] == "not_understood" and result["args"] == {}
 
 
 def test_set_slot_time_is_mapped():
