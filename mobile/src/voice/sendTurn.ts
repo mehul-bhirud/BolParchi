@@ -35,3 +35,9 @@ export function nextStep(r: TurnResponse): NextStep {
   if (a.type === "open_camera") return { kind: "camera", camera: a.camera_kind ?? "prescription", pendingId: a.pending_id };
   return { kind: "none" };
 }
+
+// Audio alone is worth a turn only when the server transcribes it; otherwise an empty transcript is dropped.
+export function shouldSubmit(said: string, audioUri: string | undefined, stt: "sarvam" | "device"): boolean {
+  if (said.trim()) return true;
+  return !!audioUri && stt === "sarvam";
+}

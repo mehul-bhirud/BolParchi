@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { capture } from "../camera/capture";
 import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
-import { nextStep, sendTurn } from "./sendTurn";
+import { nextStep, sendTurn, shouldSubmit } from "./sendTurn";
 
 export interface Exchange {
   said: string;
@@ -15,13 +15,15 @@ export interface Exchange {
 
 interface Options {
   language: Language;
+  // How the server turns audio into text; "device" means audio without a transcript is dropped.
+  serverStt?: "sarvam" | "device";
   // When set, the transcript goes here and no turn is sent (used for spoken codes).
   onTranscript?: (text: string) => void;
   onExchange?: (exchange: Exchange) => void;
   onError?: (message: string) => void;
 }
 
-export function useVoiceButton({ language, onTranscript, onExchange, onError }: Options) {
+export function useVoiceButton({ language, serverStt = "device", onTranscript, onExchange, onError }: Options) {
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [interim, setInterim] = useState("");
@@ -34,11 +36,24 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
   const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
   const pendingId = useRef<string | null>(null);
+  // Drops an open speech session so its end event cannot submit a stale turn.
+  const cancelListening = useCallback(() => {
+    if (!owner.current) return;
+    owner.current = false;
+    finals.current = "";
+    partial.current = "";
+    audioUri.current = undefined;
+    setInterim("");
+    setListening(false);
+    ExpoSpeechRecognitionModule.abort();
+  }, []);
+
   const handleRef = useRef<(said: string, response: TurnResponse) => Promise<void>>(async () => undefined);
 
   // Sends a photo as an image turn answering the open pending action.
   const sendPhoto = useCallback(
     async (camera: "prescription" | "pack", pending: string | null) => {
+      cancelListening();
       const photo = await capture(camera);
       if (!photo) return;
       setBusy(true);
@@ -51,7 +66,7 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
         onError?.(e instanceof Error ? e.message : "Something went wrong");
       }
     },
-    [onError],
+    [onError, cancelListening],
   );
 
   const handleResponse = useCallback(
@@ -117,9 +132,9 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
     partial.current = "";
     audioUri.current = undefined;
     setInterim("");
-    if (!said && !uri) return;
-    if (onTranscript) onTranscript(said);
-    else void submit(said, uri);
+    if (onTranscript) {
+      if (said || uri) onTranscript(said);
+    } else if (shouldSubmit(said, uri, serverStt)) void submit(said, uri);
   });
 
   const start = useCallback(async (auto = false) => {
@@ -167,6 +182,7 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
   const sendTyped = useCallback(
     async (text: string) => {
       if (!text.trim()) return;
+      cancelListening();
       setBusy(true);
       try {
         const response = await sendTurn(api, { transcript: text, pendingId: pendingId.current });
@@ -177,12 +193,13 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
         onError?.(e instanceof Error ? e.message : "Something went wrong");
       }
     },
-    [handleResponse, onError],
+    [handleResponse, onError, cancelListening],
   );
 
   // A turn with no speech, for events such as a tapped reminder.
   const sendEvent = useCallback(
     async (event: TurnEvent) => {
+      cancelListening();
       setBusy(true);
       try {
         const response = await sendTurn(api, { event });
@@ -193,7 +210,7 @@ export function useVoiceButton({ language, onTranscript, onExchange, onError }: 
         onError?.(e instanceof Error ? e.message : "Something went wrong");
       }
     },
-    [handleResponse, onError],
+    [handleResponse, onError, cancelListening],
   );
 
   return { listening, busy, interim, press, release, sendTyped, sendEvent };

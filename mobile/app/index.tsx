@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { api, type Config } from "../src/api";
 import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
@@ -18,8 +19,14 @@ export default function Home() {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const [stt, setStt] = useState<Config["stt"]>("device");
+  useEffect(() => {
+    api.config().then((c) => setStt(c.stt), () => undefined);
+  }, []);
+
   const voice = useVoiceButton({
     language: me?.device.language ?? "en",
+    serverStt: stt,
     onExchange: (e) => {
       setError(null);
       setExchange(e);

@@ -22,7 +22,7 @@ import { resizeTarget } from "../src/camera/resize.ts";
 import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
 import type { Alert, TurnResponse } from "../src/api/types.ts";
 import { alertLine, daysLeftText, isLowStock, needsRefresh, slotMark } from "../src/home/view.ts";
-import { nextStep, sendTurn } from "../src/voice/sendTurn.ts";
+import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
 
 const times = { morning: "08:00", afternoon: "13:30", evening: "18:00", night: "21:05" };
@@ -94,6 +94,10 @@ const withAction = (type: TurnResponse["action"]["type"], camera_kind: "prescrip
 assert.deepEqual(nextStep(withAction("none", null, null)), { kind: "none" });
 assert.deepEqual(nextStep(withAction("start_dictation", null, "p1")), { kind: "listen" });
 assert.deepEqual(nextStep(withAction("confirm", null, "p2")), { kind: "listen" });
+assert.equal(shouldSubmit("haan", undefined, "device"), true);
+assert.equal(shouldSubmit("", "file:///a.wav", "device"), false);
+assert.equal(shouldSubmit("", "file:///a.wav", "sarvam"), true);
+assert.equal(shouldSubmit("  ", undefined, "sarvam"), false);
 assert.deepEqual(nextStep(withAction("open_camera", "pack", "p3")), { kind: "camera", camera: "pack", pendingId: "p3" });
 
 // An image turn sends the pending id in context, a plain turn does not.
