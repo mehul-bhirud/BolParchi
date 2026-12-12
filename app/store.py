@@ -118,7 +118,8 @@ CREATE TABLE IF NOT EXISTS alerts (
     kind TEXT NOT NULL,
     payload TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    delivered_at TEXT
+    delivered_at TEXT,
+    dedupe_key TEXT
 );
 CREATE TABLE IF NOT EXISTS recordings (
     id {event_id},
@@ -142,6 +143,11 @@ def _now() -> str:
 def _iso(moment: datetime) -> str:
     """UTC text in one fixed shape, so stored times compare correctly as strings."""
     return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def _alert_stamp(moment: datetime) -> str:
+    """Like `_iso` but with microseconds, so alerts made in one second still order against a cursor."""
+    return moment.astimezone(timezone.utc).isoformat(timespec="microseconds")
 
 
 PAIRING_SECONDS = 600
@@ -181,12 +187,13 @@ class Store:
                 if statement.strip():
                     conn.execute(statement)
         # Databases created before these columns existed get them added.
-        for column in ("clinic_label", "repeat_of"):
-            self._add_column(column)
+        for table, column in (("cards", "clinic_label"), ("cards", "repeat_of"), ("alerts", "dedupe_key")):
+            self._add_column(table, column)
+        self._run("CREATE UNIQUE INDEX IF NOT EXISTS uq_alert_dedupe ON alerts (patient_id, dedupe_key)")
 
-    def _add_column(self, column: str) -> None:
+    def _add_column(self, table: str, column: str) -> None:
         try:
-            self._run(f"ALTER TABLE cards ADD COLUMN {column} TEXT")
+            self._run(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
         except sqlite3.OperationalError as exc:
             if "duplicate column" not in str(exc):
                 raise
@@ -465,7 +472,7 @@ class Store:
         if row is None:
             return None
         if row["expires_at"] <= _iso(now):
-            self.pending_clear(patient_id)
+            self.pending_clear(patient_id, row["kind"], row["expires_at"])
             return None
         row["payload"] = json.loads(row["payload"])
         return row
@@ -490,10 +497,15 @@ class Store:
         row["payload"] = json.loads(row["payload"])
         return row
 
-    def add_alert(self, patient_id: str, kind: str, payload: dict, now: datetime) -> dict:
-        stamp = _iso(now)
-        self._run("INSERT INTO alerts (patient_id, kind, payload, created_at) VALUES (?, ?, ?, ?)",
-                  (patient_id, kind, json.dumps(payload), stamp))
+    def add_alert(self, patient_id: str, kind: str, payload: dict, now: datetime,
+                  dedupe_key: str | None = None) -> dict | None:
+        """Store an alert; with a `dedupe_key` already used for this patient nothing is stored and None returns."""
+        stamp = _alert_stamp(now)
+        made = self._run("INSERT INTO alerts (patient_id, kind, payload, created_at, dedupe_key)"
+                         " VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                         (patient_id, kind, json.dumps(payload), stamp, dedupe_key), "count")
+        if not made:
+            return None
         row = self._run("SELECT * FROM alerts WHERE patient_id = ? AND kind = ? AND created_at = ?"
                         " ORDER BY id DESC", (patient_id, kind, stamp), "one")
         return self._alert(row)
@@ -502,7 +514,7 @@ class Store:
         """Alerts created strictly after `since`, oldest first. With no `since`, the latest 50."""
         if since is not None:
             rows = self._run("SELECT * FROM alerts WHERE patient_id = ? AND created_at > ? ORDER BY id",
-                             (patient_id, _iso(since)), "all")
+                             (patient_id, _alert_stamp(since)), "all")
         else:
             rows = self._run("SELECT * FROM alerts WHERE patient_id = ? ORDER BY id DESC LIMIT 50",
                              (patient_id,), "all")[::-1]
@@ -541,8 +553,8 @@ class PostgresStore(Store):
     placeholder = "%s"
     event_id = "BIGSERIAL PRIMARY KEY"
 
-    def _add_column(self, column: str) -> None:
-        self._run(f"ALTER TABLE cards ADD COLUMN IF NOT EXISTS {column} TEXT")
+    def _add_column(self, table: str, column: str) -> None:
+        self._run(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} TEXT")
 
     def __init__(self, database_url: str):
         import psycopg   # only needed when DATABASE_URL is set

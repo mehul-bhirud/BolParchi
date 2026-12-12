@@ -44,10 +44,11 @@ def _missed_alert(store, settings, patient, rows, now):
                   for a in _all_alerts(store, patient["id"]))
     if not escalation.missed_alert_due(counts, alerted, settings.missed_alert_threshold):
         return 0
-    store.add_alert(patient["id"], "missed_doses",
-                    {"missed_count": counts["missed"], "not_confirmed_count": counts["not_confirmed"],
-                     "window_hours": int(escalation.ROLLING_WINDOW.total_seconds() // 3600)}, now)
-    return 1
+    made = store.add_alert(patient["id"], "missed_doses",
+                           {"missed_count": counts["missed"], "not_confirmed_count": counts["not_confirmed"],
+                            "window_hours": int(escalation.ROLLING_WINDOW.total_seconds() // 3600)}, now,
+                           dedupe_key=f"missed:{today.isoformat()}")
+    return 1 if made else 0
 
 
 def _low_stock_alerts(store, settings, patient, now):
@@ -67,8 +68,10 @@ def _low_stock_alerts(store, settings, patient, now):
             e["delta"] > 0 and e["created_at"] > last["created_at"] for e in events)
         days = stock_rules.days_left(units, med["item"])
         if escalation.low_stock_due(days, settings.low_stock_days, since_rise):
-            store.add_alert(patient["id"], "low_stock", {"medicine_id": med["id"], "days_left": days}, now)
-            made += 1
+            refill = max((e["id"] for e in events if e["delta"] > 0), default=0)
+            if store.add_alert(patient["id"], "low_stock", {"medicine_id": med["id"], "days_left": days}, now,
+                               dedupe_key=f"low_stock:{med['id']}:{refill}"):
+                made += 1
     return made
 
 

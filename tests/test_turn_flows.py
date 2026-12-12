@@ -163,3 +163,29 @@ def test_demo_default_reads_an_unknown_photo_as_the_sample_prescription(tmp_path
 def test_unknown_photo_without_demo_default_is_could_not_read(rig):
     result = to_readback(rig, b"not a fixture photo")
     assert rig.ids(result) == ["ocr.failed"]
+
+
+def test_unreadable_photo_result_keeps_the_dictation_pending(rig):
+    bad = {"medicines": [{"name": "", "strength": None, "amount": 1, "unit": "tablet", "slots": ["night"],
+                          "food": None, "duration_days": 3, "notes": None}]}
+    rig.ctx.reader = lambda kind, image, mime: bad
+    result = to_readback(rig)
+    assert result["action"]["camera_kind"] == "prescription" and "regimen.readback" not in rig.ids(result)
+    rig.ctx.reader = None
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    assert "regimen.confirm_prompt" in rig.ids(result)
+
+
+def test_pack_with_a_different_strength_is_not_matched(rig):
+    rig.seed(pill("Pan", strength="20 mg"))
+    rig.turn("stock add karna hai")
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.no_match"]
+
+
+def test_pack_strength_picks_the_right_one_of_two_pans(rig):
+    rig.seed(pill("Pan", strength="20 mg"))
+    big = rig.seed(pill("Pan", strength="40 mg", slots=("night",)), stock=0)
+    rig.turn("stock add karna hai")
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback"]
+    rig.turn("haan")
+    assert rig.store.stock_get(big["id"]) == 30

@@ -173,3 +173,39 @@ def test_config_in_no_key_mode(api):
     assert sorted(body.pop("languages")) == ["bn", "en", "hi", "mr"]
     assert body == {"router": "rules", "stt": "device", "ocr": "fixture", "tts": "device", "push": True,
                     "api_version": "2.0.0"}
+
+
+def _multipart(parts, boundary="bnd"):
+    out = b""
+    for name, data in parts:
+        out += (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="f.bin"\r\n'
+                "Content-Type: application/octet-stream\r\n\r\n").encode() + data + b"\r\n"
+    return out + f"--{boundary}--\r\n".encode()
+
+
+def _chunks(total, size=1024 * 1024):
+    """A valid multipart body (one big file part) sent as a stream with no Content-Length."""
+    def gen():
+        yield _multipart([("audio", b"")])[:-len(b"\r\n--bnd--\r\n")]
+        for _ in range(total // size):
+            yield b"\0" * size
+        yield b"\r\n--bnd--\r\n"
+    return gen()
+
+
+def test_chunked_turn_upload_is_capped_while_streaming(api):
+    headers = {**api.headers("patient"), "Content-Type": "multipart/form-data; boundary=bnd"}
+    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(20 * 1024 * 1024))
+    assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
+
+
+def test_turn_checks_the_token_before_reading_the_body(api):
+    headers = {"Content-Type": "multipart/form-data; boundary=bnd"}
+    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(20 * 1024 * 1024))
+    assert r.status_code == 401
+
+
+def test_turn_accepts_at_most_three_files(api):
+    headers = {**api.headers("patient"), "Content-Type": "multipart/form-data; boundary=bnd"}
+    r = api.client.post("/api/v2/turn", headers=headers, content=_multipart([("extra", b"x")] * 4))
+    assert r.status_code == 400

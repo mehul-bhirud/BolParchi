@@ -219,3 +219,38 @@ def test_slots_before_saving_are_not_created_on_the_start_date(store, patient):
     assert [d["slot"] for d in today] == ["night"]
     tomorrow = store.ensure_doses(patient["id"], date(2026, 12, 6))
     assert len(tomorrow) == 4
+
+
+def test_alert_cursor_sees_an_alert_made_in_the_same_second(store, patient):
+    first = store.add_alert(patient["id"], "patient_request", {}, NOW)
+    store.add_alert(patient["id"], "patient_request", {}, NOW + timedelta(milliseconds=400))
+    later = store.list_alerts(patient["id"], datetime.fromisoformat(first["created_at"]))
+    assert [a["id"] for a in later] != [] and first["id"] not in [a["id"] for a in later]
+    assert len(later) == 1
+
+
+def test_alert_with_the_same_key_is_stored_once(store, patient):
+    one = store.add_alert(patient["id"], "missed_doses", {}, NOW, dedupe_key="missed:2026-12-05")
+    again = store.add_alert(patient["id"], "missed_doses", {}, NOW, dedupe_key="missed:2026-12-05")
+    assert one is not None and again is None
+    assert len(store.list_alerts(patient["id"], None)) == 1
+    assert store.add_alert(patient["id"], "missed_doses", {}, NOW, dedupe_key="missed:2026-12-06")
+
+
+def test_expired_pending_read_does_not_delete_a_row_written_meanwhile(store, patient):
+    pid = patient["id"]
+    store.pending_put(pid, "confirm_stop", {"medicine_id": "m"}, NOW)
+    real = store._run
+
+    def racing(sql, params=(), fetch=None):
+        row = real(sql, params, fetch)
+        if sql.startswith("SELECT * FROM pending_actions"):
+            store.pending_put(pid, "confirm_regimen", {"items": []}, NOW + timedelta(minutes=5))
+        return row
+
+    store._run = racing
+    try:
+        assert store.pending_get(pid, NOW + timedelta(minutes=1)) is None
+    finally:
+        store._run = real
+    assert store.pending_get(pid, NOW + timedelta(minutes=2))["kind"] == "confirm_regimen"

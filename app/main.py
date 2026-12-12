@@ -34,7 +34,6 @@ APP_DIR = Path(__file__).parent
 STATIC_DIR = APP_DIR / "static"
 
 MAX_BODY_BYTES = 64 * 1024
-MAX_TURN_BODY_BYTES = 16 * 1024 * 1024
 MAX_ITEMS = 12
 MAX_TEXT = 2000
 
@@ -327,12 +326,19 @@ def create_app(settings: Settings | None = None, tts_client=None, *, clock=None,
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        is_turn = request.url.path == "/api/v2/turn"
         length = request.headers.get("content-length")
-        limit = MAX_TURN_BODY_BYTES if request.url.path == "/api/v2/turn" else MAX_BODY_BYTES
+        limit = api_v2.MAX_TURN_BODY_BYTES if is_turn else MAX_BODY_BYTES
+        too_large = JSONResponse({"error": {"code": "too_large", "message": "request too large"}},
+                                 status_code=413)
+        if is_turn and api_v2.device_for(app.state.store, request.headers.get("authorization")) is None:
+            return JSONResponse({"error": {"code": "unauthorized", "message": "missing or unknown device token"}},
+                                status_code=401)
         if length and length.isdigit() and int(length) > limit:
-            return JSONResponse({"error": {"code": "too_large", "message": "request too large"}},
-                                status_code=413)
+            return too_large
         response = await call_next(request)
+        if is_turn and response.status_code == 413 and response.media_type != "application/json":
+            return too_large
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         if request.url.path.startswith(("/c/", "/api/cards/", "/k/")):

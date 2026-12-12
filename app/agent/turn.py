@@ -13,7 +13,8 @@ from app.ocr import fusion
 from app.reader import new_item
 
 PENDING_SECONDS = 300
-YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop")
+YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
+                "confirm_slot_time")
 DOSE_KINDS = ("retro", "confirm_dose")
 ADHERENCE_DAYS = 7
 
@@ -82,13 +83,21 @@ class _Turn:
         return out
 
     def open_pending(self, kind, payload):
-        self.store.pending_put(self.pid, kind, payload, self.now + timedelta(seconds=PENDING_SECONDS))
+        owner = {"device_id": self.device["id"]}
+        self.store.pending_put(self.pid, kind, {**payload, **owner}, self.now + timedelta(seconds=PENDING_SECONDS))
 
-    def claim(self):
-        """True for the one caller that removes the open pending action."""
+    def _owns(self, pending):
+        """True when this device opened the pending action (older rows count as the patient's)."""
+        owner = pending["payload"].get("device_id")
+        return owner == self.device["id"] if owner else self.role == "patient"
+
+    def claim(self, mark=None):
+        """True for the one caller that removes the open pending action. `mark` drops lines built so far on failure."""
         row = self.pending
         if row and self.store.pending_clear(self.pid, row["kind"], row["expires_at"]):
             return True
+        if mark:
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
         self.say("confirm.expired")
         return False
 
@@ -107,18 +116,19 @@ class _Turn:
         pending = self.pending = self.store.pending_get(self.pid, self.now)
         if self.event == "app_open":
             self.ctx.retro_snooze.discard(self.pid)
-        if pending and self._stale(pending):
+        foreign = bool(pending) and not self._owns(pending)
+        if pending and not foreign and self._stale(pending):
             self.intent = "stale_pending"
             self.say("confirm.expired")
-        elif pending and self._guardian_blocked(pending):
+        elif foreign and self.text and self._answering():
             self.intent = "not_allowed"
             self.say("not_allowed")
-        elif pending and not self._ignored_by_guardian(pending):
+        elif pending and not foreign:
             self.intent = "resolve_" + pending["kind"]
             self._resolve(pending)
         elif self._ask_retro():
             self.intent = "retro_ask"
-        elif self.text and rules.yes_no(self.text, self.lang) == "yes":
+        elif self._bare_yes():
             self.intent = "stale_yes"
             self.say("confirm.expired")
         elif self.text:
@@ -137,14 +147,14 @@ class _Turn:
     def _answering(self):
         return rules.yes_no(self.text, self.lang) != "unclear" or rules.is_cancel(self.text, self.lang)
 
-    def _guardian_blocked(self, pending):
-        return self.role != "patient" and pending["kind"] in DOSE_KINDS and self._answering()
+    def _bare_yes(self):
+        """A yes with no request in it, so there is nothing to route."""
+        if not self.text or rules.yes_no(self.text, self.lang) != "yes":
+            return False
+        return rules.route(self.text, self.lang, self.role, []).get("tool") == "not_understood"
 
-    def _ignored_by_guardian(self, pending):
-        return self.role != "patient" and pending["kind"] in DOSE_KINDS
-
-    def _dose_question_open(self):
-        return bool(self.pending and self.pending["kind"] in DOSE_KINDS)
+    def _foreign_pending_open(self):
+        return bool(self.pending and not self._owns(self.pending))
 
     def _response(self):
         out_lines = []
@@ -152,7 +162,7 @@ class _Turn:
             out_lines.append(self._line(kind, text))
         pending = self.store.pending_get(self.pid, self.now)
         action = {"type": "none", "camera_kind": None, "pending_id": None}
-        if pending:
+        if pending and self._owns(pending):
             action["pending_id"] = _pending_id(self.pid, pending)
             kind = pending["kind"]
             if kind == "dictation":
@@ -212,6 +222,8 @@ class _Turn:
             return self._save_regimen(payload)
         if kind == "confirm_stock":
             return self._save_stock(payload)
+        if kind == "confirm_slot_time":
+            return self._save_slot_time(payload)
         medicine_id = payload["medicine_id"]
         self.store.deactivate_medicine(medicine_id, self.now)
         self.say("stop.done", item=self.item(medicine_id))
@@ -241,7 +253,7 @@ class _Turn:
         return [d for d in rows if (d["dose_date"], d["slot"]) == (first["dose_date"], first["slot"])]
 
     def _ask_retro(self):
-        if self.role != "patient" or self.event not in ("press", "app_open"):
+        if self.role != "patient" or self.event not in ("press", "app_open") or self.pending:
             return False
         if self.pid in self.ctx.retro_snooze:
             return False
@@ -262,7 +274,7 @@ class _Turn:
             tool = "not_understood"
         elif not rules.allowed(self.role, tool):
             tool = "not_allowed"
-        elif tool in _OPENS_PENDING and self.role != "patient" and self._dose_question_open():
+        elif tool in _OPENS_PENDING and self._foreign_pending_open():
             tool = "not_allowed"
         self.intent = tool
         getattr(self, _HANDLERS[tool])(args, tool)
@@ -314,7 +326,8 @@ class _Turn:
         ids = args.get("medicine_ids")
         if slot:
             pool = [d for d in pending if d["slot"] == slot and
-                    (self.now - schedule.dose_datetime(d, self.slot_times, self.tz)) >= -dose_rules.WINDOW_BEFORE]
+                    -dose_rules.WINDOW_BEFORE <= self.now - schedule.dose_datetime(d, self.slot_times, self.tz)
+                    < dose_rules.RETRO_LIMIT]
             if pool:
                 latest = max(pool, key=lambda d: schedule.dose_datetime(d, self.slot_times, self.tz))
                 pool = [d for d in pool if d["dose_date"] == latest["dose_date"]]
@@ -362,9 +375,14 @@ class _Turn:
         if not valid:
             self.intent = "not_understood"
             return self.say("not_understood")
-        new_times = {**self.slot_times, slot: f"{hour:02d}:{minute:02d}"}
-        self.store.update_patient(self.pid, slot_times=new_times)
-        self.say("slot.time_changed", slot=slot, time=f"{hour:02d}:{minute:02d}")
+        time = f"{hour:02d}:{minute:02d}"
+        self.open_pending("confirm_slot_time", {"slot": slot, "time": time})
+        self.say("slot.confirm_prompt", slot=slot, time=time)
+
+    def _save_slot_time(self, payload):
+        times = {**self.patient["slot_times"], payload["slot"]: payload["time"]}
+        self.store.update_patient(self.pid, slot_times=times)
+        self.say("slot.time_changed", slot=payload["slot"], time=payload["time"])
 
     def _stop_medicine(self, args, tool):
         med = self.meds.get(args.get("medicine_id"))
@@ -417,10 +435,15 @@ class _Turn:
             medicines = None
         else:
             return self.say("regimen.take_photo")
-        if not self.claim():
-            return
-        fused = fusion.fuse(voice_items, medicines, self.ctx.drugs)
-        self._readback(fused["items"])
+        mark = (len(self.lines), len(self.reply_ids))
+        try:
+            items = fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]
+            self._readback_lines(items)
+        except (ValueError, KeyError, TypeError):
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
+            return self.say("ocr.failed")
+        if self.claim(mark):
+            self.open_pending("confirm_regimen", {"items": items})
 
     def _read(self, kind):
         reader = self.ctx.reader or ocr.get_reader(self.ctx.settings)
@@ -431,7 +454,7 @@ class _Turn:
             self.say("ocr.failed")
             return None
 
-    def _readback(self, items):
+    def _readback_lines(self, items):
         for item in items:
             self.say("regimen.readback", item=item)
             flags = item.get("flags") or []
@@ -444,7 +467,6 @@ class _Turn:
             said_days = any(c["field"] == "duration_days" for c in item.get("conflicts") or [])
             if "duration_missing" in flags and not said_days:
                 self.say("rx.duration_not_said", item=item)
-        self.open_pending("confirm_regimen", {"items": items})
         self.say("regimen.confirm_prompt")
 
     def _save_regimen(self, payload):
@@ -496,6 +518,9 @@ class _Turn:
             elif not matched and brand.lower() in (str(item.get("name_core") or "").lower(),
                                                      str(m.get("brand") or "").lower()):
                 hits.append(m)
+        seen = (pack.get("strength") or "").strip()
+        hits = [m for m in hits if not (seen and m["item"].get("strength")
+                                        and not fusion._same_strength(seen, m["item"]["strength"]))]
         return hits[0] if len(hits) == 1 else None
 
     def _units(self, payload):
@@ -516,7 +541,7 @@ class _Turn:
         self.say("stock.saved", item=self.item(payload["medicine_id"]))
 
 
-_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock")
+_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock", "set_slot_time")
 
 _HANDLERS = {
     "what_now": "_what_now", "day_schedule": "_day_schedule", "log_dose": "_log_dose",

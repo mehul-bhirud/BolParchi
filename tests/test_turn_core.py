@@ -152,14 +152,21 @@ def test_stop_medicine_no_changes_nothing(rig):
     assert rig.store.get_medicine(med["id"])["active"]
 
 
-def test_slot_time_change_bumps_state(rig):
+def test_slot_time_change_is_read_back_and_needs_a_yes(rig):
     before = rig.store.state_version(rig.pid)
     result = rig.turn("raat ka time badlo 9 baje")
-    assert rig.ids(result) == ["slot.time_changed"]
+    assert rig.ids(result) == ["slot.confirm_prompt"] and result["action"]["type"] == "confirm"
     assert rig.store.get_patient(rig.pid)["slot_times"]["night"] == "21:00"
+    assert rig.ids(rig.turn("haan")) == ["slot.time_changed"]
     result = rig.turn("subah ka time badlo 7 baje")
+    assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "08:00"
+    assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
+    assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "08:00"
+    rig.turn("subah ka time badlo 7 baje")
+    result = rig.turn("haan")
     assert rig.store.get_patient(rig.pid)["slot_times"]["morning"] == "07:00"
     assert result["state_version"] > before
+    assert rig.ids(rig.turn("haan")) == ["confirm.expired"]
 
 
 def test_slot_time_without_a_spoken_time_changes_nothing(rig):
@@ -188,3 +195,41 @@ def test_lines_are_stored_and_audio_url_follows_hosted_voice(tmp_path):
     assert hosted.store.spoken_get(line["key"])["text"] == line["text"]
     assert line["audio_url"] == f"/api/v2/audio/{line['key']}"
     assert "audio_url" not in Rig(tmp_path / "b").turn("help")["lines"][0]
+
+
+def test_guardian_cannot_confirm_or_see_the_patients_stop_question(rig):
+    med = rig.seed()
+    rig.clock.at(7, 0)
+    opened = rig.turn("stop Pan")
+    assert rig.ids(opened) == ["stop.confirm_prompt"]
+    for text in ("ok", "yes", "haan"):
+        result = rig.turn(text, role="guardian")
+        assert rig.ids(result) == ["not_allowed"] and result["action"]["pending_id"] is None
+    assert rig.store.get_medicine(med["id"])["active"]
+    answer = rig.turn("yes", role="guardian", pending_id=opened["action"]["pending_id"])
+    assert answer["action"]["pending_id"] is None and rig.store.get_medicine(med["id"])["active"]
+    assert rig.ids(rig.turn("stock status", role="guardian")) == ["stock.status"]
+    assert rig.ids(rig.turn("haan")) == ["stop.done"]
+    assert not rig.store.get_medicine(med["id"])["active"]
+
+
+def test_guardian_cannot_replace_any_open_patient_question(rig):
+    rig.seed()
+    rig.clock.at(7, 0)
+    rig.turn("stop Pan")
+    assert rig.ids(rig.turn("stock add karna hai", role="guardian")) == ["not_allowed"]
+    assert rig.ids(rig.turn("haan")) == ["stop.done"]
+
+
+def test_yes_with_a_request_in_it_still_routes_but_a_bare_yes_is_stale(rig):
+    rig.seed()
+    rig.clock.at(7, 0)
+    assert rig.ids(rig.turn("yes, which medicine now")) == ["what_now.due"]
+    assert rig.ids(rig.turn("yes")) == ["confirm.expired"]
+
+
+def test_logging_a_slot_ignores_doses_older_than_a_day(rig):
+    rig.seed(pill("Pan", duration_days=1))
+    rig.clock.at(10, 0, days=1)
+    assert rig.ids(rig.turn("subah ki le li")) == ["dose.nothing_pending"]
+    assert rig.statuses() == ["pending"]

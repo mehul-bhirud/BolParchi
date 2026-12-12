@@ -121,8 +121,22 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
     choice = _parse(message, role, ids)
     if choice is None:
         return _fallback(transcript, language, role, medicines)
+    return _grounded(choice, transcript, medicines)
+
+
+def _grounded(choice, transcript, medicines):
+    """Keep a medicine only when the rules find its name in the transcript; the model sees opaque ids."""
+    toks = rules.tokens(transcript)
     if choice["tool"] == "stop_medicine":
-        named = rules.route(transcript, language, role, medicines)
-        if named["tool"] == "stop_medicine":
-            choice["args"]["medicine_id"] = named["args"]["medicine_id"]
+        named = rules._named_medicine(toks, medicines)
+        if named is None:
+            return {"tool": "not_understood", "args": {}, "chat_line": choice["chat_line"]}
+        choice["args"]["medicine_id"] = named
+    elif choice["tool"] == "log_dose" and "medicine_ids" in choice["args"]:
+        said = [m["id"] for m in medicines if any(rules._has(toks, [n]) for n in rules._name_tokens(m))]
+        kept = [i for i in choice["args"]["medicine_ids"] if i in said]
+        if kept:
+            choice["args"]["medicine_ids"] = kept
+        else:
+            del choice["args"]["medicine_ids"]
     return choice
