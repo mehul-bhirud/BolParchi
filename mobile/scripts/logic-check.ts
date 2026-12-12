@@ -143,4 +143,41 @@ await flight(async () => {
 }).catch(() => undefined);
 assert.equal(await flight(async () => undefined), true);
 
+// Every non-auth failure of the session check (500, 502, 404, network) is "unreachable", never a throw.
+import { ApiError } from "../src/api/client.ts";
+import { resolveSession } from "../src/state/resolve.ts";
+const meOk = { device: { role: "patient" } } as never;
+const failWith = (e: unknown) => async () => {
+  throw e;
+};
+assert.deepEqual(await resolveSession(async () => null, failWith(new Error("unused"))), { kind: "unregistered" });
+assert.equal((await resolveSession(async () => "t", async () => meOk)).kind, "ready");
+assert.equal((await resolveSession(async () => "t", failWith(new ApiError(401, "unauthorized", "x")))).kind, "unauthorized");
+for (const err of [new ApiError(500, "unknown", "x"), new ApiError(502, "unknown", "x"), new ApiError(404, "not_found", "x"), new ApiError(0, "network_error", "x"), new TypeError("boom")]) {
+  assert.equal((await resolveSession(async () => "t", failWith(err))).kind, "unreachable");
+}
+
+// Signing out cancels reminders and clears the push token first, best effort and bounded in time.
+import { cleanupBeforeSignOut } from "../src/state/signout.ts";
+const order: string[] = [];
+await cleanupBeforeSignOut({
+  cancelReminders: async () => void order.push("reminders"),
+  clearPushToken: async () => void order.push("push"),
+});
+assert.deepEqual(order.slice().sort(), ["push", "reminders"]);
+const none: string[] = [];
+await cleanupBeforeSignOut({ cancelReminders: async () => void none.push("reminders"), clearPushToken: null });
+assert.deepEqual(none, ["reminders"]);
+const started = Date.now();
+await cleanupBeforeSignOut(
+  {
+    cancelReminders: async () => {
+      throw new Error("native failure");
+    },
+    clearPushToken: () => new Promise<void>(() => undefined),
+  },
+  50,
+);
+assert.ok(Date.now() - started < 1000, "a hung server call does not block sign out");
+
 console.log("logic check passed");
