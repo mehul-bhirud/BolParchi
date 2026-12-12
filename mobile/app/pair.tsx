@@ -4,6 +4,7 @@ import { Text, TextInput } from "react-native";
 
 import { api, ApiError } from "../src/api";
 import { Button, Screen, styles } from "../src/components/ui";
+import { digitsOnly, submittedText } from "../src/home/view";
 import { useSession } from "../src/state/session";
 import { useVoiceButton } from "../src/voice/useVoiceButton";
 
@@ -14,7 +15,6 @@ export default function Pair() {
 
   return (
     <Screen>
-      <Text style={styles.title}>Pairing</Text>
       {isGuardian ? <GuardianPair onDone={() => refresh().then(() => router.back())} /> : <PatientCode />}
     </Screen>
   );
@@ -51,15 +51,16 @@ function GuardianPair({ onDone }: { onDone: () => void }) {
 
   const voice = useVoiceButton({
     language: me?.device.language ?? "en",
-    onTranscript: (text) => setCode(text.replace(/\D/g, "").slice(0, 6)),
+    onTranscript: (text) => setCode(digitsOnly(text)),
     onError: setError,
   });
 
-  const submit = async () => {
+  const submit = async (value: string) => {
+    if (value.length !== 6) return;
     setBusy(true);
     setError(null);
     try {
-      await api.pair(code);
+      await api.pair(value);
       onDone();
     } catch (e) {
       setError(e instanceof ApiError && e.code === "code_invalid" ? "That code is not valid or has expired" : "Could not pair");
@@ -76,7 +77,10 @@ function GuardianPair({ onDone }: { onDone: () => void }) {
         keyboardType="number-pad"
         maxLength={6}
         value={code}
-        onChangeText={(t) => setCode(t.replace(/\D/g, ""))}
+        onChangeText={(t) => setCode(digitsOnly(t))}
+        onSubmitEditing={(e) => void submit(digitsOnly(submittedText(e.nativeEvent.text, code)))}
+        autoCapitalize="none"
+        autoCorrect={false}
         placeholder="000000"
       />
       <Button
@@ -85,7 +89,7 @@ function GuardianPair({ onDone }: { onDone: () => void }) {
         onPress={() => (voice.listening ? voice.release() : void voice.press())}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button label="Pair" onPress={submit} disabled={busy || code.length !== 6} />
+      <Button label="Pair" onPress={() => void submit(code)} disabled={busy || code.length !== 6} />
     </>
   );
 }

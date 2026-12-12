@@ -28,9 +28,9 @@ function Gate() {
   return (
     <>
     {status === "ready" ? <NotificationsHost /> : null}
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, headerBackTitle: "Home" }}>
       <Stack.Protected guard={status === "ready"}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="index" options={{ title: "Home" }} />
         <Stack.Screen name="pair" options={{ headerShown: true, title: "Pairing" }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: "Settings" }} />
       </Stack.Protected>

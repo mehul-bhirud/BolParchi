@@ -108,4 +108,106 @@ await sendTurn(fakeApi, { transcript: "haan" });
 assert.deepEqual((sent[0] as { context: unknown }).context, { event: "image", pending_id: "p3" });
 assert.deepEqual((sent[1] as { context: unknown }).context, { event: "press" });
 
+// A release that arrives while the mic is still starting must stop it once started.
+import { createPressSession } from "../src/voice/flow.ts";
+const tap = createPressSession();
+assert.equal(tap.press(), "start");
+assert.equal(tap.release(), "defer");
+assert.equal(tap.press(), "ignore");
+assert.equal(tap.started(), "stop");
+tap.ended();
+const hold = createPressSession();
+assert.equal(hold.press(), "start");
+assert.equal(hold.started(), "keep");
+assert.equal(hold.release(), "stop");
+hold.ended();
+assert.equal(hold.release(), "ignore");
+assert.equal(hold.press(), "start");
+hold.failed();
+assert.equal(hold.press(), "start");
+
+// A second send while one is in flight is dropped; the next one runs after it ends.
+import { createSingleFlight } from "../src/voice/flow.ts";
+const flight = createSingleFlight();
+let runs = 0;
+const first = flight(async () => {
+  runs += 1;
+  await new Promise((r) => setTimeout(r, 5));
+});
+assert.equal(await flight(async () => void (runs += 1)), false);
+assert.equal(await first, true);
+assert.equal(await flight(async () => void (runs += 1)), true);
+assert.equal(runs, 2);
+await flight(async () => {
+  throw new Error("x");
+}).catch(() => undefined);
+assert.equal(await flight(async () => undefined), true);
+
+// Every non-auth failure of the session check (500, 502, 404, network) is "unreachable", never a throw.
+import { ApiError } from "../src/api/client.ts";
+import { resolveSession } from "../src/state/resolve.ts";
+const meOk = { device: { role: "patient" } } as never;
+const failWith = (e: unknown) => async () => {
+  throw e;
+};
+assert.deepEqual(await resolveSession(async () => null, failWith(new Error("unused"))), { kind: "unregistered" });
+assert.equal((await resolveSession(async () => "t", async () => meOk)).kind, "ready");
+assert.equal((await resolveSession(async () => "t", failWith(new ApiError(401, "unauthorized", "x")))).kind, "unauthorized");
+for (const err of [new ApiError(500, "unknown", "x"), new ApiError(502, "unknown", "x"), new ApiError(404, "not_found", "x"), new ApiError(0, "network_error", "x"), new TypeError("boom")]) {
+  assert.equal((await resolveSession(async () => "t", failWith(err))).kind, "unreachable");
+}
+
+// Signing out cancels reminders and clears the push token first, best effort and bounded in time.
+import { cleanupBeforeSignOut, SIGN_OUT_CONFIRM } from "../src/state/signout.ts";
+
+// The sign out prompt says the medicines and history will no longer be reachable.
+assert.ok(/medicines/.test(SIGN_OUT_CONFIRM.message) && /history/.test(SIGN_OUT_CONFIRM.message), "sign out warning names the loss");
+assert.ok(/no longer/.test(SIGN_OUT_CONFIRM.message), "sign out warning says no longer reachable");
+const order: string[] = [];
+await cleanupBeforeSignOut({
+  cancelReminders: async () => void order.push("reminders"),
+  clearPushToken: async () => void order.push("push"),
+});
+assert.deepEqual(order.slice().sort(), ["push", "reminders"]);
+const none: string[] = [];
+await cleanupBeforeSignOut({ cancelReminders: async () => void none.push("reminders"), clearPushToken: null });
+assert.deepEqual(none, ["reminders"]);
+const started = Date.now();
+await cleanupBeforeSignOut(
+  {
+    cancelReminders: async () => {
+      throw new Error("native failure");
+    },
+    clearPushToken: () => new Promise<void>(() => undefined),
+  },
+  50,
+);
+assert.ok(Date.now() - started < 1000, "a hung server call does not block sign out");
+
+// Submit uses the text the keyboard reports, not a state copy that may lag by a character.
+import { digitsOnly, homeHint, shouldSendAppOpen, submittedText } from "../src/home/view.ts";
+assert.equal(submittedText("haan", "haa"), "haan");
+assert.equal(submittedText(undefined, "haan"), "haan");
+assert.equal(digitsOnly("12 34a56789"), "123456");
+
+// The hint matches what the screen shows: no button for an unpaired guardian.
+assert.equal(homeHint({ isGuardian: true, paired: false }), "Pair with a patient to begin.");
+assert.equal(homeHint({ isGuardian: true, paired: true }), "Hold the button and speak, or type below.");
+assert.equal(homeHint({ isGuardian: false, paired: false }), "Hold the button and speak, or type below.");
+
+// app_open goes out at launch, then at most once per 10 minutes.
+const MIN = 60_000;
+assert.ok(shouldSendAppOpen(null, 1000), "first launch sends");
+assert.ok(!shouldSendAppOpen(1000, 1000 + 9 * MIN), "inside ten minutes");
+assert.ok(shouldSendAppOpen(1000, 1000 + 10 * MIN), "after ten minutes");
+
+// Server addresses need http or https; a bare host gets http.
+import { normalizeServerUrl } from "../src/api/url.ts";
+assert.deepEqual(normalizeServerUrl("192.168.1.5:8000"), { ok: true, url: "http://192.168.1.5:8000" });
+assert.deepEqual(normalizeServerUrl(" https://api.example.com/ "), { ok: true, url: "https://api.example.com" });
+assert.deepEqual(normalizeServerUrl(""), { ok: true, url: null });
+assert.equal(normalizeServerUrl("ftp://host").ok, false);
+assert.equal(normalizeServerUrl("http://").ok, false);
+assert.equal(normalizeServerUrl("not a url").ok, false);
+
 console.log("logic check passed");

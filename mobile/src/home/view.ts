@@ -55,3 +55,24 @@ export function alertLine(a: Pick<Alert, "kind" | "payload">): string {
       return "Your patient asked for you";
   }
 }
+
+// The text to send on submit: the keyboard's own text when it gives one, else the state copy.
+export function submittedText(eventText: string | undefined, stateText: string): string {
+  return eventText ?? stateText;
+}
+
+export function digitsOnly(text: string): string {
+  return text.replace(/\D/g, "").slice(0, 6);
+}
+
+// What the empty home screen says; an unpaired guardian has no talk button.
+export function homeHint({ isGuardian, paired }: { isGuardian: boolean; paired: boolean }): string {
+  return isGuardian && !paired ? "Pair with a patient to begin." : "Hold the button and speak, or type below.";
+}
+
+export const APP_OPEN_GAP_MS = 10 * 60_000;
+
+// app_open goes out at launch and on return, at most once per ten minutes.
+export function shouldSendAppOpen(lastSentMs: number | null, nowMs: number): boolean {
+  return lastSentMs === null || nowMs - lastSentMs >= APP_OPEN_GAP_MS;
+}

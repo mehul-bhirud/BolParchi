@@ -9,9 +9,9 @@ export const LANGUAGES: Language[] = ["hi", "mr", "bn", "en"];
 export const SLOTS: Slot[] = ["morning", "afternoon", "evening", "night"];
 
 export interface Config {
-  router: "claude" | "rules";
+  router: "llm" | "rules";
   stt: "sarvam" | "device";
-  ocr: "gemini" | "claude" | "fixture";
+  ocr: "openrouter" | "fixture";
   tts: "sarvam" | "device";
   push: boolean;
   languages: Language[];
@@ -90,9 +90,9 @@ export interface TurnAction {
 
 export interface TurnDebug {
   intent: string;
-  router: "claude" | "rules";
+  router: "llm" | "rules";
   stt: "sarvam" | "device" | "none";
-  ocr: "gemini" | "claude" | "fixture" | null;
+  ocr: "openrouter" | "fixture" | null;
   reply_ids: string[];
 }
 

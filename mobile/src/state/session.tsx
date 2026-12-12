@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { api, ApiError, setServerUrl, setToken, type Language, type Me, type Role, type SlotTimes } from "../api";
+import { api, setServerUrl, setToken, type Language, type Me, type Role, type SlotTimes } from "../api";
+import { normalizeServerUrl } from "../api/url";
+import { cancelReminders } from "../notify/reminders";
+import { resolveSession } from "./resolve";
+import { cleanupBeforeSignOut } from "./signout";
 import * as storage from "./storage";
 
 export type SessionStatus = "loading" | "unregistered" | "ready" | "unreachable";
@@ -25,28 +29,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     setStatus((s) => (s === "ready" ? s : "loading"));
-    try {
-      const token = await storage.loadToken();
-      if (!token) {
-        setToken(null);
-        setMe(null);
-        setStatus("unregistered");
-        return;
-      }
-      setToken(token);
-      setMe(await api.me());
+    const result = await resolveSession(
+      async () => {
+        const token = await storage.loadToken();
+        setToken(token);
+        return token;
+      },
+      () => api.me(),
+    );
+    if (result.kind === "ready") {
+      setMe(result.me);
       setStatus("ready");
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "unauthorized") {
+    } else if (result.kind === "unreachable") {
+      setStatus("unreachable");
+    } else {
+      // A rejected token cannot update the server, so only the local reminders are cleaned up.
+      if (result.kind === "unauthorized") {
+        await cleanupBeforeSignOut({ cancelReminders, clearPushToken: null });
         await storage.clearToken();
-        setToken(null);
-        setMe(null);
-        setStatus("unregistered");
-      } else if (e instanceof ApiError && e.code === "network_error") {
-        setStatus("unreachable");
-      } else {
-        throw e;
       }
+      setToken(null);
+      setMe(null);
+      setStatus("unregistered");
     }
   }, []);
 
@@ -91,21 +95,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const changeServer = useCallback(
     async (url: string | null) => {
-      if (url) await storage.saveServerUrl(url);
+      const checked = normalizeServerUrl(url ?? "");
+      if (!checked.ok) throw new Error(checked.message);
+      if (checked.url) await storage.saveServerUrl(checked.url);
       else await storage.clearServerUrl();
-      setServerUrl(url);
+      setServerUrl(checked.url);
       await refresh();
     },
     [refresh],
   );
 
   const signOut = useCallback(async () => {
+    await cleanupBeforeSignOut({
+      cancelReminders,
+      clearPushToken: me?.device.has_push_token ? () => api.updateDevice({ push_token: null }) : null,
+    });
     await storage.clearToken();
     await storage.clearAlertCursor();
     setToken(null);
     setMe(null);
     setStatus("unregistered");
-  }, []);
+  }, [me]);
 
   const value = useMemo(
     () => ({ status, me, refresh, reloadMe, register, setLanguage, setSlotTimes, changeServer, signOut }),
