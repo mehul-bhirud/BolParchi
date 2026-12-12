@@ -80,11 +80,13 @@ The app has no accounts and cannot prove who is a doctor. The source is what the
 
 ### Never
 
-- Diagnosis, advice, dose or interaction checking.
-- Reading prescription photos or handwriting.
-- Reminders or outbound messages.
-- Patient-facing sentences written by a model.
-- Collecting any personal identifier.
+These hold for the web card. The phone app (section 9) lifts the three marked items, with its own checks.
+
+- Diagnosis, advice, dose or interaction checking. (Also never in the phone app.)
+- Reading prescription photos or handwriting. (The phone app reads photos of prescriptions and medicine packs.)
+- Reminders or outbound messages. (The phone app sends reminders and guardian alerts.)
+- Patient-facing sentences written by a model. (In the phone app a model may add one short friendly line, which code drops if it holds a digit, a number word or a medicine name. Medicines, doses and times are still only from fixed sentences.)
+- Collecting any personal identifier. (The phone app has no name, phone number or login either; a phone gets a random secret token so a family member can pair with it.)
 
 ## 6. Acceptance criteria
 
@@ -130,3 +132,14 @@ These are stored against the card only. No identity is attached.
 | Patient with no caregiver and no smartphone | Playback in the clinic, then a printed picture slip with numbers matching the strips. Pictures alone are weak without the spoken playback first. A call-in phone line is left for the full version |
 | Sensitive medicines on a shared phone | Private card and "play here only". Anyone holding both the strips and the phone can still work it out |
 | Existing clinic software adds the same feature | Possible, and not preventable. What is hard to copy quickly: reviewed sentence patterns per language, self-check data, and family mode, which needs no clinic software. Long-term route is to become the patient-understanding layer inside that software |
+
+## 9. The phone app (added 12 December)
+
+The web card above still works as described. Beside it there is now a phone app (Expo, in `mobile/`) with one big voice button, for the days after the clinic visit.
+
+| Who | What they do |
+|---|---|
+| Patient | Asks "which medicine now?", says "I took it", answers when the app asks about a dose not yet confirmed, records a prescription by speaking it and then photographing the slip |
+| Guardian (family member on another phone) | Pairs with a 6-digit code from the patient's phone, adds stock by photographing medicine packs, gets alerts for missed doses and low stock |
+
+Safety line: **no AI says a medicine, a dose or a time.** Every fact is built by the server from fixed sentences; nothing is saved without a spoken yes; notifications never show a medicine name. Design: `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. Decisions: `DECISIONS.md` from D19.

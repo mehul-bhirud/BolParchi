@@ -34,7 +34,7 @@ These are not negotiable and must be visible in the code structure.
 
 1. **Relay only.** The app restates what the speaker said. No diagnosis, no advice, no dose checking, no interaction checking, no chatbot, no answers to patient questions.
 2. **Human sign-off.** No card, audio, QR code or patient page exists until the speaker presses Confirm.
-3. **No model-written patient text.** Every sentence a patient hears or reads is assembled from the fixed patterns in `04-language-templates.md`. A language model may only produce structured fields for the speaker to review.
+3. **No model-written patient text.** Every sentence a patient hears or reads is assembled from the fixed patterns in `04-language-templates.md`. A language model may only produce structured fields for the speaker to review. (Phone app only: a model may add one short chat line that code filters; it never states a medicine, dose or time. See D19.)
 4. **Never guess.** A missing amount, timing or duration stays empty and is flagged. No defaults are filled in.
 5. **Show omissions.** Dictated words not used in any row are shown to the speaker as "not used".
 6. **Special schedules pass through.** Anything the patterns cannot express is marked special; the patient hears the fixed "ask your doctor or chemist" sentence. No attempt is made to translate it.
@@ -55,12 +55,14 @@ These are not negotiable and must be visible in the code structure.
 | Speech out, no key | Browser `speechSynthesis` | Needs no key |
 | Speech in, no key | Wispr Flow typing into the field; browser `SpeechRecognition` behind a microphone button where the browser offers it | Needs no key |
 | Reading text, no key | Rule-based reader in `03-parser-spec.md` | Needs no key |
-| Reading text, keyed | Anthropic Claude Haiku 5.5, model ID `claude-haiku-5-5`, structured output | Optional upgrade |
+| Reading text, keyed | Not built for the web card. The phone app calls models through OpenRouter (`OPENROUTER_API_KEY`) | Optional upgrade |
 | Speech out, keyed | Sarvam Bulbul text-to-speech | Optional upgrade |
 
-Do not add: a JavaScript framework, a bundler, a second container, Redis, an ORM, user accounts, or any dependency not needed by the core flow.
+**Scope of this lock.** It describes the web card. The repository now also holds a phone app in `mobile/`: Expo SDK 58 with a development build, `expo-router` and TypeScript, backed by the same FastAPI server under `/api/v2`. The Python backend stays the single backend. Details: `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`; decisions D19 onward in `DECISIONS.md`. Hosted model calls (agent and photo reading) go through OpenRouter, not the Anthropic SDK.
 
-**VERIFY before writing keyed-mode code:** read the current Anthropic and Sarvam API documentation. Do not write request shapes, parameter names or endpoints from memory. If documentation cannot be reached, leave the keyed path as a stub that reports "key not set" and finish the no-key flow.
+The web card itself must stay free of a JavaScript framework. Do not add to it: a JavaScript framework, a bundler, a second container, Redis, an ORM, user accounts, or any dependency not needed by the core flow.
+
+**VERIFY before writing keyed-mode code:** read the current OpenRouter and Sarvam API documentation. Do not write request shapes, parameter names or endpoints from memory. If documentation cannot be reached, leave the keyed path as a stub that reports "key not set" and finish the no-key flow.
 
 ## 5. Build order
 

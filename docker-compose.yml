@@ -8,7 +8,7 @@ services:
       CLINIC_NAME: ${CLINIC_NAME:-}
       TRUSTED_PROXY: ${TRUSTED_PROXY:-}
       DATABASE_URL: ${DATABASE_URL:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
     volumes:
       - bolparchi-data:/data

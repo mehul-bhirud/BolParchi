@@ -23,6 +23,72 @@ Said once by the doctor. Heard again at home, in the patient's own language.
   <sub>Three-minute demo: a doctor dictates with Wispr Flow, checks the card, and the patient replays it in Hindi on their phone.</sub>
 </p>
 
+## The voice app (finale)
+
+Beside the web card, BolParchi is now a phone app with one big voice button, for the days after the clinic visit.
+
+- **The patient** presses the button and asks "which medicine now?", says "I took it", or says "I want to record a prescription". The app answers aloud. If an earlier dose was never confirmed, the app asks about it ("did you take it?") and logs the answer.
+- **The guardian** is a family member on another phone. They pair with a 6-digit code shown on the patient's phone, add stock by photographing medicine packs, and get an alert when doses are missed or a medicine is about to run out.
+- **A prescription** is recorded by speaking it, then photographing the slip. The photo is read by OCR (software that reads text from an image) and the two are checked against each other. A value that differs is left empty and flagged, never guessed.
+- **Every change needs a spoken yes.** The app reads back what it will save and waits.
+
+**No AI says a medicine, a dose or a time.** Medicine names, doses, times and stock counts are built by the server from fixed sentences. A model only chooses what to do, and may add one short friendly line that code drops if it holds a digit, a number word or a medicine name. Notifications never show a medicine name.
+
+Design: [`docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`](docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md). API contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+### Run the backend
+
+```
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+`--host 0.0.0.0` lets a phone on the same Wi-Fi reach it. Settings are in [`.env.example`](.env.example):
+
+| Variable | What it turns on |
+|---|---|
+| `OPENROUTER_API_KEY` | The model agent (`AGENT_MODEL`) and photo reading (`OCR_MODEL`), both through OpenRouter |
+| `SARVAM_API_KEY` | Hosted speech to text and Indian voices |
+| `RUN_SWEEPER=1`, `SWEEP_SECRET` | Missed-dose and low-stock alerts. The sweeper is the job that checks doses and stock every few minutes; it runs inside the server, or you call its endpoint on a schedule |
+
+With **no keys at all** the app still works: the phone's own speech recognition and voice, a keyword router for what the patient says, and canned photo results. For a demo with no key, set `OCR_FIXTURE_DEFAULT=1` so any photo reads as a sample prescription or pack. Leave it off otherwise, or a real photo gets a canned answer.
+
+### Run the app on Android
+
+The app is a development build (your own copy of the app with the Expo dev tools inside, not Expo Go). Needs Node 22.13 or newer.
+
+```
+cd mobile
+npm install
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+export ANDROID_HOME=~/Library/Android/sdk
+npx expo run:android
+npx expo start --dev-client
+```
+
+The first command builds and installs the app on an emulator or a connected phone. The last starts the dev server the app loads from. The Android emulator reaches the backend at `http://10.0.2.2:8000` without any setting.
+
+### Run the app on iOS
+
+```
+cd mobile
+LANG=en_US.UTF-8 npx expo run:ios
+npx expo start --dev-client
+```
+
+The simulator reaches the backend at `http://localhost:8000`. Push notifications on a real iPhone need a paid Apple developer account; reminders and polling for alerts work without one.
+
+### On a real phone
+
+1. Install the development build once (the Android or iOS command above, with the phone connected).
+2. Start the dev server and scan its QR code with the phone.
+3. In the app, open **Settings** and set the server address to the laptop's address on your Wi-Fi, for example `http://192.168.1.20:8000`. The phone and laptop must be on the same network.
+
+The web card below still works as before.
+
+---
+
 ## The problem
 
 In an Indian clinic, medicine instructions are said once, in a hurry, on a slip written in English shorthand and brand names. Then they are gone.
@@ -41,7 +107,7 @@ The people hit hardest: elderly patients on many medicines, people who cannot re
 
 ## What BolParchi does
 
-The doctor is already explaining the medicines to the patient. BolParchi turns those same spoken words into a numbered medicine card that **speaks in the patient's language** and opens from **one QR code**. No app, no login, no phone number.
+The doctor is already explaining the medicines to the patient. BolParchi turns those same spoken words into a numbered medicine card that **speaks in the patient's language** and opens from **one QR code**. The web card needs no app to install, no login and no phone number.
 
 | | Step | What happens |
 |---|---|---|
@@ -109,7 +175,7 @@ BolParchi relays what the doctor said. It never adds, guesses or advises.
 | | |
 |---|---|
 | **A person confirms** | Nothing reaches the patient until the speaker confirms. The server rechecks every card and rejects one with unresolved gaps. |
-| **Fixed sentences** | Every line a patient hears comes from fixed sentence patterns per language (`app/patterns/`). No AI model writes or translates patient text. |
+| **Fixed sentences** | Every medicine line a patient hears comes from fixed sentence patterns per language (`app/patterns/`). No AI model writes or translates a medicine, a dose or a time. |
 | **Nothing guessed** | A missing dose, time or duration is marked, never filled in. Words that did not go into any medicine are shown to the speaker. |
 | **No personal data** | No name, phone number, age or diagnosis is collected. A private card drops medicine names entirely. |
 | **Clear source** | Each card says who made it: the clinic, family with the doctor's yes, or family from memory. |
@@ -265,7 +331,9 @@ python -m venv .venv
 | `app/reader.py`, `app/vocab.py`, `app/matching.py` | Rule-based reader and brand matching |
 | `app/sentences.py`, `app/patterns/` | Fixed patient sentences per language |
 | `app/tts.py` | Sarvam speech with per-line cache |
-| `app/store.py` | Card storage (Postgres or SQLite) |
+| `app/store.py` | Card and voice app storage (Postgres or SQLite) |
+| `app/api_v2.py`, `app/agent/` | Voice app API, turn pipeline and agent |
+| `mobile/` | Expo phone app |
 | `app/static/` | Doctor app, patient page, icons |
 | `tests/` | Automated tests |
 | `docs/` | Design documents; start with [`docs/README.md`](docs/README.md). Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md) |

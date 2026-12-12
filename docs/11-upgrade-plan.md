@@ -1,5 +1,7 @@
 # 11. From prototype to product: upgrade plan (28–30 Nov 2026)
 
+> Note (12 Dec): reminders and photo reading, listed below as not doing, were later adopted in the phone app. See `docs/DECISIONS.md` D19 to D21 and `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. The web card plan below is unchanged.
+
 Evidence: `research_notes/Prescription voice solution research/09_hosted_tts_build_details.md` and `10_product_upgrade_research.md`.
 
 **Time really available:** one build day (29 Nov). 30 Nov is for real-phone tests, the video, the deck PDF and the single submission. Features freeze at the end of 29 Nov.
