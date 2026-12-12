@@ -758,7 +758,7 @@ components:
         end_date:
           type: [string, "null"]
           format: date
-          description: Null for an ongoing medicine.
+          description: Null for an ongoing medicine, including one whose duration was not said.
         item:
           $ref: "#/components/schemas/MedicineItem"
         units:
@@ -871,7 +871,7 @@ components:
           enum: [missed_doses, low_stock, patient_request]
         payload:
           type: object
-          description: Ids and counts only, for example missed count, window hours, medicine_id and days_left.
+          description: Ids and counts only. A missed_doses alert carries missed_count and not_confirmed_count over the last 48 hours, plus window_hours. A low_stock alert carries medicine_id and days_left.
           additionalProperties: true
         created_at:
           type: string

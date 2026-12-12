@@ -157,6 +157,7 @@ With `ANTHROPIC_API_KEY`, the model chosen by `AGENT_MODEL` (default `claude-hai
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian` | patient | The patient asks to tell family; creates a `patient_request` alert. |
 | `set_slot_time(slot, hh:mm)` | patient, guardian | Changes a slot's clock time (confirmed). |
+| `stop_medicine(medicine_id)` | patient, guardian | Reads back one medicine by its fixed pattern and needs a spoken yes. On yes the medicine becomes inactive, its end date is today and its future pending doses become skipped. |
 | `help` | all | Says what can be asked. |
 | `not_understood` | all | Fallback reply. |
 
@@ -199,7 +200,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `recordings` | `id`, `patient_id`, `path`, `transcript`, `created_at` | Dictation audio kept for review. |
 | `spoken_lines` | `key` (key), `language`, `text` | Written by the server; the only source for the audio route. |
 
-Pending action kinds: `dictation`, `photo_prescription`, `photo_pack`, `units`, `confirm_regimen`, `confirm_stock`, `confirm_dose`, `retro`. Only one is open at a time. While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
+Pending action kinds: `dictation`, `photo_prescription`, `photo_pack`, `units`, `confirm_regimen`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `retro`. Only one is open at a time. While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
 
 ## 8. Flows
 
@@ -221,7 +222,9 @@ The rules are deterministic and follow the spirit of DECISIONS D9: never resolve
 - A medicine only on the photo is included and flagged "from photo only".
 - A medicine with a blocking gap or conflict, or a special schedule, is saved as not schedulable (no reminders, no stock math) and read back as "ask your doctor".
 
-Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_missing`, `duration_missing` and `name_ambiguous`. An unmatched name is not blocking (it is spelled as heard). As needed medicines have no daily doses, are saved as not schedulable, and are read back normally.
+Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_missing` and `name_ambiguous`. An unmatched name is not blocking (it is spelled as heard). As needed medicines have no daily doses, are saved as not schedulable, and are read back normally.
+
+A missing duration (`duration_missing`) is not blocking. The medicine is saved as ongoing (no end date), keeps the flag, and its readback adds the fixed line `rx.duration_not_said`, which says the number of days was not said and asks the patient to ask the doctor how long. Doctors often leave the days out for ongoing medicines, so blocking them would silence reminders for the patients who need them most. The gap is spoken, never filled (decision D35).
 
 ### 8.3 Adding stock from a pack photo
 
@@ -230,16 +233,17 @@ Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_m
 ### 8.4 Doses and the day
 
 - **Slot times.** Defaults are morning 08:00, afternoon 13:00, evening 18:00, night 21:00 in the patient's time zone. They can be changed per patient.
-- **Dose instances.** One per schedulable medicine, per day, per slot, from `start_date` to `end_date`. The end date is start plus `duration_days` minus 1; with `continue` there is no end. Status is pending until answered.
+- **Dose instances.** One per schedulable medicine, per day, per slot, from `start_date` to `end_date`. The end date is start plus `duration_days` minus 1; with `continue`, or with no duration said, there is no end. Status is pending until answered.
 - **What now.** The doses whose slot time lies from 1 hour before to 3 hours after now. If there are none, the next upcoming slot.
 - **Unconfirmed.** A pending dose more than 3 hours past its slot. On any patient turn or `app_open`, the agent first asks about the oldest unconfirmed slot within the last 24 hours, one question per turn, grouped by slot. Yes means taken, no means missed. Unconfirmed past 24 hours becomes missed by the sweep.
 - **Stock.** A taken dose decrements stock by the amount, only when the unit is countable (tablet or capsule). Liquids are not counted. `days_left` is stock divided by daily units, rounded down. Stock never goes below zero.
 - **Skipped** is set by the system, not the patient: when a medicine is replaced or stopped, its future pending doses become skipped and do not count as missed. A patient who says they did not take a dose is logged as missed.
+- **Stop.** `stop_medicine` reads the medicine back by its fixed pattern (`stop.confirm_prompt`) and holds a `confirm_stop` pending action. On a spoken yes the medicine becomes inactive, its end date becomes today, its future pending doses become skipped, and the reply is `stop.done`. A no leaves everything unchanged.
 - **As needed medicines** have no doses and no run out estimate.
 
 ### 8.5 Escalation and the sweep
 
-- **Missed doses.** Alert the guardian when missed doses in a rolling 48 hours reach `MISSED_ALERT_THRESHOLD` (default 2). At most one such alert per patient per calendar day (patient time zone).
+- **Missed doses.** Alert the guardian when the doses in a rolling 48 hours that are either missed or not confirmed reach `MISSED_ALERT_THRESHOLD` (default 2). A dose is not confirmed when it is still pending more than 3 hours past its slot (see Unconfirmed in 8.4). A patient who never opens the app therefore triggers the alert the same day. The alert payload gives the two counts separately (`missed_count` and `not_confirmed_count`), and the guardian text (reply id `alert.missed_doses`) says "not confirmed" for the second. At most one such alert per patient per calendar day (patient time zone). The rule is decision D36.
 - **Low stock.** Alert when `days_left` is at most `LOW_STOCK_DAYS` (default 3). Once per medicine until its stock rises.
 - **Sweep.** `run_sweep(now)` auto marks stale pending doses as missed, evaluates both alert rules and sends pushes. It is called by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret` equal to `SWEEP_SECRET`), and by an in process asyncio loop every `SWEEP_INTERVAL_S` seconds (default 300) when `RUN_SWEEPER=1`. A serverless host uses the endpoint with an external scheduler.
 - **Delivery.** Alerts go out by Expo push when the guardian device has a push token (the Expo service takes up to 100 messages per request), and are always available by polling `GET /api/v2/alerts?since=`. Notification text never contains a medicine name, so nothing sensitive shows on a lock screen. Names are shown inside the app.
@@ -289,7 +293,7 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 
 ## 13. Known limits and open points
 
-- Alerts for missed doses can lag: a dose only becomes missed when the patient answers "no" or after 24 hours, so an absent patient can take a day to trigger an alert. A shorter automatic rule is a product choice for later.
+- Missed-dose alerts can fire for a dose the patient did take but did not confirm, because the app was not opened. The guardian sees "not confirmed" rather than "missed" to make this clear. Whether a shorter or longer grace period is right is a product choice for later.
 - The reply and chat filters are strict and may drop a harmless chat line.
 - A long dictation is split into pieces for Sarvam; a split inside a word may cost accuracy. The device transcript is the fallback.
 - Hosted OCR sends images off the phone. This must be said to users in the consent text before real use.
@@ -326,3 +330,5 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 | D32 | Reader strips a closed list of leading words. |
 | D33 | Tools are filtered by role. A guardian cannot log doses. |
 | D34 | Sweep is an endpoint plus an optional in process loop. |
+| D35 | A medicine with no duration said is scheduled as ongoing, not blocked. The gap is read back (`rx.duration_not_said`) and never filled, and `stop_medicine` ends a medicine by voice with a spoken yes. Reason: doctors often omit days for ongoing medicines, so blocking them would silence reminders for the very patients who need them. |
+| D36 | Missed-dose alerts count doses that are missed or not confirmed (pending more than 3 hours past the slot) in the rolling 48 hours. Threshold and once per local day are unchanged. Reason: the guardian needs to know the same day, not only after the patient opens the app or a day passes. |
