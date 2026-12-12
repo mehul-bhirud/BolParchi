@@ -21,6 +21,7 @@ function Gate() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={status === "ready"}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="pair" options={{ headerShown: true, title: "Pairing" }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: "Settings" }} />
       </Stack.Protected>
       <Stack.Protected guard={status === "unregistered"}>

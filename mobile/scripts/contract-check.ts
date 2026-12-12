@@ -2,6 +2,7 @@
 // against the contract types. Run: API_URL=http://localhost:8000 node scripts/contract-check.ts
 
 import { ApiError, createApi } from "../src/api/client.ts";
+import { sendTypedTurn } from "../src/voice/sendTurn.ts";
 import type { Me, Today, TurnResponse } from "../src/api/types.ts";
 
 declare const process: { env: Record<string, string | undefined>; exit(code: number): never };
@@ -112,6 +113,10 @@ async function main(): Promise<void> {
   checkToday(await api.today());
 
   checkTurn(await api.turn({ transcript: "abhi kaun si dawai leni hai", context: { event: "press" } }));
+
+  const typed = await sendTypedTurn(api, "abhi kaun si dawai");
+  checkTurn(typed);
+  check(typed.lines.every((l) => l.text.length > 0), "typed turn lines have text");
 
   const code = await api.createPairingCode();
   keysExactly(code, ["code", "expires_at"], "pairing code");

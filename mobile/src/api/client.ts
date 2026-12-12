@@ -154,10 +154,8 @@ export function createApi(options: ApiOptions) {
       const token = await options.getToken();
       const root = options.baseUrl().replace(/\/+$/, "");
       const path = audioUrl.startsWith("/api/") ? audioUrl : `/api/v2/${audioUrl.replace(/^\/+/, "")}`;
-      return {
-        uri: `${root}${path}`,
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      };
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      return { uri: `${root}${path}`, headers };
     },
   };
 }
