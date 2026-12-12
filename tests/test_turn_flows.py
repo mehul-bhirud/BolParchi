@@ -1,7 +1,7 @@
 """Prescription and pack flows through the real turn code, fusion and the fixture OCR reader."""
 import pytest
 
-from app.ocr import OcrFailed
+from app.ocr import OcrFailed, fusion
 from tests.turn_support import Rig, pill
 
 RX = "prescription record karna hai"
@@ -165,15 +165,26 @@ def test_unknown_photo_without_demo_default_is_could_not_read(rig):
     assert rig.ids(result) == ["ocr.failed"]
 
 
-def test_unreadable_photo_result_keeps_the_dictation_pending(rig):
-    bad = {"medicines": [{"name": "", "strength": None, "amount": 1, "unit": "tablet", "slots": ["night"],
-                          "food": None, "duration_days": 3, "notes": None}]}
-    rig.ctx.reader = lambda kind, image, mime: bad
+def test_unreadable_photo_result_keeps_the_dictation_pending(rig, monkeypatch):
+    def broken_fuse(voice_items, medicines, drugs):
+        raise ValueError("fusion failed")
+    monkeypatch.setattr(fusion, "fuse", broken_fuse)
     result = to_readback(rig)
     assert result["action"]["camera_kind"] == "prescription" and "regimen.readback" not in rig.ids(result)
-    rig.ctx.reader = None
+    monkeypatch.undo()
     result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
     assert "regimen.confirm_prompt" in rig.ids(result)
+
+
+def test_photo_with_only_a_blank_name_reads_back_the_dictated_medicine(rig):
+    blank = {"medicines": [{"name": "", "strength": None, "amount": 1, "unit": "tablet", "slots": ["night"],
+                            "food": None, "duration_days": 3, "notes": None}]}
+    rig.ctx.reader = lambda kind, image, mime: blank
+    rig.turn(RX)
+    rig.turn("Pan 40 ek goli subah 5 din", audio=b"RIFFxxxx")
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    assert "regimen.confirm_prompt" in rig.ids(result)
+    assert rig.ids(result).count("regimen.readback") == 1
 
 
 def test_pack_with_a_different_strength_is_not_matched(rig):
