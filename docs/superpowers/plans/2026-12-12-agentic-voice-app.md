@@ -6,7 +6,7 @@
 
 **Architecture:** One turn endpoint runs speech to text, resolves any pending spoken yes/no, picks an intent (LLM tool calling through OpenRouter, or a keyword rules router), runs a deterministic handler and replies with fact lines built only from fixed sentence patterns, plus at most one filtered chat line. Pure domain functions (`app/domain/`) own schedules, doses, stock and escalation. OCR sits behind one `read_image` interface. All state is in the existing SQLite or Postgres store. Full design: the spec below.
 
-**Tech Stack:** Python 3.12, FastAPI 0.165.0, Uvicorn 0.54.0 (existing pins); add `python-multipart` and `httpx` (every hosted model call goes through OpenRouter over HTTP, so there is no Google or Anthropic SDK; pin the current releases from PyPI at build time and record them in `requirements.txt`). Mobile: Expo SDK 58 development build, expo ~58.1.3, react-native 0.88.2, react 19.3.0, expo-router ~58.1.0, expo-dev-client ~58.0.23, expo-speech-recognition 58.2.x, expo-speech ~58.0.4, expo-audio ~58.0.12, expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16, expo-notifications ~58.1.11, expo-secure-store ~58.0.4, installed with `npx expo install`; Node 22.13 or newer.
+**Tech Stack:** Python 3.12, FastAPI 0.165.0, Uvicorn 0.54.0 (existing pins); add `python-multipart` and `httpx` (every hosted model call goes through OpenRouter over HTTP, so there is no Google or Anthropic SDK; pin the current releases from PyPI at build time and record them in `requirements.txt`). Mobile: Expo SDK 58 development build, expo ~58.1.3, react-native 0.88.2, react 19.3.0, expo-router ~58.1.0, expo-dev-client ~58.0.23, expo-speech-recognition 58.2.x, expo-speech ~58.0.4, expo-audio ~58.0.12, expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16, expo-notifications ~58.1.11, expo-secure-store ~58.0.4, installed with `npx expo install`; Node 22.18 or newer (the `.ts` check scripts need type stripping, on by default from 22.18; older 22.x needs `--experimental-strip-types`).
 
 **Spec path:** `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. API contract: `docs/api/openapi.yaml`.
 
@@ -68,7 +68,7 @@ Five inputs most likely to break the build. Each is pinned by a test in the name
 | P5 Mobile features and integration | camera and notify, action wiring and guardian alerts | P3 and P4 merged | none | end to end on simulator and emulator (see Task 5.2) |
 | P6 Verification and docs | emulator runs, docs | P5 merged | none | docs checks and `python -m pytest -q` green |
 
-P5 status: not verified. The contract-check scenarios for Tasks 5.1 and 5.2 and the Task 5.2 device run wait for the P3 routes; run them with RUN_SWEEPER=1 against the no-key backend and record the result before marking P5 done.
+P5 status: verified. `contract-check` passes against the live backend, and the app ran end to end on an Android emulator (patient) and an iOS simulator (guardian).
 
 File ownership (no two parallel phases touch the same file):
 

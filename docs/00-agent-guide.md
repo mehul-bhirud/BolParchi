@@ -32,7 +32,7 @@ This is a working prototype, not a full product. Do not build beyond `01-product
 
 These are not negotiable and must be visible in the code structure.
 
-1. **Relay only.** The app restates what the speaker said. No diagnosis, no advice, no dose checking, no interaction checking, no chatbot, no answers to patient questions.
+1. **Relay only.** The app restates what the speaker said. No diagnosis, no advice, no dose checking, no interaction checking. Answers to patient questions come only from fixed patterns. The phone app may add one chat line that code filters and that never states a medicine, dose or time (see D19 in `docs/DECISIONS.md`).
 2. **Human sign-off.** No card, audio, QR code or patient page exists until the speaker presses Confirm.
 3. **No model-written patient text.** Every sentence a patient hears or reads is assembled from the fixed patterns in `04-language-templates.md`. A language model may only produce structured fields for the speaker to review. (Phone app only: a model may add one short chat line that code filters; it never states a medicine, dose or time. See D19.)
 4. **Never guess.** A missing amount, timing or duration stays empty and is flagged. No defaults are filled in.

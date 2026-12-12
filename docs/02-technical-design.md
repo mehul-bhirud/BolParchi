@@ -23,7 +23,7 @@ Mode is decided per feature at start-up from environment variables. There is no 
 
 | Feature | No key (default) | Key present |
 |---|---|---|
-| Reading dictated text | Rule-based reader | Rule-based reader **and** language model; disagreements become flags |
+| Reading dictated text | Rule-based reader | Rule-based reader **and** a hosted language model through OpenRouter (D37); disagreements become flags |
 | Speech output | Browser `speechSynthesis` on the device | Server proxy to hosted voices, with sentence-level cache; browser voices remain the fallback |
 | Speech input | Flow or typing; browser `SpeechRecognition` button if the browser has it | Same |
 
@@ -302,4 +302,4 @@ Everything above describes the web card, which is unchanged. The phone app in `m
 
 **Providers.** Speech to text: Sarvam. Voice out: Sarvam Bulbul, cached per line, with the phone voice as fallback. Agent and photo reading: OpenRouter. Push: Expo. Each has a fake in tests.
 
-**No-key mode.** With no keys the whole app still works: device speech recognition, the keyword router, the fixture photo reader (canned results from `tests/fixtures/ocr`; `OCR_FIXTURE_DEFAULT=1` makes any unknown photo read as a sample, for demos only) and phone voices. Each keyed feature turns on by itself when its key is set.
+**No-key mode.** With no keys the whole app still works: device speech recognition, the keyword router, the fixture photo reader (canned results from `app/fixtures/ocr`, searched first, then `tests/fixtures/ocr`; `OCR_FIXTURE_DEFAULT=1` makes any unknown photo read as a sample, for demos only) and phone voices. Each keyed feature turns on by itself when its key is set.

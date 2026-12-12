@@ -56,7 +56,7 @@ With **no keys at all** the app still works: the phone's own speech recognition 
 
 ### Run the app on Android
 
-The app is a development build (your own copy of the app with the Expo dev tools inside, not Expo Go). Needs Node 22.13 or newer.
+The app is a development build (your own copy of the app with the Expo dev tools inside, not Expo Go). Needs Node 22.18 or newer (the mobile check scripts run `.ts` files directly; older 22.x needs `--experimental-strip-types`).
 
 ```
 cd mobile
@@ -179,7 +179,7 @@ BolParchi relays what the doctor said. It never adds, guesses or advises.
 | **Nothing guessed** | A missing dose, time or duration is marked, never filled in. Words that did not go into any medicine are shown to the speaker. |
 | **No personal data** | No name, phone number, age or diagnosis is collected. A private card drops medicine names entirely. |
 | **Clear source** | Each card says who made it: the clinic, family with the doctor's yes, or family from memory. |
-| **No diagnosis** | No advice, no dose checking, no chatbot. |
+| **No diagnosis** | No advice, no dose checking. Answers to patients come only from fixed patterns; the phone app may add one chat line that code filters and that never states a medicine, dose or time. |
 
 ## Reaching every patient
 
@@ -222,7 +222,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 276 automated tests (`pytest`).
+- **Tests:** 696 automated tests (`pytest`).
 
 ## What it depends on
 
@@ -318,11 +318,13 @@ Free limits: the service sleeps after 15 minutes idle and takes about a minute t
 
 ## Development
 
+Commands use `.venv/bin/python` (macOS and Linux; on Windows use `.venv\Scripts\python`).
+
 ```
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest
-.venv/Scripts/python -m uvicorn app.main:app --reload
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+.venv/bin/python -m uvicorn app.main:app --reload
 ```
 
 | Path | Contents |

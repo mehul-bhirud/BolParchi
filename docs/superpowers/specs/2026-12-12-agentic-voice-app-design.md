@@ -252,7 +252,7 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 
 ## 9. Mobile app
 
-Expo SDK 58 with a development build and `expo-router`, in `mobile/`. Android package and iOS bundle id are both `com.bolparchi.app`. The API address comes from `EXPO_PUBLIC_API_URL` (Android emulator `http://10.0.2.2:8000`, iOS simulator `http://localhost:8000`; plain HTTP allowed in development only). Pinned versions are in the plan; the install uses `npx expo install` so Expo resolves the compatible versions. Node 22.13 or newer is required.
+Expo SDK 58 with a development build and `expo-router`, in `mobile/`. Android package and iOS bundle id are both `com.bolparchi.app`. The API address comes from `EXPO_PUBLIC_API_URL` (Android emulator `http://10.0.2.2:8000`, iOS simulator `http://localhost:8000`). Cleartext HTTP is enabled so the demo can reach a LAN server: `mobile/app.config.ts` allows it on iOS and Android unless `APP_ENV` is `production`. A production build must set `APP_ENV=production` and use HTTPS. Pinned versions are in the plan; the install uses `npx expo install` so Expo resolves the compatible versions. Node 22.18 or newer is required, because the mobile check scripts run `.ts` files directly (type stripping is on by default from 22.18; older 22.x needs `--experimental-strip-types`).
 
 Screens:
 
