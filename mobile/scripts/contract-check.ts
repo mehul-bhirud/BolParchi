@@ -132,19 +132,20 @@ async function main(): Promise<void> {
   const alerts = await api.alerts().catch((e: unknown) => e);
   check(alerts instanceof ApiError && alerts.code === "forbidden", "alerts as patient: expected forbidden");
 
-  // Seed a regimen by dictation and a spoken yes, then the patient reports the slots it uses.
-  let seeded = await api.turn({ transcript: "Pan 40 ek goli subah shaam khane ke baad", context: { event: "press" } });
-  checkTurn(seeded);
-  for (let i = 0; i < 3 && seeded.action.type !== "none"; i++) {
-    if (seeded.action.type === "confirm" && seeded.action.pending_id) {
-      seeded = await api.turn({ transcript: "haan", context: { event: "press", pending_id: seeded.action.pending_id } });
-    } else if (seeded.action.type === "open_camera") {
-      break;
-    } else {
-      seeded = await api.turn({ transcript: "haan", context: { event: "press" } });
-    }
-    checkTurn(seeded);
-  }
+  // Seed a regimen through the real flow: start, dictate, prescription photo, spoken yes.
+  const step = async (transcript: string, pending: string | null = null): Promise<TurnResponse> => {
+    const r = await sendTurn(api, { transcript, pendingId: pending });
+    checkTurn(r);
+    return r;
+  };
+  let seeded = await step("parchi record karni hai");
+  check(seeded.action.type === "start_dictation", `seed: start should ask for dictation, got ${seeded.action.type}`);
+  seeded = await step("Pan 40 ek goli subah shaam khane ke baad 10 din", seeded.action.pending_id);
+  check(seeded.action.type === "open_camera" && seeded.action.camera_kind === "prescription", `seed: dictation should open the camera, got ${seeded.action.type}`);
+  seeded = await step("skip", seeded.action.pending_id);
+  check(seeded.action.type === "confirm", `seed: skip should ask for a yes, got ${seeded.action.type}`);
+  seeded = await step("haan", seeded.action.pending_id);
+  check(seeded.action.type === "none", `seed: yes should close the question, got ${seeded.action.type}`);
   const seededMe = await api.me();
   checkMe(seededMe, "me after regimen");
   const active = seededMe.patient?.active_slots ?? [];
@@ -194,7 +195,7 @@ async function endToEnd(): Promise<void> {
   checkMe(await api.pair(code.code), "e2e pair");
   token = patientToken;
 
-  let r = await say("prescription record karna");
+  let r = await say("parchi record karni hai");
   check(nextStep(r).kind === "listen", `e2e: start prescription should listen, got ${r.action.type}`);
   r = await say("Pan 40 ek goli subah khane se pehle");
   const camera = nextStep(r);

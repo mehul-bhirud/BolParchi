@@ -78,3 +78,24 @@ def test_cancel_words_and_stop_is_not_one():
 def test_set_slot_time_reads_hour_against_slot(text, slot, time):
     assert route(text, "hi", "patient", MEDS) == {"tool": "set_slot_time",
                                                     "args": {"slot": slot, "time": time}}
+
+
+@pytest.mark.parametrize("text,tool", [
+    ("parchi record karni hai", "start_prescription"),
+    ("nayi parchi record karo", "start_prescription"),
+    ("doctor ki parchi", "start_prescription"),
+    ("record kar lo", "start_prescription"),
+    ("new prescription", "start_prescription"),
+    ("मुझे पर्ची रिकॉर्ड करनी है", "start_prescription"),
+    ("maine dawai kharidi", "start_add_stock"),
+    ("dawai le aaya", "start_add_stock"),
+    ("nayi dawai aayi", "start_add_stock"),
+    ("i bought medicine", "start_add_stock"),
+    ("मैंने दवाई खरीद ली", "start_add_stock"),
+    ("मी औषध विकत घेतली", "start_add_stock"),
+    ("আমি ওষুধ কিনেছি", "start_add_stock"),
+    ("maine goli kharid li", "start_add_stock"),
+    ("mai ne goli le li", "log_dose"),
+])
+def test_natural_phrasings_route(text, tool):
+    assert route(text, "hi", "patient", MEDS)["tool"] == tool
