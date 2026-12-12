@@ -8,7 +8,7 @@ _COMMON = (
 PROMPTS = {
     "prescription": (
         "This is a doctor's prescription. List each medicine with its name, strength, how much "
-        "to take each time, the unit (tablet, capsule, ml, spoon, drops, puff), the times of day "
+        "to take each time, the unit (tablet, capsule, ml, spoon, drops, puff, application; null if none of these), the times of day "
         "(morning, afternoon, evening, night, bedtime), whether before, after or with food, the "
         "number of days, and any short note. " + _COMMON
     ),

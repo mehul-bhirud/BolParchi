@@ -220,6 +220,8 @@ The rules are deterministic and follow the spirit of DECISIONS D9: never resolve
 - A field only one source has is kept, marked with its source, and read back.
 - A field with two different values is left empty and flagged, showing both values.
 - A medicine only on the photo is included and flagged "from photo only".
+- A photo unit is one of tablet, capsule, ml, spoon, drops, puff, application or null (a schema enum). Any incoming unit is normalised through `vocab.UNIT_WORDS` (case, plural, tab, cap); an unknown one becomes empty and raises `unit_missing`, so the medicine is not scheduled. Units compare case-insensitively.
+- A photo medicine with a null or blank name is dropped.
 - A medicine with a blocking gap or conflict, or a special schedule, is saved as not schedulable (no reminders, no stock math) and read back as "ask your doctor".
 
 Blocking gaps are the existing flags `amount_missing`, `unit_missing`, `timing_missing` and `name_ambiguous`. An unmatched name is not blocking (it is spelled as heard). As needed medicines have no daily doses, are saved as not schedulable, and are read back normally.

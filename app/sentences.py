@@ -170,6 +170,5 @@ def dose_phrase(item, lang):
         return ""
     unit = item.get("unit")
     amount_word = _amount_word(p, amount, unit, at_start=False)
-    if not unit:
-        return amount_word
-    return f"{amount_word} {_unit_word(p, unit, amount)}"
+    unit_word = _unit_word(p, unit, amount) if unit else None
+    return f"{amount_word} {unit_word}" if unit_word else amount_word
