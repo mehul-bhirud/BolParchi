@@ -51,8 +51,7 @@
         "expo-image-picker",
         {
           "cameraPermission": "BolParchi uses the camera to read a prescription or a medicine pack.",
-          "photosPermission": "BolParchi reads a prescription or medicine pack photo you choose.",
-          "microphonePermission": false
+          "photosPermission": "BolParchi reads a prescription or medicine pack photo you choose."
         }
       ],
       "expo-notifications",

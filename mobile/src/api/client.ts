@@ -66,9 +66,10 @@ function asCode(value: unknown): ApiErrorCode {
   return KNOWN_CODES.find((c) => c === value) ?? "unknown";
 }
 
-function filePart(uri: string, name: string, type: string): Blob {
-  // React Native reads a file part from an object with a uri.
-  return { uri, name, type } as unknown as Blob;
+// Loaded lazily so Node scripts never import expo-file-system.
+async function filePart(uri: string): Promise<Blob> {
+  const { File } = await import("expo-file-system");
+  return new File(uri) as unknown as Blob;
 }
 
 export function createApi(options: ApiOptions) {
@@ -133,12 +134,12 @@ export function createApi(options: ApiOptions) {
 
     pair: (code: string) => request<Me>("/pair", { method: "POST", json: { code } }),
 
-    turn: (input: TurnInput) => {
+    turn: async (input: TurnInput) => {
       const form = new FormData();
-      if (input.audioUri) form.append("audio", filePart(input.audioUri, "speech.wav", "audio/wav"));
+      if (input.audioUri) form.append("audio", await filePart(input.audioUri));
       if (input.transcript !== undefined) form.append("transcript", input.transcript);
       if (input.imageBlob) form.append("image", input.imageBlob, "photo.jpg");
-      else if (input.imageUri) form.append("image", filePart(input.imageUri, "photo.jpg", "image/jpeg"));
+      else if (input.imageUri) form.append("image", await filePart(input.imageUri));
       form.append("context", JSON.stringify(input.context));
       return request<TurnResponse>("/turn", { method: "POST", form, timeoutMs: 60000 });
     },
