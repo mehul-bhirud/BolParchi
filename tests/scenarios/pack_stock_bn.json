@@ -1,0 +1,25 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "bn"},
+  "devices": {"me": {"role": "patient"}, "family": {"role": "guardian", "push_token": "ExponentPushToken[family]"}},
+  "seed": [{"name": "Crocin", "slots": ["morning"], "duration_days": 30}],
+  "steps": [
+    {"do": "turn", "device": "me", "say": "মজুত যোগ",
+     "expect": {"reply_ids": ["stock.take_pack_photo"], "camera_kind": "pack"}},
+    {"do": "turn", "device": "me", "event": "image", "image": "pack_no_count",
+     "expect": {"reply_ids": ["stock.ask_count"]}, "facts": {"pending": "units"}},
+    {"do": "turn", "device": "me", "say": "৪",
+     "expect": {"reply_ids": ["stock.readback"], "action": "confirm"}, "facts": {"crocin_stock": 0}},
+    {"do": "turn", "device": "me", "say": "হ্যাঁ",
+     "expect": {"reply_ids": ["stock.saved"]}, "facts": {"crocin_stock": 4}},
+    {"do": "sweep", "at": "08:30", "expect": {"alerts_created": 0}},
+    {"do": "turn", "device": "me", "at": "08:40", "say": "খেয়েছি",
+     "expect": {"reply_ids": ["dose.confirm_prompt"]}},
+    {"do": "turn", "device": "me", "say": "হ্যাঁ",
+     "expect": {"reply_ids": ["dose.logged"]}, "facts": {"crocin_stock": 3}},
+    {"do": "sweep", "at": "09:00", "expect": {"alerts_created": 1, "pushes_sent": 1},
+     "facts": {"alerts_low_stock": 1}},
+    {"do": "sweep", "at": "09:30", "expect": {"alerts_created": 0, "pushes_sent": 0},
+     "facts": {"alerts_low_stock": 1}}
+  ]
+}

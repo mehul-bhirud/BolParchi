@@ -1,0 +1,28 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "en"},
+  "devices": {"me": {"role": "patient"}, "family": {"role": "guardian", "paired": false},
+              "cousin": {"role": "guardian", "paired": false}},
+  "steps": [
+    {"do": "call", "device": "family", "method": "GET", "path": "/me", "expect": {"patient": null}},
+    {"do": "call", "device": "me", "method": "POST", "path": "/pairing-codes", "status": 201,
+     "save": {"code": "code"}},
+    {"do": "call", "device": "family", "method": "POST", "path": "/pair", "json": {"code": "$code"},
+     "expect": {"device.role": "guardian"}},
+    {"do": "call", "device": "cousin", "method": "POST", "path": "/pair", "json": {"code": "$code"},
+     "status": 404, "expect": {"error.code": "code_invalid"}},
+    {"do": "call", "device": "family", "method": "PATCH", "path": "/device",
+     "json": {"push_token": "ExponentPushToken[family]"}, "expect": {"has_push_token": true}},
+    {"do": "call", "device": "family", "method": "GET", "path": "/alerts", "expect": {"alerts": []}},
+    {"do": "turn", "device": "me", "say": "tell my family",
+     "expect": {"reply_ids": ["guardian.notified"], "intent": "notify_guardian"}, "facts": {"alerts_request": 1}},
+    {"do": "turn", "device": "family", "say": "tell my family",
+     "expect": {"reply_ids": ["not_allowed"]}, "facts": {"alerts_request": 1}},
+    {"do": "call", "device": "family", "method": "GET", "path": "/alerts",
+     "expect": {"alerts.0.kind": "patient_request", "alerts.0.delivered_at": null}},
+    {"do": "sweep", "at": "08:05", "expect": {"pushes_sent": 1, "alerts_created": 0}},
+    {"do": "call", "device": "family", "method": "GET", "path": "/alerts",
+     "expect": {"alerts.0.kind": "patient_request"}},
+    {"do": "call", "device": "me", "method": "GET", "path": "/alerts", "status": 403}
+  ]
+}

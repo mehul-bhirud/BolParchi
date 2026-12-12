@@ -1,0 +1,23 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "en"},
+  "devices": {"me": {"role": "patient"}},
+  "seed": [{"name": "Pan", "slots": ["morning"], "stock": 10, "duration_days": 10}],
+  "steps": [
+    {"do": "turn", "device": "me", "at": "08:10", "say": "I took it",
+     "expect": {"reply_ids": ["dose.confirm_prompt"]}},
+    {"do": "turn", "device": "me", "say": "haan nahi",
+     "expect": {"reply_ids": ["confirm.ask_again"], "action": "confirm"},
+     "facts": {"pending": "confirm_dose", "pan_morning_today": "pending", "pan_stock": 10}},
+    {"do": "turn", "device": "me", "say": "nahi nahi theek hai",
+     "expect": {"reply_ids": ["confirm.ask_again"]}, "facts": {"pan_stock": 10}},
+    {"do": "turn", "device": "me", "say": "ok but no",
+     "expect": {"reply_ids": ["confirm.ask_again"]}, "facts": {"pan_morning_today": "pending"}},
+    {"do": "turn", "device": "me", "say": "hmm",
+     "expect": {"reply_ids": ["confirm.ask_again"]}},
+    {"do": "turn", "device": "me", "say": "yes",
+     "expect": {"reply_ids": ["dose.logged"]}, "facts": {"pan_morning_today": "taken", "pan_stock": 9}},
+    {"do": "turn", "device": "me", "say": "yes",
+     "expect": {"reply_ids": ["confirm.expired"]}, "facts": {"pan_stock": 9}}
+  ]
+}

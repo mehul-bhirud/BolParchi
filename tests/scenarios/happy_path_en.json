@@ -1,0 +1,33 @@
+{
+  "start": "2026-12-05T08:00",
+  "patient": {"language": "en"},
+  "devices": {"me": {"role": "patient"}},
+  "steps": [
+    {"do": "turn", "device": "me", "say": "prescription record karna hai",
+     "expect": {"reply_ids": ["regimen.speak_now"], "action": "start_dictation"}},
+    {"do": "turn", "device": "me", "say": "Pan 40 one tablet in the morning for 5 days",
+     "expect": {"reply_ids": ["regimen.take_photo"], "action": "open_camera", "camera_kind": "prescription"},
+     "facts": {"medicines_total": 0}},
+    {"do": "turn", "device": "me", "event": "image", "image": "prescription_two_meds",
+     "expect": {"reply_ids_include": ["regimen.readback", "regimen.photo_only", "regimen.confirm_prompt"],
+                "action": "confirm", "ocr": "fixture"},
+     "facts": {"medicines_total": 0, "pending": "confirm_regimen"}},
+    {"do": "turn", "device": "me", "say": "yes",
+     "expect": {"reply_ids": ["regimen.saved"], "action": "none"},
+     "facts": {"medicines_total": 2, "pan_source": "both", "calpol_source": "photo", "pan_stock": 0}},
+    {"do": "turn", "device": "me", "say": "add stock",
+     "expect": {"reply_ids": ["stock.take_pack_photo"], "camera_kind": "pack"}},
+    {"do": "turn", "device": "me", "event": "image", "image": "pack_pan_30",
+     "expect": {"reply_ids": ["stock.readback"], "action": "confirm"}, "facts": {"pan_stock": 0}},
+    {"do": "turn", "device": "me", "say": "yes",
+     "expect": {"reply_ids": ["stock.saved"]}, "facts": {"pan_stock": 30}},
+    {"do": "turn", "device": "me", "at": "08:10", "say": "which medicine now",
+     "expect": {"reply_ids": ["what_now.due"], "intent": "what_now"}},
+    {"do": "turn", "device": "me", "say": "I took it",
+     "expect": {"reply_ids": ["dose.confirm_prompt"], "action": "confirm"},
+     "facts": {"pan_morning_today": "pending", "pan_stock": 30}},
+    {"do": "turn", "device": "me", "say": "yes",
+     "expect": {"reply_ids": ["dose.logged"]},
+     "facts": {"pan_morning_today": "taken", "pan_stock": 29, "taken_doses": 2}}
+  ]
+}
