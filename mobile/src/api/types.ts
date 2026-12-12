@@ -107,6 +107,8 @@ export interface TurnInput {
   audioUri?: string;
   transcript?: string;
   imageUri?: string;
+  // A ready file part, for scripts that run outside React Native.
+  imageBlob?: Blob;
   context: TurnContext;
 }
 

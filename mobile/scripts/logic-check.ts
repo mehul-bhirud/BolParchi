@@ -20,7 +20,10 @@ function fail(msg: string): never {
 
 import { resizeTarget } from "../src/camera/resize.ts";
 import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
-import type { Alert } from "../src/api/types.ts";
+import type { Alert, TurnResponse } from "../src/api/types.ts";
+import { alertLine, daysLeftText, isLowStock, needsRefresh, slotMark } from "../src/home/view.ts";
+import { nextStep, sendTurn } from "../src/voice/sendTurn.ts";
+import type { Api } from "../src/api/client.ts";
 
 const times = { morning: "08:00", afternoon: "13:30", evening: "18:00", night: "21:05" };
 
@@ -57,5 +60,44 @@ assert.equal(
   nextCursor([alert(1, "2026-12-12T10:00:00+00:00"), alert(2, "2026-12-12T15:30:00+05:30")], null),
   "2026-12-12T10:00:00+00:00",
 );
+
+// Strip marks: tick for done, dot for due, exclamation for unconfirmed or missed, nothing otherwise.
+assert.equal(slotMark("done").mark, "\u2713");
+assert.equal(slotMark("due").mark, "\u25CF");
+assert.equal(slotMark("unconfirmed").mark, "!");
+assert.equal(slotMark("missed").mark, "!");
+assert.equal(slotMark("upcoming").mark, "");
+assert.equal(slotMark("empty").mark, "");
+
+// The strip reloads only when the server version differs from the loaded copy.
+assert.ok(needsRefresh(null, 0), "first load");
+assert.ok(!needsRefresh(4, 4), "same version");
+assert.ok(needsRefresh(4, 5), "newer version");
+
+// Guardian wording: days left, untracked stock, and alert counts.
+assert.equal(daysLeftText({ days_left: 5, countable: true, as_needed: false }), "5 days left");
+assert.equal(daysLeftText({ days_left: 1, countable: true, as_needed: false }), "1 day left");
+assert.equal(daysLeftText({ days_left: 0, countable: true, as_needed: false }), "none left");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: true }), "as needed");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: false }), "stock not tracked");
+assert.ok(isLowStock({ days_left: 2 }) && !isLowStock({ days_left: 9 }) && !isLowStock({ days_left: null }), "low stock");
+assert.equal(alertLine({ kind: "missed_doses", payload: { missed_count: 1, not_confirmed_count: 2 } }), "Doses: 1 missed, 2 not confirmed");
+assert.equal(alertLine({ kind: "low_stock", payload: { days_left: 2 } }), "Medicine running low: 2 days left");
+
+// Each action maps to one next step; the camera carries its kind and pending id.
+const withAction = (type: TurnResponse["action"]["type"], camera_kind: "prescription" | "pack" | null, pending_id: string | null) =>
+  ({ action: { type, camera_kind, pending_id } }) as TurnResponse;
+assert.deepEqual(nextStep(withAction("none", null, null)), { kind: "none" });
+assert.deepEqual(nextStep(withAction("start_dictation", null, "p1")), { kind: "listen" });
+assert.deepEqual(nextStep(withAction("confirm", null, "p2")), { kind: "listen" });
+assert.deepEqual(nextStep(withAction("open_camera", "pack", "p3")), { kind: "camera", camera: "pack", pendingId: "p3" });
+
+// An image turn sends the pending id in context, a plain turn does not.
+const sent: unknown[] = [];
+const fakeApi = { turn: async (input: unknown) => (sent.push(input), {} as TurnResponse) } as unknown as Api;
+await sendTurn(fakeApi, { imageUri: "file:///x.jpg", event: "image", pendingId: "p3" });
+await sendTurn(fakeApi, { transcript: "haan" });
+assert.deepEqual((sent[0] as { context: unknown }).context, { event: "image", pending_id: "p3" });
+assert.deepEqual((sent[1] as { context: unknown }).context, { event: "press" });
 
 console.log("logic check passed");

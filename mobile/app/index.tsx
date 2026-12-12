@@ -2,15 +2,17 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
+import { useGuardianData, useToday } from "../src/state/homeData";
 import { useSession } from "../src/state/session";
 import { useVoiceButton, type Exchange } from "../src/voice/useVoiceButton";
 
-const SLOT_LABELS = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } as const;
+const REFRESH_MS = 30_000;
 
 export default function Home() {
-  const { me } = useSession();
+  const { me, refresh } = useSession();
   const router = useRouter();
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [typed, setTyped] = useState("");
@@ -35,8 +37,17 @@ export default function Home() {
   }, [sendEvent]);
 
   const isGuardian = me?.device.role === "guardian";
-  const unpaired = isGuardian && !me?.device.patient_id;
-  const slotTimes = me?.patient?.slot_times;
+  const paired = !!me?.device.patient_id;
+  const unpaired = isGuardian && !paired;
+  const version = Math.max(me?.state_version ?? 0, exchange?.response.state_version ?? 0);
+  const today = useToday(!!me && !isGuardian, version);
+  const guardian = useGuardianData(isGuardian && paired, version);
+
+  // Picks up changes made elsewhere, such as a guardian's alert or a dose logged on another phone.
+  useEffect(() => {
+    const timer = setInterval(() => void refresh().catch(() => undefined), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
   return (
     <Screen>
@@ -45,16 +56,7 @@ export default function Home() {
         <Button label="Settings" secondary onPress={() => router.push("/settings")} />
       </View>
 
-      {slotTimes && !isGuardian ? (
-        <View style={styles.row}>
-          {(Object.keys(SLOT_LABELS) as (keyof typeof SLOT_LABELS)[]).map((slot) => (
-            <View key={slot} style={{ minWidth: 70 }}>
-              <Text style={styles.muted}>{SLOT_LABELS[slot]}</Text>
-              <Text style={styles.text}>{slotTimes[slot]}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {today && !isGuardian ? <TodayStrip today={today} /> : null}
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
         {exchange ? (
@@ -67,6 +69,9 @@ export default function Home() {
         ) : (
           <Text style={styles.muted}>Hold the button and speak, or type below.</Text>
         )}
+        {isGuardian && paired ? (
+          <GuardianPanel medicines={guardian.medicines} alerts={guardian.alerts} failed={guardian.failed} />
+        ) : null}
         {voice.listening && voice.interim ? <Bubble text={voice.interim} mine /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
@@ -83,16 +88,16 @@ export default function Home() {
               onPressIn={voice.press}
               onPressOut={voice.release}
               style={{
-                width: 140,
-                height: 140,
-                borderRadius: 70,
+                width: 160,
+                height: 160,
+                borderRadius: 80,
                 backgroundColor: voice.listening ? colors.danger : colors.primary,
                 alignItems: "center",
                 justifyContent: "center",
                 opacity: voice.busy ? 0.5 : 1,
               }}
             >
-              <Text style={{ color: colors.primaryInk, fontSize: 20, fontWeight: "700" }}>
+              <Text style={{ color: colors.primaryInk, fontSize: 24, fontWeight: "800" }}>
                 {voice.busy ? "..." : voice.listening ? "Listening" : "Speak"}
               </Text>
             </Pressable>
@@ -123,12 +128,12 @@ function Bubble({ text, mine }: { text: string; mine?: boolean }) {
       style={{
         alignSelf: mine ? "flex-end" : "flex-start",
         maxWidth: "90%",
-        backgroundColor: mine ? "#E8F1FD" : "#F1F3F5",
+        backgroundColor: mine ? "#D6E6FB" : "#E9ECEF",
         borderRadius: 16,
         padding: 14,
       }}
     >
-      <Text style={{ fontSize: 22, color: colors.ink }}>{text}</Text>
+      <Text style={{ fontSize: 24, color: colors.ink }}>{text}</Text>
     </View>
   );
 }

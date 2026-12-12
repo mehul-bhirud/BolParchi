@@ -423,7 +423,7 @@ Produces: `capture(kind) -> {uri, mime}`: open the camera (gallery when no camer
 
 ### Task 5.2: Action wiring, today strip and end to end
 
-Files: `mobile/app/index.tsx`, `mobile/src/state/*`, `mobile/src/voice/*`.
+Files: `mobile/app/index.tsx`, `mobile/src/state/*`, `mobile/src/voice/*`, `mobile/src/home/view.ts` (pure strip and guardian wording, checked by `node scripts/logic-check.ts`), `mobile/src/components/HomePanels.tsx`.
 Behaviour: every `TurnResponse.action` drives the UI: `start_dictation` auto listens; `open_camera` opens `capture(camera_kind)` and sends an image turn with `context.event` image and the `pending_id`; `confirm` auto listens for yes or no. The today strip reads `GET /today` and refreshes whenever `state_version` changes; each slot shows a tick for done, a dot for due, an exclamation for unconfirmed or missed. The guardian home shows medicines with days left from `GET /medicines` and the alert list.
 
 - [ ] Step 1: write the end to end checklist as a script of typed turns in the contract script for the backend side (register patient, pair guardian, dictation text, fixture photo marker, yes, what now, log dose, retro, pack photo marker, yes); run it before wiring (expected: the UI steps are not yet possible).

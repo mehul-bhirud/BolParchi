@@ -7,6 +7,8 @@ export interface TurnSource {
   transcript?: string;
   audioUri?: string;
   event?: TurnEvent;
+  imageUri?: string;
+  pendingId?: string | null;
 }
 
 export async function sendTurn(api: Api, source: TurnSource): Promise<TurnResponse> {
@@ -14,12 +16,22 @@ export async function sendTurn(api: Api, source: TurnSource): Promise<TurnRespon
   return api.turn({
     transcript: transcript ? transcript : undefined,
     audioUri: source.audioUri,
-    context: { event: source.event ?? "press" },
+    imageUri: source.imageUri,
+    context: source.pendingId ? { event: source.event ?? "press", pending_id: source.pendingId } : { event: source.event ?? "press" },
   });
 }
 
 export const sendTypedTurn = (api: Api, text: string): Promise<TurnResponse> => sendTurn(api, { transcript: text });
 
-// Actions after which the app listens again once the lines are spoken.
-export const listensAgain = (r: TurnResponse): boolean =>
-  r.action.type === "start_dictation" || r.action.type === "confirm";
+export type NextStep =
+  | { kind: "none" }
+  | { kind: "listen" }
+  | { kind: "camera"; camera: "prescription" | "pack"; pendingId: string | null };
+
+// What the app does once the lines are spoken: listen again, open the camera, or wait.
+export function nextStep(r: TurnResponse): NextStep {
+  const a = r.action;
+  if (a.type === "start_dictation" || a.type === "confirm") return { kind: "listen" };
+  if (a.type === "open_camera") return { kind: "camera", camera: a.camera_kind ?? "prescription", pendingId: a.pending_id };
+  return { kind: "none" };
+}
