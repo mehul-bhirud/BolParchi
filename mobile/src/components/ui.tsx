@@ -71,8 +71,8 @@ export const styles = StyleSheet.create({
   body: { flex: 1, padding: 24, gap: 16 },
   title: { fontSize: 28, fontWeight: "700", color: colors.ink },
   heading: { fontSize: 18, fontWeight: "600", color: colors.ink, marginTop: 8 },
-  text: { fontSize: 16, color: colors.ink },
-  muted: { fontSize: 14, color: colors.muted },
+  text: { fontSize: 18, color: colors.ink },
+  muted: { fontSize: 16, color: colors.muted },
   error: { fontSize: 15, color: colors.danger },
   input: {
     borderWidth: 1,

@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { api, type Config } from "../src/api";
 import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
+import { homeHint, shouldSendAppOpen, submittedText } from "../src/home/view";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useGuardianData, useToday } from "../src/state/homeData";
 import { useSession } from "../src/state/session";
@@ -43,6 +44,24 @@ export default function Home() {
     return onNotificationTurn(fire);
   }, [sendEvent]);
 
+  // Tells the server the patient opened the app, so it can ask about unconfirmed doses.
+  const isPatient = me?.device.role === "patient";
+  const sendEventRef = useRef(sendEvent);
+  sendEventRef.current = sendEvent;
+  const lastOpen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isPatient) return;
+    const open = async () => {
+      if (!shouldSendAppOpen(lastOpen.current, Date.now())) return;
+      if (await sendEventRef.current("app_open")) lastOpen.current = Date.now();
+    };
+    if (AppState.currentState === "active") void open();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") void open();
+    });
+    return () => sub.remove();
+  }, [isPatient]);
+
   const isGuardian = me?.device.role === "guardian";
   const paired = !!me?.device.patient_id;
   const unpaired = isGuardian && !paired;
@@ -74,7 +93,7 @@ export default function Home() {
             ))}
           </>
         ) : (
-          <Text style={styles.muted}>Hold the button and speak, or type below.</Text>
+          <Text style={{ fontSize: 20, color: colors.muted }}>{homeHint({ isGuardian, paired })}</Text>
         )}
         {isGuardian && paired ? (
           <GuardianPanel medicines={guardian.medicines} alerts={guardian.alerts} failed={guardian.failed} />
@@ -115,11 +134,15 @@ export default function Home() {
               placeholder="Type instead"
               value={typed}
               onChangeText={setTyped}
-              onSubmitEditing={() => {
-                void voice.sendTyped(typed);
+              onSubmitEditing={(e) => {
+                const text = submittedText(e.nativeEvent.text, typed);
+                if (voice.busy || !text.trim()) return;
+                void voice.sendTyped(text);
                 setTyped("");
               }}
               returnKeyType="send"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
           </View>
           <Button label="Pairing" secondary onPress={() => router.push("/pair")} />

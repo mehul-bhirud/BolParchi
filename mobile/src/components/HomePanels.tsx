@@ -11,7 +11,7 @@ const TONE = { ok: "#1B6B34", due: colors.primary, alert: colors.danger, quiet: 
 
 export function TodayStrip({ today }: { today: Today }) {
   return (
-    <View style={{ flexDirection: "row", gap: 8 }} accessibilityLabel="Today">
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityLabel="Today">
       {today.slots.map((s) => {
         const m = slotMark(s.state);
         return (
@@ -20,7 +20,8 @@ export function TodayStrip({ today }: { today: Today }) {
             accessible
             accessibilityLabel={`${SLOT_LABELS[s.slot]} ${s.time}, ${m.label}`}
             style={{
-              flex: 1,
+              flexBasis: "47%",
+              flexGrow: 1,
               alignItems: "center",
               paddingVertical: 8,
               borderRadius: 12,
@@ -28,8 +29,8 @@ export function TodayStrip({ today }: { today: Today }) {
               borderColor: s.state === "empty" ? colors.border : TONE[m.tone],
             }}
           >
-            <Text style={{ fontSize: 14, color: colors.ink }}>{SLOT_LABELS[s.slot]}</Text>
-            <Text style={{ fontSize: 14, color: colors.muted }}>{s.time}</Text>
+            <Text style={{ fontSize: 20, color: colors.ink }}>{SLOT_LABELS[s.slot]}</Text>
+            <Text style={{ fontSize: 18, color: colors.muted }}>{s.time}</Text>
             <Text style={{ fontSize: 28, fontWeight: "800", color: TONE[m.tone], minHeight: 36 }}>{m.mark}</Text>
           </View>
         );
