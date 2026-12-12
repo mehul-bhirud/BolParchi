@@ -9,6 +9,7 @@ interface Session {
   status: SessionStatus;
   me: Me | null;
   refresh: () => Promise<void>;
+  reloadMe: () => Promise<void>;
   register: (role: Role, language: Language) => Promise<void>;
   setLanguage: (language: Language) => Promise<void>;
   setSlotTimes: (times: SlotTimes) => Promise<void>;
@@ -46,6 +47,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } else {
         throw e;
       }
+    }
+  }, []);
+
+  // Background reload of /me that never changes status, so a network blip keeps the screen.
+  const reloadMe = useCallback(async () => {
+    try {
+      setMe(await api.me());
+    } catch {
+      // Ignored: the next tick retries.
     }
   }, []);
 
@@ -98,8 +108,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, me, refresh, register, setLanguage, setSlotTimes, changeServer, signOut }),
-    [status, me, refresh, register, setLanguage, setSlotTimes, changeServer, signOut],
+    () => ({ status, me, refresh, reloadMe, register, setLanguage, setSlotTimes, changeServer, signOut }),
+    [status, me, refresh, reloadMe, register, setLanguage, setSlotTimes, changeServer, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

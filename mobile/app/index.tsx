@@ -12,7 +12,7 @@ import { useVoiceButton, type Exchange } from "../src/voice/useVoiceButton";
 const REFRESH_MS = 30_000;
 
 export default function Home() {
-  const { me, refresh } = useSession();
+  const { me, reloadMe } = useSession();
   const router = useRouter();
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [typed, setTyped] = useState("");
@@ -45,9 +45,9 @@ export default function Home() {
 
   // Picks up changes made elsewhere, such as a guardian's alert or a dose logged on another phone.
   useEffect(() => {
-    const timer = setInterval(() => void refresh().catch(() => undefined), REFRESH_MS);
+    const timer = setInterval(() => void reloadMe(), REFRESH_MS);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [reloadMe]);
 
   return (
     <Screen>

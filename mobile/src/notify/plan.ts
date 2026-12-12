@@ -32,9 +32,12 @@ export function alertText(kind: Alert["kind"]): { title: string; body: string } 
   }
 }
 
+export const EPOCH_CURSOR = "1970-01-01T00:00:00Z";
+
 // Newest created_at among the alerts, or the old cursor when there are none.
-export function nextCursor(alerts: Alert[], since: string | null): string | null {
-  let latest = since;
-  for (const a of alerts) if (latest === null || Date.parse(a.created_at) > Date.parse(latest)) latest = a.created_at;
+// A first poll with no alerts still returns a cursor, so the next alert is notified.
+export function nextCursor(alerts: Alert[], since: string | null): string {
+  let latest = since ?? EPOCH_CURSOR;
+  for (const a of alerts) if (Date.parse(a.created_at) > Date.parse(latest)) latest = a.created_at;
   return latest;
 }

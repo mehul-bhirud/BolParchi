@@ -55,6 +55,10 @@ const alert = (id: number, created_at: string): Alert => ({
   created_at,
   delivered_at: null,
 });
+// An empty first poll leaves first-poll mode, so the next alert counts as new.
+const seeded = nextCursor([], null);
+assert.ok(seeded !== null, "empty first poll yields a cursor");
+assert.equal(nextCursor([alert(3, "2026-12-12T11:00:00Z")], seeded), "2026-12-12T11:00:00Z");
 assert.equal(nextCursor([], "2026-12-12T10:00:00Z"), "2026-12-12T10:00:00Z");
 assert.equal(
   nextCursor([alert(1, "2026-12-12T10:00:00+00:00"), alert(2, "2026-12-12T15:30:00+05:30")], null),

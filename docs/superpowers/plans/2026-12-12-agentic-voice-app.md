@@ -67,6 +67,8 @@ Five inputs most likely to break the build. Each is pinned by a test in the name
 | P5 Mobile features and integration | camera and notify, action wiring and guardian alerts | P3 and P4 merged | none | end to end on simulator and emulator (see Task 5.2) |
 | P6 Verification and docs | emulator runs, docs | P5 merged | none | docs checks and `python -m pytest -q` green |
 
+P5 status: not verified. The contract-check scenarios for Tasks 5.1 and 5.2 and the Task 5.2 device run wait for the P3 routes; run them with RUN_SWEEPER=1 against the no-key backend and record the result before marking P5 done.
+
 File ownership (no two parallel phases touch the same file):
 
 | Phase | Owns |
