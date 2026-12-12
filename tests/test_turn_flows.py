@@ -167,7 +167,7 @@ def test_unknown_photo_without_demo_default_is_could_not_read(rig):
 
 def test_unreadable_photo_result_keeps_the_dictation_pending(rig, monkeypatch):
     def broken_fuse(voice_items, medicines, drugs):
-        raise ValueError("fusion failed")
+        raise RuntimeError("fusion failed")
     monkeypatch.setattr(fusion, "fuse", broken_fuse)
     result = to_readback(rig)
     assert result["action"]["camera_kind"] == "prescription" and "regimen.readback" not in rig.ids(result)

@@ -1,5 +1,6 @@
 """One conversational turn: pending answer, unconfirmed dose question, or intent handler."""
 import hashlib
+import logging
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -11,6 +12,8 @@ from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
 from app.ocr import fusion
 from app.reader import new_item
+
+log = logging.getLogger(__name__)
 
 PENDING_SECONDS = 300
 YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
@@ -439,7 +442,8 @@ class _Turn:
         try:
             items = fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]
             self._readback_lines(items)
-        except (ValueError, KeyError, TypeError):
+        except Exception as e:
+            log.warning("prescription photo fusion failed: %s", type(e).__name__)
             del self.lines[mark[0]:], self.reply_ids[mark[1]:]
             return self.say("ocr.failed")
         if self.claim(mark):
