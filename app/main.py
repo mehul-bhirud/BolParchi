@@ -1,11 +1,13 @@
 """BolParchi web app: speaker app, patient pages and JSON API (docs/02-technical-design.md)."""
 
+import asyncio
 import copy
 import logging
 import mimetypes
 import os
 import time
 import unicodedata
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -14,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool
 
-from app import api_v2, sentences
+from app import api_v2, sentences, sweeper
 from app.agent.turn import TurnContext
 from app.config import Clock, Settings, load_settings
 from app.matching import load_drugs
@@ -274,7 +276,14 @@ def create_app(settings: Settings | None = None, tts_client=None, *, clock=None,
     if os.environ.get("VERCEL") and not settings.database_url:
         logging.getLogger("bolparchi").warning(
             "Running on Vercel without DATABASE_URL: cards live in /tmp and disappear. Add Neon Postgres.")
-    app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_app):
+        task = asyncio.create_task(sweeper.sweep_loop(_app.state.ctx)) if settings.run_sweeper else None
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.store = open_store(settings.data_dir, settings.database_url)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")

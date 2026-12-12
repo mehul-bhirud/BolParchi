@@ -81,6 +81,8 @@
     "rx.duration_not_said": "{name}: the number of days was not said. Please ask your doctor how long to take it.",
     "stop.confirm_prompt": "Stop {name}? Say yes or no.",
     "stop.done": "{name} is stopped.",
-    "alert.missed_doses": "{missed} doses missed and {not_confirmed} not confirmed in the last two days."
+    "alert.missed_doses": "{missed} doses missed and {not_confirmed} not confirmed in the last two days.",
+    "alert.low_stock": "A medicine is running low.",
+    "alert.patient_request": "Someone you look after asked for your help."
   }
 }

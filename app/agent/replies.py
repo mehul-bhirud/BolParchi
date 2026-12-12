@@ -51,6 +51,8 @@ _REQUIRED = {
     "stop.confirm_prompt": ("item",),
     "stop.done": ("item",),
     "alert.missed_doses": ("missed", "not_confirmed"),
+    "alert.low_stock": (),
+    "alert.patient_request": (),
 }
 
 

@@ -82,6 +82,8 @@
     "rx.duration_not_said": "{name}: किती दिवस घ्यायचे ते सांगितले नाही. कृपया डॉक्टरांना विचारा किती दिवस घ्यायचे.",
     "stop.confirm_prompt": "{name} बंद करू का? हो किंवा नाही म्हणा.",
     "stop.done": "{name} बंद केले.",
-    "alert.missed_doses": "मागील दोन दिवसांत {missed} औषधे चुकली आणि {not_confirmed} ची खात्री झाली नाही."
+    "alert.missed_doses": "मागील दोन दिवसांत {missed} औषधे चुकली आणि {not_confirmed} ची खात्री झाली नाही.",
+    "alert.low_stock": "एक औषध कमी उरले आहे.",
+    "alert.patient_request": "ज्यांची तुम्ही काळजी घेता त्यांनी तुमची मदत मागितली आहे."
   }
 }

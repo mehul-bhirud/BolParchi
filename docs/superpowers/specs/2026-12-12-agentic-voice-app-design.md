@@ -243,9 +243,9 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 ### 8.5 Escalation and the sweep
 
 - **Missed doses.** Alert the guardian when the doses in a rolling 48 hours that are either missed or not confirmed reach `MISSED_ALERT_THRESHOLD` (default 2). A dose is not confirmed when it is still pending more than 3 hours past its slot (see Unconfirmed in 8.4). A patient who never opens the app therefore triggers the alert the same day. The alert payload gives the two counts separately (`missed_count` and `not_confirmed_count`), and the guardian text (reply id `alert.missed_doses`) says "not confirmed" for the second. At most one such alert per patient per calendar day (patient time zone). The rule is decision D36.
-- **Low stock.** Alert when `days_left` is at most `LOW_STOCK_DAYS` (default 3). Once per medicine until its stock rises.
+- **Low stock.** Alert when `days_left` is at most `LOW_STOCK_DAYS` (default 3). Once per medicine until its stock rises. A medicine whose stock was never entered raises no alert.
 - **Sweep.** `run_sweep(now)` auto marks stale pending doses as missed, evaluates both alert rules and sends pushes. It is called by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret` equal to `SWEEP_SECRET`), and by an in process asyncio loop every `SWEEP_INTERVAL_S` seconds (default 300) when `RUN_SWEEPER=1`. A serverless host uses the endpoint with an external scheduler.
-- **Delivery.** Alerts go out by Expo push when the guardian device has a push token (the Expo service takes up to 100 messages per request), and are always available by polling `GET /api/v2/alerts?since=`. Notification text never contains a medicine name, so nothing sensitive shows on a lock screen. Names are shown inside the app.
+- **Delivery.** Every undelivered alert of the last 48 hours (including a patient's "tell my family" request) goes out by Expo push when the guardian device has a push token (the Expo service takes up to 100 messages per request), and are always available by polling `GET /api/v2/alerts?since=`. Notification text never contains a medicine name, so nothing sensitive shows on a lock screen. Names are shown inside the app.
 
 ## 9. Mobile app
 

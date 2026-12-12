@@ -1,5 +1,6 @@
 """The /api/v2 routes for the phone app. The contract is docs/api/openapi.yaml."""
 import hashlib
+import hmac
 import json
 import secrets
 from datetime import date as date_type, datetime, timezone
@@ -10,6 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
 from app import stt as speech
+from app import sweeper
 from app.agent.turn import handle_turn
 from app.domain import doses as dose_rules
 from app.domain import schedule
@@ -323,5 +325,12 @@ def install(app, *, fail, rate_limiter, client_key):
         rows = store().list_alerts(device["patient_id"], moment)
         return {"alerts": [{"id": r["id"], "kind": r["kind"], "payload": r["payload"],
                             "created_at": r["created_at"], "delivered_at": r["delivered_at"]} for r in rows]}
+
+    @router.post("/internal/sweep")
+    def sweep(x_sweep_secret: str | None = Header(default=None)):
+        secret = state.settings.sweep_secret
+        if not secret or not hmac.compare_digest((x_sweep_secret or "").encode(), secret.encode()):
+            fail(401, "unauthorized", "wrong or missing sweep secret")
+        return sweeper.run_sweep(state.ctx, state.ctx.clock.now())
 
     app.include_router(router)
