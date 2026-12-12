@@ -108,4 +108,39 @@ await sendTurn(fakeApi, { transcript: "haan" });
 assert.deepEqual((sent[0] as { context: unknown }).context, { event: "image", pending_id: "p3" });
 assert.deepEqual((sent[1] as { context: unknown }).context, { event: "press" });
 
+// A release that arrives while the mic is still starting must stop it once started.
+import { createPressSession } from "../src/voice/flow.ts";
+const tap = createPressSession();
+assert.equal(tap.press(), "start");
+assert.equal(tap.release(), "defer");
+assert.equal(tap.press(), "ignore");
+assert.equal(tap.started(), "stop");
+tap.ended();
+const hold = createPressSession();
+assert.equal(hold.press(), "start");
+assert.equal(hold.started(), "keep");
+assert.equal(hold.release(), "stop");
+hold.ended();
+assert.equal(hold.release(), "ignore");
+assert.equal(hold.press(), "start");
+hold.failed();
+assert.equal(hold.press(), "start");
+
+// A second send while one is in flight is dropped; the next one runs after it ends.
+import { createSingleFlight } from "../src/voice/flow.ts";
+const flight = createSingleFlight();
+let runs = 0;
+const first = flight(async () => {
+  runs += 1;
+  await new Promise((r) => setTimeout(r, 5));
+});
+assert.equal(await flight(async () => void (runs += 1)), false);
+assert.equal(await first, true);
+assert.equal(await flight(async () => void (runs += 1)), true);
+assert.equal(runs, 2);
+await flight(async () => {
+  throw new Error("x");
+}).catch(() => undefined);
+assert.equal(await flight(async () => undefined), true);
+
 console.log("logic check passed");

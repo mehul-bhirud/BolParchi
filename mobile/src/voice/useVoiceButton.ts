@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { capture } from "../camera/capture";
+import { createPressSession, createSingleFlight } from "./flow";
 import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
 import { nextStep, sendTurn, shouldSubmit } from "./sendTurn";
 
@@ -32,23 +33,49 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   const owner = useRef(false);
   const autoStop = useRef(false);
   const audioUri = useRef<string | undefined>(undefined);
-  const starting = useRef(false);
+  const [session] = useState(createPressSession);
+  const [flight] = useState(createSingleFlight);
   const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
   const pendingId = useRef<string | null>(null);
   // Drops an open speech session so its end event cannot submit a stale turn.
   const cancelListening = useCallback(() => {
-    if (!owner.current) return;
+    if (!owner.current) {
+      // A press still starting must stop as soon as the mic is on.
+      session.release();
+      return;
+    }
     owner.current = false;
+    session.ended();
     finals.current = "";
     partial.current = "";
     audioUri.current = undefined;
     setInterim("");
     setListening(false);
     ExpoSpeechRecognitionModule.abort();
-  }, []);
+  }, [session]);
 
   const handleRef = useRef<(said: string, response: TurnResponse) => Promise<void>>(async () => undefined);
+
+  // Sends one turn at a time; a request made while another is in flight is dropped (returns false).
+  const runTurn = useCallback(
+    async (said: string, make: () => Promise<TurnResponse>): Promise<boolean> => {
+      const out: { response?: TurnResponse } = {};
+      const ran = await flight(async () => {
+        setBusy(true);
+        try {
+          out.response = await make();
+        } catch (e) {
+          onError?.(e instanceof Error ? e.message : "Something went wrong");
+        } finally {
+          setBusy(false);
+        }
+      });
+      if (ran && out.response) await handleRef.current(said, out.response);
+      return ran;
+    },
+    [flight, onError],
+  );
 
   // Sends a photo as an image turn answering the open pending action.
   const sendPhoto = useCallback(
@@ -56,17 +83,9 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
       cancelListening();
       const photo = await capture(camera);
       if (!photo) return;
-      setBusy(true);
-      try {
-        const response = await sendTurn(api, { imageUri: photo.uri, event: "image", pendingId: pending });
-        setBusy(false);
-        await handleRef.current("", response);
-      } catch (e) {
-        setBusy(false);
-        onError?.(e instanceof Error ? e.message : "Something went wrong");
-      }
+      await runTurn("", () => sendTurn(api, { imageUri: photo.uri, event: "image", pendingId: pending }));
     },
-    [onError, cancelListening],
+    [runTurn, cancelListening],
   );
 
   const handleResponse = useCallback(
@@ -90,17 +109,9 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
 
   const submit = useCallback(
     async (said: string, uri?: string) => {
-      setBusy(true);
-      try {
-        const response = await sendTurn(api, { transcript: said, audioUri: uri, pendingId: pendingId.current });
-        setBusy(false);
-        await handleResponse(said, response);
-      } catch (e) {
-        setBusy(false);
-        onError?.(e instanceof Error ? e.message : "Something went wrong");
-      }
+      await runTurn(said, () => sendTurn(api, { transcript: said, audioUri: uri, pendingId: pendingId.current }));
     },
-    [handleResponse, onError],
+    [runTurn],
   );
 
   useSpeechRecognitionEvent("result", (event) => {
@@ -125,6 +136,7 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   useSpeechRecognitionEvent("end", () => {
     if (!owner.current) return;
     owner.current = false;
+    session.ended();
     setListening(false);
     const said = `${finals.current} ${partial.current}`.trim();
     const uri = audioUri.current;
@@ -138,11 +150,11 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   });
 
   const start = useCallback(async (auto = false) => {
-    if (starting.current) return;
-    starting.current = true;
+    if (session.press() === "ignore") return;
     try {
       const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!perm.granted) {
+        session.failed();
         onError?.("Microphone permission is needed");
         return;
       }
@@ -161,10 +173,14 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
           ? { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" }
           : undefined,
       });
-    } finally {
-      starting.current = false;
+      if (session.started() === "stop") ExpoSpeechRecognitionModule.stop();
+    } catch (e) {
+      owner.current = false;
+      setListening(false);
+      session.failed();
+      onError?.(e instanceof Error ? e.message : "Could not start listening");
     }
-  }, [language, onError]);
+  }, [language, onError, session]);
   startRef.current = start;
 
   const press = useCallback(async () => {
@@ -176,41 +192,26 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   }, [start]);
 
   const release = useCallback(() => {
-    if (listening) ExpoSpeechRecognitionModule.stop();
-  }, [listening]);
+    if (session.release() === "stop") ExpoSpeechRecognitionModule.stop();
+  }, [session]);
 
+  // Returns false when the text was empty or another turn is still in flight.
   const sendTyped = useCallback(
-    async (text: string) => {
-      if (!text.trim()) return;
+    async (text: string): Promise<boolean> => {
+      if (!text.trim()) return false;
       cancelListening();
-      setBusy(true);
-      try {
-        const response = await sendTurn(api, { transcript: text, pendingId: pendingId.current });
-        setBusy(false);
-        await handleResponse(text, response);
-      } catch (e) {
-        setBusy(false);
-        onError?.(e instanceof Error ? e.message : "Something went wrong");
-      }
+      return runTurn(text, () => sendTurn(api, { transcript: text, pendingId: pendingId.current }));
     },
-    [handleResponse, onError, cancelListening],
+    [runTurn, cancelListening],
   );
 
-  // A turn with no speech, for events such as a tapped reminder.
+  // A turn with no speech, for events such as a tapped reminder; false when dropped as busy.
   const sendEvent = useCallback(
-    async (event: TurnEvent) => {
+    async (event: TurnEvent): Promise<boolean> => {
       cancelListening();
-      setBusy(true);
-      try {
-        const response = await sendTurn(api, { event });
-        setBusy(false);
-        await handleResponse("", response);
-      } catch (e) {
-        setBusy(false);
-        onError?.(e instanceof Error ? e.message : "Something went wrong");
-      }
+      return runTurn("", () => sendTurn(api, { event }));
     },
-    [handleResponse, onError, cancelListening],
+    [runTurn, cancelListening],
   );
 
   return { listening, busy, interim, press, release, sendTyped, sendEvent };
