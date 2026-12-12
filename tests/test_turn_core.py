@@ -188,3 +188,34 @@ def test_lines_are_stored_and_audio_url_follows_hosted_voice(tmp_path):
     assert hosted.store.spoken_get(line["key"])["text"] == line["text"]
     assert line["audio_url"] == f"/api/v2/audio/{line['key']}"
     assert "audio_url" not in Rig(tmp_path / "b").turn("help")["lines"][0]
+
+
+def test_guardian_cannot_confirm_or_see_the_patients_stop_question(rig):
+    med = rig.seed()
+    rig.clock.at(7, 0)
+    opened = rig.turn("stop Pan")
+    assert rig.ids(opened) == ["stop.confirm_prompt"]
+    for text in ("ok", "yes", "haan"):
+        result = rig.turn(text, role="guardian")
+        assert rig.ids(result) == ["not_allowed"] and result["action"]["pending_id"] is None
+    assert rig.store.get_medicine(med["id"])["active"]
+    answer = rig.turn("yes", role="guardian", pending_id=opened["action"]["pending_id"])
+    assert answer["action"]["pending_id"] is None and rig.store.get_medicine(med["id"])["active"]
+    assert rig.ids(rig.turn("stock status", role="guardian")) == ["stock.status"]
+    assert rig.ids(rig.turn("haan")) == ["stop.done"]
+    assert not rig.store.get_medicine(med["id"])["active"]
+
+
+def test_guardian_cannot_replace_any_open_patient_question(rig):
+    rig.seed()
+    rig.clock.at(7, 0)
+    rig.turn("stop Pan")
+    assert rig.ids(rig.turn("stock add karna hai", role="guardian")) == ["not_allowed"]
+    assert rig.ids(rig.turn("haan")) == ["stop.done"]
+
+
+def test_yes_with_a_request_in_it_still_routes_but_a_bare_yes_is_stale(rig):
+    rig.seed()
+    rig.clock.at(7, 0)
+    assert rig.ids(rig.turn("yes, which medicine now")) == ["what_now.due"]
+    assert rig.ids(rig.turn("yes")) == ["confirm.expired"]

@@ -82,7 +82,13 @@ class _Turn:
         return out
 
     def open_pending(self, kind, payload):
-        self.store.pending_put(self.pid, kind, payload, self.now + timedelta(seconds=PENDING_SECONDS))
+        owner = {"device_id": self.device["id"]}
+        self.store.pending_put(self.pid, kind, {**payload, **owner}, self.now + timedelta(seconds=PENDING_SECONDS))
+
+    def _owns(self, pending):
+        """True when this device opened the pending action (older rows count as the patient's)."""
+        owner = pending["payload"].get("device_id")
+        return owner == self.device["id"] if owner else self.role == "patient"
 
     def claim(self):
         """True for the one caller that removes the open pending action."""
@@ -107,18 +113,19 @@ class _Turn:
         pending = self.pending = self.store.pending_get(self.pid, self.now)
         if self.event == "app_open":
             self.ctx.retro_snooze.discard(self.pid)
-        if pending and self._stale(pending):
+        foreign = bool(pending) and not self._owns(pending)
+        if pending and not foreign and self._stale(pending):
             self.intent = "stale_pending"
             self.say("confirm.expired")
-        elif pending and self._guardian_blocked(pending):
+        elif foreign and self.text and self._answering():
             self.intent = "not_allowed"
             self.say("not_allowed")
-        elif pending and not self._ignored_by_guardian(pending):
+        elif pending and not foreign:
             self.intent = "resolve_" + pending["kind"]
             self._resolve(pending)
         elif self._ask_retro():
             self.intent = "retro_ask"
-        elif self.text and rules.yes_no(self.text, self.lang) == "yes":
+        elif self._bare_yes():
             self.intent = "stale_yes"
             self.say("confirm.expired")
         elif self.text:
@@ -137,14 +144,14 @@ class _Turn:
     def _answering(self):
         return rules.yes_no(self.text, self.lang) != "unclear" or rules.is_cancel(self.text, self.lang)
 
-    def _guardian_blocked(self, pending):
-        return self.role != "patient" and pending["kind"] in DOSE_KINDS and self._answering()
+    def _bare_yes(self):
+        """A yes with no request in it, so there is nothing to route."""
+        if not self.text or rules.yes_no(self.text, self.lang) != "yes":
+            return False
+        return rules.route(self.text, self.lang, self.role, []).get("tool") == "not_understood"
 
-    def _ignored_by_guardian(self, pending):
-        return self.role != "patient" and pending["kind"] in DOSE_KINDS
-
-    def _dose_question_open(self):
-        return bool(self.pending and self.pending["kind"] in DOSE_KINDS)
+    def _foreign_pending_open(self):
+        return bool(self.pending and not self._owns(self.pending))
 
     def _response(self):
         out_lines = []
@@ -152,7 +159,7 @@ class _Turn:
             out_lines.append(self._line(kind, text))
         pending = self.store.pending_get(self.pid, self.now)
         action = {"type": "none", "camera_kind": None, "pending_id": None}
-        if pending:
+        if pending and self._owns(pending):
             action["pending_id"] = _pending_id(self.pid, pending)
             kind = pending["kind"]
             if kind == "dictation":
@@ -241,7 +248,7 @@ class _Turn:
         return [d for d in rows if (d["dose_date"], d["slot"]) == (first["dose_date"], first["slot"])]
 
     def _ask_retro(self):
-        if self.role != "patient" or self.event not in ("press", "app_open"):
+        if self.role != "patient" or self.event not in ("press", "app_open") or self.pending:
             return False
         if self.pid in self.ctx.retro_snooze:
             return False
@@ -262,7 +269,7 @@ class _Turn:
             tool = "not_understood"
         elif not rules.allowed(self.role, tool):
             tool = "not_allowed"
-        elif tool in _OPENS_PENDING and self.role != "patient" and self._dose_question_open():
+        elif tool in _OPENS_PENDING and self._foreign_pending_open():
             tool = "not_allowed"
         self.intent = tool
         getattr(self, _HANDLERS[tool])(args, tool)
