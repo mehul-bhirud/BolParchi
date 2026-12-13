@@ -23,9 +23,10 @@ from app.tts import VoiceUnavailable
 API_VERSION = "2.0.0"
 MAX_AUDIO_BYTES = 6 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-MAX_TURN_BODY_BYTES = 16 * 1024 * 1024
+MAX_TURN_BODY_BYTES = 40 * 1024 * 1024
 IMAGE_TYPES = ("image/jpeg", "image/png")
-MAX_TURN_FILES = 3
+MAX_TURN_FILES = 8
+MAX_TURN_IMAGES = 6
 HH_MM = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 
 Language = Literal["hi", "mr", "bn", "en"]
@@ -243,7 +244,7 @@ def install(app, *, fail, rate_limiter, client_key):
     @router.post("/turn", max_body_size=MAX_TURN_BODY_BYTES, form_limits={"max_files": MAX_TURN_FILES})
     def turn(background: BackgroundTasks, device: dict = Depends(auth), audio: UploadFile | None = File(default=None),
              transcript: str | None = Form(default=None), image: UploadFile | None = File(default=None),
-             context: str = Form(...)):
+             images: list[UploadFile] | None = File(default=None), context: str = Form(...)):
         if not turn_limit.allow(device["id"]):
             fail(429, "rate_limited", "too many requests, wait a minute")
         patient = patient_of(device)
@@ -256,9 +257,17 @@ def install(app, *, fail, rate_limiter, client_key):
         if transcript is not None and len(transcript) > 2000:
             fail(422, "invalid_request", "transcript is too long")
         audio_bytes = read_upload(audio, MAX_AUDIO_BYTES)
-        image_bytes = read_upload(image, MAX_IMAGE_BYTES)
-        if image_bytes and image.content_type not in IMAGE_TYPES:
-            fail(422, "invalid_request", "image must be JPEG or PNG")
+        uploads = [u for u in [image, *(images or [])] if u is not None]
+        if len(uploads) > MAX_TURN_IMAGES:
+            fail(422, "invalid_request", f"send at most {MAX_TURN_IMAGES} images")
+        photos = []
+        for upload in uploads:
+            data = read_upload(upload, MAX_IMAGE_BYTES)
+            if data and upload.content_type not in IMAGE_TYPES:
+                fail(422, "invalid_request", "image must be JPEG or PNG")
+            if data:
+                photos.append((data, upload.content_type))
+        image_bytes = photos[0][0] if photos else None
         quiet = ctx_in.event in ("app_open", "notification")
         if not (audio_bytes or image_bytes or (transcript or "").strip() or quiet):
             fail(422, "invalid_request", "send audio, a transcript or an image")
@@ -272,7 +281,7 @@ def install(app, *, fail, rate_limiter, client_key):
             device = {**device, "language": switch}
         inputs = {"transcript": text, "event": ctx_in.event, "pending_id": ctx_in.pending_id,
                   "audio": audio_bytes, "image": image_bytes,
-                  "mime": image.content_type if image_bytes else None, "stt": source}
+                  "mime": photos[0][1] if photos else None, "images": photos, "stt": source}
         result = handle_turn(state.ctx, device, patient, inputs, defer=background.add_task)
         return {**result, "language": device.get("language") or patient.get("language")}
 
@@ -339,8 +348,6 @@ def install(app, *, fail, rate_limiter, client_key):
 
     @router.get("/alerts")
     def alerts(since: str | None = None, device: dict = Depends(auth)):
-        if device["role"] != "guardian":
-            fail(403, "forbidden", "only a guardian device reads alerts")
         moment = None
         if since:
             try:

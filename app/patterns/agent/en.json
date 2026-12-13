@@ -70,6 +70,16 @@
     },
     "stock.not_counted": "I do not count {name}.",
     "stock.no_match": "I could not match this pack to one medicine.",
+    "flow.hold": "Let's finish adding your medicines first.",
+    "stock.ask_home": "How much of these do you have at home? Say it, for example 2 strips of Pan, or take photos of the packs and tap Send. Say skip if you do not know.",
+    "stock.skipped": "Okay, I did not add any stock. You can add it later.",
+    "stock.ask_strip_size": "How many tablets are in one strip of {name}? Say the number.",
+    "stock.not_caught": "I could not tell how much you have.",
+    "stock.readback_line": {
+      "line": "Add {count} to {name}.",
+      "expiry": "The pack expires on {expiry}."
+    },
+    "stock.confirm_prompt": "Shall I save this stock? Say yes or no.",
     "adherence.summary": "In the last {days} days: {taken} taken, {missed} missed, {not_confirmed} not confirmed.",
     "slot.time_changed": "The {slot} time is now {time}.",
     "slot.confirm_prompt": "Change the {slot} time to {time}? Say yes or no.",

@@ -545,6 +545,7 @@ class Store:
                          (patient_id, kind, json.dumps(payload), stamp, dedupe_key), "count")
         if not made:
             return None
+        self._bump(patient_id)
         row = self._run("SELECT * FROM alerts WHERE patient_id = ? AND kind = ? AND created_at = ?"
                         " ORDER BY id DESC", (patient_id, kind, stamp), "one")
         return self._alert(row)

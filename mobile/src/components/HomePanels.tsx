@@ -1,6 +1,6 @@
 // Today strip for the patient and medicines plus alerts for the guardian.
 
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { Alert, Medicine, Today } from "../api";
 import { alertLine, daysLeftText, isLowStock, isUrgentAlert, slotMark } from "../home/view";
@@ -85,5 +85,21 @@ export function GuardianPanel({
         </View>
       ))}
     </View>
+  );
+}
+
+// A large dismissable banner for a new alert; tapping it closes it.
+export function AlertBanner({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="alert"
+      accessibilityLabel={`New alert. ${text}. Tap to close.`}
+      onPress={onDismiss}
+      style={{ backgroundColor: colors.danger, borderRadius: 12, padding: 14, gap: 4 }}
+    >
+      <Text style={{ fontSize: 22, fontWeight: "700", color: colors.primaryInk }}>New alert</Text>
+      <Text style={{ fontSize: 22, color: colors.primaryInk }}>{text}</Text>
+      <Text style={{ fontSize: 16, color: colors.primaryInk }}>Tap to close</Text>
+    </Pressable>
   );
 }

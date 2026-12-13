@@ -60,6 +60,8 @@ def _type_ok(kind: str, value) -> bool:
         return value is None
     if kind == "string":
         return isinstance(value, str)
+    if kind == "boolean":
+        return isinstance(value, bool)
     if kind == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
     if kind == "number":

@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { api, type Config } from "../src/api";
-import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
+import { AlertBanner, GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
+import { bannerText, BANNER_MS, newAlerts } from "../src/home/alertBanner";
+import { addPhotos as queuePhotos, asksStock, photoCountText, queueForAction, roomLeft } from "../src/home/photoQueue";
 import { asksPhoto, homeHint, languageChanged, shouldSendAppOpen, submittedText } from "../src/home/view";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useGuardianData, useToday } from "../src/state/homeData";
@@ -19,6 +21,11 @@ export default function Home() {
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Photos waiting to be sent together while the stock step is open.
+  const [queue, setQueue] = useState<string[]>([]);
+  // Counts answered turns so the family panel reloads after each one.
+  const [turns, setTurns] = useState(0);
+  const [banner, setBanner] = useState<string | null>(null);
 
   const [stt, setStt] = useState<Config["stt"]>("device");
   useEffect(() => {
@@ -31,6 +38,7 @@ export default function Home() {
     onExchange: (e) => {
       setError(null);
       setExchange(e);
+      setTurns((n) => n + 1);
       // The server switched languages: reload so the recognizer and voice follow it next turn.
       if (languageChanged(me?.device.language, e.response.language)) void reloadMe();
     },
@@ -69,7 +77,42 @@ export default function Home() {
   const unpaired = isGuardian && !paired;
   const version = Math.max(me?.state_version ?? 0, exchange?.response.state_version ?? 0);
   const today = useToday(!!me && !isGuardian, version);
-  const guardian = useGuardianData(isGuardian && paired, version);
+  // The patient phone shows the family panel too, so one phone shows everything.
+  const showFamily = isPatient || (isGuardian && paired);
+  const guardian = useGuardianData(showFamily, version, turns);
+
+  const action = exchange?.response.action.type;
+  useEffect(() => {
+    setQueue((q) => (q.length === 0 ? q : queueForAction(q, action)));
+  }, [action]);
+
+  // A new alert that was not in the previous list shows a banner for a few seconds.
+  const seenAlerts = useRef<number[] | null>(null);
+  useEffect(() => {
+    if (guardian.medicines === null) return;
+    const fresh = newAlerts(seenAlerts.current, guardian.alerts);
+    seenAlerts.current = guardian.alerts.map((a) => a.id);
+    const text = bannerText(fresh, (a) => {
+      const med = guardian.medicines?.find((m) => m.id === a.payload.medicine_id);
+      return med ? (med.brand ?? med.generic ?? med.item.name_heard) : null;
+    });
+    if (text) setBanner(text);
+  }, [guardian.alerts, guardian.medicines]);
+  useEffect(() => {
+    if (!banner) return;
+    const timer = setTimeout(() => setBanner(null), BANNER_MS);
+    return () => clearTimeout(timer);
+  }, [banner]);
+
+  const addToQueue = async (source: "camera" | "gallery") => {
+    const room = roomLeft(queue);
+    if (room === 0 || voice.busy) return;
+    const uris = await voice.capturePhotos(source, room);
+    if (uris.length > 0) setQueue((q) => queuePhotos(q, uris).queue);
+  };
+  const sendQueue = async () => {
+    if (await voice.sendPhotos(queue)) setQueue([]);
+  };
 
   // Picks up changes made elsewhere, such as a guardian's alert or a dose logged on another phone.
   useEffect(() => {
@@ -84,6 +127,8 @@ export default function Home() {
         <Button label="Settings" secondary onPress={() => router.push("/settings")} />
       </View>
 
+      {banner ? <AlertBanner text={banner} onDismiss={() => setBanner(null)} /> : null}
+
       {today && !isGuardian ? <TodayStrip today={today} /> : null}
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
@@ -97,7 +142,7 @@ export default function Home() {
         ) : (
           <Text style={{ fontSize: 20, color: colors.muted }}>{homeHint({ isGuardian, paired })}</Text>
         )}
-        {isGuardian && paired ? (
+        {showFamily ? (
           <GuardianPanel medicines={guardian.medicines} alerts={guardian.alerts} failed={guardian.failed} />
         ) : null}
         {voice.listening && voice.interim ? <Bubble text={voice.interim} mine /> : null}
@@ -133,6 +178,23 @@ export default function Home() {
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Button label="Camera" onPress={() => void voice.takePhoto("camera")} />
               <Button label="Upload" secondary onPress={() => void voice.takePhoto("gallery")} />
+            </View>
+          ) : null}
+          {asksStock(action) ? (
+            <View style={{ gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Button label="Camera" disabled={voice.busy || roomLeft(queue) === 0} onPress={() => void addToQueue("camera")} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button label="Upload" secondary disabled={voice.busy || roomLeft(queue) === 0} onPress={() => void addToQueue("gallery")} />
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Text style={{ fontSize: 24, fontWeight: "700", color: colors.ink, flex: 1 }}>{photoCountText(queue.length)}</Text>
+                {queue.length > 0 ? <Button label="Clear" secondary disabled={voice.busy} onPress={() => setQueue([])} /> : null}
+                <Button label="Send" disabled={voice.busy || queue.length === 0} onPress={() => void sendQueue()} />
+              </View>
             </View>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>

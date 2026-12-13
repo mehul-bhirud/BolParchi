@@ -40,7 +40,8 @@ export function useToday(enabled: boolean, version: number): Today | null {
 }
 
 // Medicines with days left and the alert list, refreshed on version change, focus, return and a timer.
-export function useGuardianData(enabled: boolean, version: number) {
+// `refreshKey` changes after every turn, so an alert made without a version bump still shows at once.
+export function useGuardianData(enabled: boolean, version: number, refreshKey = 0) {
   const [medicines, setMedicines] = useState<Medicine[] | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [failed, setFailed] = useState(false);
@@ -58,7 +59,7 @@ export function useGuardianData(enabled: boolean, version: number) {
 
   useEffect(() => {
     if (enabled) void load();
-  }, [enabled, version, load]);
+  }, [enabled, version, refreshKey, load]);
 
   useFocusEffect(
     useCallback(() => {

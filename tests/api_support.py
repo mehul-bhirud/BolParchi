@@ -121,14 +121,16 @@ class Api:
     def call(self, name, method, path, **kw):
         return self.client.request(method, f"/api/v2{path}", headers=self.headers(name) if name else None, **kw)
 
-    def turn(self, name, text=None, event="press", pending_id=None, audio=None, image=None, mime="image/jpeg"):
+    def turn(self, name, text=None, event="press", pending_id=None, audio=None, image=None, mime="image/jpeg",
+             images=()):
         context = {"event": event, **({"pending_id": pending_id} if pending_id else {})}
         data = {"context": json.dumps(context), **({"transcript": text} if text is not None else {})}
-        files = {}
+        files = []
         if audio is not None:
-            files["audio"] = ("speech.wav", audio, "audio/wav")
+            files.append(("audio", ("speech.wav", audio, "audio/wav")))
         if image is not None:
-            files["image"] = ("photo.jpg", image, mime)
+            files.append(("image", ("photo.jpg", image, mime)))
+        files += [("images", (f"photo{n}.jpg", data, mime)) for n, data in enumerate(images)]
         return self.call(name, "POST", "/turn", data=data, files=files or None)
 
     def pair(self, patient="patient", guardian="guardian"):

@@ -51,7 +51,6 @@ def test_auth_and_roles(api):
     assert api.client.get("/api/v2/me", headers={"Authorization": "Bearer nope"}).status_code == 401
     assert api.call("guardian", "POST", "/pairing-codes").status_code == 403
     assert api.call("patient", "POST", "/pair", json={"code": "123456"}).status_code == 403
-    assert api.call("patient", "GET", "/alerts").status_code == 403
     assert api.call("guardian", "POST", "/turn", data={"context": '{"event": "press"}', "transcript": "help"}
                     ).status_code == 403
     assert api.call("guardian", "GET", "/today").json()["error"]["code"] == "not_paired"
@@ -83,6 +82,22 @@ def test_oversize_uploads_get_413(api):
     assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
     assert api.turn("patient", audio=b"\0" * (6 * 1024 * 1024 + 1)).status_code == 413
     assert api.turn("patient", image=b"x", mime="text/plain", event="image").status_code == 422
+
+
+def test_more_than_six_images_or_a_bad_type_is_a_422_and_six_are_accepted(api):
+    jpeg = b"FIXTURE:pack_pan_30\n"
+    assert api.turn("patient", event="image", images=[jpeg] * 6).status_code == 200
+    r = api.turn("patient", event="image", image=jpeg, images=[jpeg] * 6)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
+    assert api.turn("patient", event="image", images=[jpeg], mime="text/plain").status_code == 422
+
+
+def test_a_patient_reads_its_own_alerts(api):
+    assert api.call("patient", "GET", "/alerts").json() == {"alerts": []}
+    api.turn("patient", "mujhe madad chahiye")
+    alerts = api.call("patient", "GET", "/alerts").json()["alerts"]
+    assert [a["kind"] for a in alerts] == ["need_help"]
+    check_schema("Alert", alerts[0])
 
 
 def test_sarvam_transcript_is_used_and_falls_back_to_the_device_text(tmp_path):
@@ -208,19 +223,19 @@ def _chunks(total, size=1024 * 1024):
 
 def test_chunked_turn_upload_is_capped_while_streaming(api):
     headers = {**api.headers("patient"), "Content-Type": "multipart/form-data; boundary=bnd"}
-    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(20 * 1024 * 1024))
+    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(45 * 1024 * 1024))
     assert r.status_code == 413 and r.json()["error"]["code"] == "too_large"
 
 
 def test_turn_checks_the_token_before_reading_the_body(api):
     headers = {"Content-Type": "multipart/form-data; boundary=bnd"}
-    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(20 * 1024 * 1024))
+    r = api.client.post("/api/v2/turn", headers=headers, content=_chunks(45 * 1024 * 1024))
     assert r.status_code == 401
 
 
-def test_turn_accepts_at_most_three_files(api):
+def test_turn_accepts_at_most_eight_files(api):
     headers = {**api.headers("patient"), "Content-Type": "multipart/form-data; boundary=bnd"}
-    r = api.client.post("/api/v2/turn", headers=headers, content=_multipart([("extra", b"x")] * 4))
+    r = api.client.post("/api/v2/turn", headers=headers, content=_multipart([("extra", b"x")] * 9))
     assert r.status_code == 400
 
 
