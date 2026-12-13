@@ -1,6 +1,6 @@
 # BolParchi AI assistant with vetted drug facts: design
 
-Status: approved by the user on 13 Dec 2026. Plan: `docs/superpowers/plans/2026-12-13-ai-assistant.md`.
+Status: approved by the user on 13 Dec 2026. Built: drug facts, signals and memory, and the AI answer mode (structured answer, verifier, renderer, ask the doctor and offer, pending interrupt; see D58 in `docs/DECISIONS.md`). Still planned: language auto-detect. Plan: `docs/superpowers/plans/2026-12-13-ai-assistant.md`.
 
 ## Intent and why
 
@@ -13,14 +13,14 @@ Where we are today (built, on main):
 - One voice button. Speech to text comes from the phone recognizer or Sarvam.
 - A pending-question state machine (yes/no, dictation, photo) answers follow-up replies with no AI.
 - A router sends urgent words and simple requests to rules (about 5 ms). Everything else goes to Claude Haiku 5.5 through OpenRouter, which picks one of 12 tools in about 1.0 to 1.4 s (reasoning off, 4 s cap).
-- Replies are built only from fixed sentence patterns in four languages (en, hi, mr, bn), plus one filtered "chat line" the AI writes blind.
+- Replies are built only from fixed sentence patterns in four languages (en, hi, mr, bn), stored drug facts, and a short filtered free text spoken only beside a fact.
 - Photo reading, check-ins, urgent alerts to the guardian, stock tracking and missed-dose alerts all work.
 
-The gap that motivates this work:
+The gap that motivated this work (now closed by the built answer mode):
 
-- The blind chat line once contradicted the facts ("Well done for taking it" when no dose was due).
-- Any question outside the 12 tools gets "Sorry, I did not understand".
-- There is no conversation memory.
+- The blind chat line once contradicted the facts ("Well done for taking it" when no dose was due). It is removed.
+- Any question outside the 12 tools got "Sorry, I did not understand". Questions now get a stored fact or an ask-the-doctor line.
+- There was no conversation memory. The last 6 exchanges are now kept and passed to the AI.
 
 ## Goals, non-goals, anti-goals
 
@@ -65,9 +65,10 @@ A turn runs the cheap checks first and calls the AI only when needed.
 - A strong signal on a predefined case with no conflicting weak signal gives a rules-only answer (about 5 ms). This generalises today's rules-first allow-list.
 - Built as `rules.signals` and `rules.rules_only`, with short memory in the `conversation_turns` table (one row per exchange, last 6 per device and patient, 30 minutes). See D57 in `docs/DECISIONS.md`.
 - Everything else goes to the AI, which receives all the signals.
-- The AI answer is one OpenRouter call (Claude Haiku 5.5, reasoning off, strict structured output). Its output is an optional action (tool, medicine ids, slot, time, taken) plus reply parts (short free text, fact ids, medicine references).
+- Built (D58): the AI answer is one OpenRouter call (Claude Haiku 5.5, reasoning off, strict structured output through `response_format` with a JSON schema, 4 s cap, 300 tokens). Any miss, timeout, cut-off or bad JSON falls back to the rules. Its output is an optional action (tool, medicine ids, slot, time, taken) plus reply parts (short free text, fact ids, medicine references).
 - The verifier then checks and the renderer speaks. Critical fields are checked against system values and replaced where they differ. Medicine names and doses come from the database. Facts are read from the stored translation in the patient's language. The free text may not contain digits, number words, medicine names, dose words or time words (the existing chat filter). Actions run through the existing handlers, and anything that saves still needs a spoken yes.
-- Clinical questions the table does not cover get a fixed "please ask your doctor" line and an offer to tell the family.
+- Clinical questions the table does not cover get a fixed "please ask your doctor" line and an offer to tell the family (patient only). A yes sends a `need_help` alert with the patient's words. These lines are spoken only when the action gave no real answer.
+- A question during an open yes/no is answered and the question is asked again with its original expiry. Requests that would save or open another question are held with "please say yes or no".
 - When the outcome is "nothing happened", the AI adds no extra text. This replaces the blind chat line.
 
 ```mermaid
@@ -128,5 +129,7 @@ OpenRouter (live): one AI answer turn costs about 0.0003 dollars. A full demo of
 - `sarvam-translate:v1` was picked after one test call. The run cost 71.62 rupees.
 - Done: the facts are written and checked by an independent reviewer. Methotrexate weekly dosing and levothyroxine timing were checked. Stored fact text holds time words ("once a week"), so the verifier must not run the number-word filter on it.
 - Find a person who reads hi, mr and bn to review the translations. Until then the review status stays "machine translated, not reviewed" and the pitch says so.
-- Decide the guardian wording for the "tell the family" offer.
-- Run the live check of about 15 questions inside a small OpenRouter cap.
+- Done: the guardian wording for the offer is "Shall I tell your family you have a question?". The "no" reply reuses "Nothing was saved.", which may want its own line.
+- Done: the live check ran 19 calls for about 0.005 dollars (D58).
+- Marathi and Bengali suffixed evening forms such as "संध्याकाळची" and "সন্ধ্যারটা" are not yet slot words, so a follow-up using them does not resolve the slot.
+- Language auto-detect is still planned and not built.

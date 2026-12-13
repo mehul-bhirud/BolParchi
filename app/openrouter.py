@@ -12,7 +12,7 @@ class OpenRouterError(Exception):
 
 def chat(api_key: str, base_url: str, payload: dict, client: httpx.Client | None = None,
          timeout: float = TIMEOUT_S) -> dict:
-    """POST to /chat/completions and return the first choice's message dict."""
+    """POST to /chat/completions and return the first choice's message dict plus its finish_reason."""
     url = (base_url or DEFAULT_BASE_URL).rstrip("/") + "/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}"}
     try:
@@ -33,4 +33,4 @@ def chat(api_key: str, base_url: str, payload: dict, client: httpx.Client | None
     message = choices[0].get("message")
     if not isinstance(message, dict):
         raise OpenRouterError("no message")
-    return message
+    return {**message, "finish_reason": choices[0].get("finish_reason")}

@@ -117,16 +117,6 @@ def test_yes_cannot_apply_a_question_that_changed_after_it_was_read(rig):
     assert rig.store.get_medicine(med["id"])["active"]
 
 
-def test_chat_line_with_digit_is_dropped_and_clean_one_kept(rig):
-    rig.seed()
-    rig.clock.at(8, 10)
-    rig.ctx.router = lambda t, lang, role, meds: {"tool": "what_now", "args": {}, "chat_line": "Take 2 now"}
-    assert {l["kind"] for l in rig.turn("anything")["lines"]} == {"fact"}
-    rig.ctx.router = lambda t, lang, role, meds: {"tool": "what_now", "args": {}, "chat_line": "Stay well today"}
-    lines = rig.turn("anything")["lines"]
-    assert lines[-1]["kind"] == "chat" and lines[-1]["text"] == "Stay well today"
-
-
 def test_liquid_dose_leaves_stock_alone(rig):
     med = rig.seed(pill("Corex", unit="ml", amount=5), stock=0)
     rig.clock.at(8, 10)

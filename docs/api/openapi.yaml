@@ -180,9 +180,9 @@ paths:
       summary: One conversational turn
       description: |
         Pipeline: speech to text (Sarvam when a key and audio exist, else the device transcript),
-        resolve a pending action if one is open, else pick an intent (LLM tool calling or the rules
-        router), run the deterministic handler, and build fact lines from fixed patterns plus an
-        optional filtered chat line. At least one of `audio`, `transcript` or `image` is required,
+        resolve a pending action if one is open, else pick an intent (one structured model answer,
+        checked by the server, or the rules router), run the deterministic handler, and build fact
+        lines from fixed patterns and stored drug facts plus an optional filtered chat line. At least one of `audio`, `transcript` or `image` is required,
         except when `context.event` is `app_open` or `notification`.
       requestBody:
         required: true

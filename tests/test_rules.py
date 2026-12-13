@@ -210,6 +210,15 @@ def test_which_medicine_now_is_a_rules_only_intent(text, lang):
 
 
 @pytest.mark.parametrize("text,lang", [
+    ("which medicine now, Pan?", "en"), ("abhi kaun si dawai, Pan?", "hi"),
+    ("कोणती गोळी आता, Pan?", "mr"), ("এখন কোন ওষুধ, Pan?", "bn"),
+])
+def test_question_naming_a_medicine_is_never_rules_only(text, lang):
+    sig = _sig(text, lang)
+    assert _intents(sig) == ["what_now"] and sig["weak"]["medicine_ids"] == [7] and not rules_only(sig)
+
+
+@pytest.mark.parametrize("text,lang", [
     ("I did not take Pan yesterday evening", "en"), ("maine kal shaam Pan nahi li", "hi"),
     ("मैंने कल शाम Pan नहीं ली", "hi"), ("मी काल संध्याकाळी Pan घेतली नाही", "mr"),
     ("আমি গতকাল সন্ধ্যায় Pan খাইনি", "bn"),
