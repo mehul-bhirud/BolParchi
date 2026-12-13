@@ -1,0 +1,560 @@
+"""One conversational turn: pending answer, unconfirmed dose question, or intent handler."""
+import hashlib
+import logging
+from dataclasses import dataclass, field
+from datetime import timedelta
+from pathlib import Path
+
+from app import ocr, pipeline
+from app.agent import chatfilter, llm_agent, replies, rules
+from app.domain import doses as dose_rules
+from app.domain import schedule, stock as stock_rules
+from app.matching import match_item
+from app.ocr import fusion
+from app.reader import new_item
+
+log = logging.getLogger(__name__)
+
+PENDING_SECONDS = 300
+YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
+                "confirm_slot_time")
+DOSE_KINDS = ("retro", "confirm_dose")
+ADHERENCE_DAYS = 7
+
+
+@dataclass
+class TurnContext:
+    """What a turn needs. `router` and `reader` are optional fakes; the clients are injected in tests."""
+    store: object
+    settings: object
+    clock: object
+    drugs: list
+    voice: object = None
+    reader: object = None
+    router: object = None
+    retro_snooze: set = field(default_factory=set)
+    llm_client: object = None
+    stt_client: object = None
+    push_client: object = None
+
+
+def handle_turn(ctx, device, patient, inputs) -> dict:
+    """Run one turn and return the TurnResponse shape."""
+    return _Turn(ctx, device, patient, inputs).run()
+
+
+def _pending_id(patient_id, pending):
+    raw = f"{patient_id}|{pending['kind']}|{pending['expires_at']}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+class _Turn:
+    def __init__(self, ctx, device, patient, inputs):
+        self.ctx, self.store, self.device, self.inputs = ctx, ctx.store, device, inputs
+        self.pid = patient["id"]
+        self.patient = patient
+        self.role = device["role"]
+        self.lang = device.get("language") or patient["language"]
+        self.now = ctx.clock.now()
+        self.tz, self.slot_times = patient["tz"], patient["slot_times"]
+        self.today = self.now.astimezone(schedule.zone(self.tz)).date()
+        self.text = (inputs.get("transcript") or "").strip()
+        self.event = inputs.get("event") or "press"
+        self.lines, self.reply_ids = [], []
+        self.chat = None
+        self.pending = None
+        self.intent = "none"
+        self.ocr_used = None
+        self.meds = {m["id"]: m for m in self.store.list_medicines(self.pid, active_only=False)}
+
+    # ------------------------------------------------------------ plumbing
+
+    def say(self, reply_id, **fields):
+        self.reply_ids.append(reply_id)
+        for text in replies.build(reply_id, self.lang, **fields):
+            self.lines.append(("fact", text))
+
+    def item(self, medicine_id):
+        return self.meds[medicine_id]["item"]
+
+    def items_of(self, dose_rows):
+        seen, out = set(), []
+        for d in dose_rows:
+            if d["medicine_id"] not in seen and d["medicine_id"] in self.meds:
+                seen.add(d["medicine_id"])
+                out.append(self.item(d["medicine_id"]))
+        return out
+
+    def open_pending(self, kind, payload):
+        owner = {"device_id": self.device["id"]}
+        self.store.pending_put(self.pid, kind, {**payload, **owner}, self.now + timedelta(seconds=PENDING_SECONDS))
+
+    def _owns(self, pending):
+        """True when this device opened the pending action (older rows count as the patient's)."""
+        owner = pending["payload"].get("device_id")
+        return owner == self.device["id"] if owner else self.role == "patient"
+
+    def claim(self, mark=None):
+        """True for the one caller that removes the open pending action. `mark` drops lines built so far on failure."""
+        row = self.pending
+        if row and self.store.pending_clear(self.pid, row["kind"], row["expires_at"]):
+            return True
+        if mark:
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
+        self.say("confirm.expired")
+        return False
+
+    def doses(self, start, end):
+        return self.store.list_doses(self.pid, start, end)
+
+    def pending_doses(self):
+        for day in (self.today - timedelta(days=1), self.today):
+            self.store.ensure_doses(self.pid, day)
+        rows = self.doses(self.today - timedelta(days=1), self.today)
+        return [d for d in rows if d["status"] == "pending"]
+
+    # ------------------------------------------------------------ main order
+
+    def run(self):
+        pending = self.pending = self.store.pending_get(self.pid, self.now)
+        if self.event == "app_open":
+            self.ctx.retro_snooze.discard(self.pid)
+        foreign = bool(pending) and not self._owns(pending)
+        if pending and not foreign and self._stale(pending):
+            self.intent = "stale_pending"
+            self.say("confirm.expired")
+        elif foreign and self.text and self._answering():
+            self.intent = "not_allowed"
+            self.say("not_allowed")
+        elif pending and not foreign:
+            self.intent = "resolve_" + pending["kind"]
+            self._resolve(pending)
+        elif self._ask_retro():
+            self.intent = "retro_ask"
+        elif self._bare_yes():
+            self.intent = "stale_yes"
+            self.say("confirm.expired")
+        elif self.text:
+            self._route()
+        elif self.event in ("app_open", "notification"):
+            self.intent = "none"
+        else:
+            self.intent = "not_understood"
+            self.say("not_understood")
+        return self._response()
+
+    def _stale(self, pending):
+        given = (self.inputs.get("pending_id") or "")
+        return bool(given) and given != _pending_id(self.pid, pending)
+
+    def _answering(self):
+        return rules.yes_no(self.text, self.lang) != "unclear" or rules.is_cancel(self.text, self.lang)
+
+    def _bare_yes(self):
+        """A yes with no request in it, so there is nothing to route."""
+        if not self.text or rules.yes_no(self.text, self.lang) != "yes":
+            return False
+        return rules.route(self.text, self.lang, self.role, []).get("tool") == "not_understood"
+
+    def _foreign_pending_open(self):
+        return bool(self.pending and not self._owns(self.pending))
+
+    def _response(self):
+        out_lines = []
+        for kind, text in self.lines:
+            out_lines.append(self._line(kind, text))
+        pending = self.store.pending_get(self.pid, self.now)
+        action = {"type": "none", "camera_kind": None, "pending_id": None}
+        if pending and self._owns(pending):
+            action["pending_id"] = _pending_id(self.pid, pending)
+            kind = pending["kind"]
+            if kind == "dictation":
+                action["type"] = "start_dictation"
+            elif kind in ("photo_prescription", "photo_pack"):
+                action["type"] = "open_camera"
+                action["camera_kind"] = "prescription" if kind == "photo_prescription" else "pack"
+            else:
+                action["type"] = "confirm"
+        stt = self.inputs.get("stt") or ("device" if self.text else "none")
+        return {
+            "lines": out_lines, "action": action,
+            "state_version": self.store.state_version(self.pid),
+            "debug": {"intent": self.intent, "router": self.ctx.settings.router, "stt": stt,
+                      "ocr": self.ocr_used, "reply_ids": self.reply_ids},
+        }
+
+    def _line(self, kind, text):
+        key = hashlib.sha256(f"{self.lang}|{text}".encode()).hexdigest()
+        self.store.spoken_put(key, self.lang, text)
+        line = {"key": key, "kind": kind, "language": self.lang, "text": text}
+        if self.ctx.settings.hosted_tts:
+            line["audio_url"] = f"/api/v2/audio/{key}"
+        return line
+
+    # ------------------------------------------------------------ pending answers
+
+    def _resolve(self, pending):
+        kind, payload = pending["kind"], pending["payload"]
+        if self.text and rules.is_cancel(self.text, self.lang):
+            return self._cancel(kind)
+        if kind in YES_NO_KINDS:
+            answer = rules.yes_no(self.text, self.lang)
+            if answer == "unclear":
+                return self.say("confirm.ask_again")
+            return self._answer(kind, payload, answer == "yes")
+        handler = {"dictation": self._dictation, "photo_prescription": self._photo_prescription,
+                   "photo_pack": self._photo_pack, "units": self._units}[kind]
+        handler(payload)
+
+    def _cancel(self, kind):
+        if not self.claim():
+            return
+        if kind == "retro":
+            self.ctx.retro_snooze.add(self.pid)
+            return self.say("dose.nothing_pending")
+        self.say("regimen.cancelled")
+
+    def _answer(self, kind, payload, yes):
+        if not self.claim():
+            return
+        if kind in DOSE_KINDS:
+            return self._apply_dose_answer(payload, yes)
+        if not yes:
+            return self.say("regimen.cancelled")
+        if kind == "confirm_regimen":
+            return self._save_regimen(payload)
+        if kind == "confirm_stock":
+            return self._save_stock(payload)
+        if kind == "confirm_slot_time":
+            return self._save_slot_time(payload)
+        medicine_id = payload["medicine_id"]
+        self.store.deactivate_medicine(medicine_id, self.now)
+        self.say("stop.done", item=self.item(medicine_id))
+
+    # ------------------------------------------------------------ doses
+
+    def _apply_dose_answer(self, payload, yes):
+        rows = [d for d in self.doses(schedule.as_date(payload["day"]), schedule.as_date(payload["day"]))
+                if d["id"] in payload["dose_ids"] and d["status"] == "pending"]
+        for dose in rows:
+            self.store.set_dose_status(dose["id"], "taken" if yes else "missed", self.now, "voice")
+            item = self.item(dose["medicine_id"])
+            if yes and stock_rules.is_countable(item):
+                self.store.stock_change(dose["medicine_id"], -float(item.get("amount") or 0), "dose", self.now)
+        self.say("dose.logged" if yes else "dose.not_taken")
+
+    def _ask_dose(self, kind, group, reply_id, **fields):
+        self.open_pending(kind, {"dose_ids": [d["id"] for d in group], "day": group[0]["dose_date"],
+                                 "slot": group[0]["slot"]})
+        self.say(reply_id, items=self.items_of(group), **fields)
+
+    def _group(self, rows):
+        """Doses sharing the earliest (date, slot) among `rows`."""
+        if not rows:
+            return []
+        first = min(rows, key=lambda d: schedule.dose_datetime(d, self.slot_times, self.tz))
+        return [d for d in rows if (d["dose_date"], d["slot"]) == (first["dose_date"], first["slot"])]
+
+    def _ask_retro(self):
+        if self.role != "patient" or self.event not in ("press", "app_open") or self.pending:
+            return False
+        if self.pid in self.ctx.retro_snooze:
+            return False
+        old = dose_rules.unconfirmed(self.pending_doses(), self.now, self.slot_times, self.tz)
+        group = self._group(old)
+        if not group:
+            return False
+        self._ask_dose("retro", group, "dose.ask_retro", slot=group[0]["slot"])
+        return True
+
+    # ------------------------------------------------------------ intents
+
+    def _route(self):
+        medicines = [m for m in self.meds.values() if m["active"]]
+        choice = self._router()(self.text, self.lang, self.role, medicines)
+        tool, args = choice["tool"], choice.get("args") or {}
+        if tool not in _HANDLERS:
+            tool = "not_understood"
+        elif not rules.allowed(self.role, tool):
+            tool = "not_allowed"
+        elif tool in _OPENS_PENDING and self._foreign_pending_open():
+            tool = "not_allowed"
+        self.intent = tool
+        getattr(self, _HANDLERS[tool])(args, tool)
+        self._add_chat(choice.get("chat_line"), medicines)
+
+    def _router(self):
+        if self.ctx.router:
+            return self.ctx.router
+        if self.ctx.settings.router == "llm":
+            return lambda text, lang, role, meds: llm_agent.choose_tool(
+                self.ctx.settings, text, role, meds, lang, client=self.ctx.llm_client)
+        return rules.route
+
+    def _add_chat(self, line, medicines):
+        if not line or not self.lines:
+            return
+        names = chatfilter.names_for([m["item"] for m in medicines], self.ctx.drugs)
+        kept = chatfilter.accept(line, names, self.lang)
+        if kept:
+            self.lines.append(("chat", kept))
+
+    def _say_only(self, args, tool):
+        self.say(tool)
+
+    def _what_now(self, args, tool):
+        due = dose_rules.window_doses(self.pending_doses(), self.now, self.slot_times, self.tz)
+        if due:
+            return self.say("what_now.due", items=self.items_of(due))
+        active = [m for m in self.meds.values() if m["active"] and m["schedulable"]]
+        slots = {s for m in active for s in schedule.item_slots(m["item"])}
+        if not slots:
+            return self.say("what_now.nothing_today")
+        day, slot = dose_rules.next_slot(self.now, self.slot_times, self.tz, slots)
+        items = [self.item(mid) for mid, s in schedule.doses_for_day(active, day) if s == slot]
+        if not items:
+            return self.say("what_now.nothing_today")
+        self.say("what_now.next", slot=slot, items=items)
+
+    def _day_schedule(self, args, tool):
+        rows = self.store.ensure_doses(self.pid, self.today)
+        self.say("day.header")
+        for slot in schedule.SLOTS:
+            mine = [d for d in rows if d["slot"] == slot and d["status"] != "skipped"]
+            self.say("day.slot", slot=slot, items=self.items_of(mine))
+
+    def _log_dose(self, args, tool):
+        pending = self.pending_doses()
+        slot = args.get("slot")
+        ids = args.get("medicine_ids")
+        if slot:
+            pool = [d for d in pending if d["slot"] == slot and
+                    -dose_rules.WINDOW_BEFORE <= self.now - schedule.dose_datetime(d, self.slot_times, self.tz)
+                    < dose_rules.RETRO_LIMIT]
+            if pool:
+                latest = max(pool, key=lambda d: schedule.dose_datetime(d, self.slot_times, self.tz))
+                pool = [d for d in pool if d["dose_date"] == latest["dose_date"]]
+        else:
+            pool = dose_rules.window_doses(pending, self.now, self.slot_times, self.tz)
+        if ids:
+            pool = [d for d in pool if d["medicine_id"] in ids]
+        group = self._group(pool)
+        if not group:
+            return self.say("dose.nothing_pending")
+        self._ask_dose("confirm_dose", group, "dose.confirm_prompt")
+
+    def _stock_status(self, args, tool):
+        entries = []
+        for m in self.meds.values():
+            if not m["active"]:
+                continue
+            units = self.store.stock_get(m["id"])
+            if units is not None and not self.store.stock_added(m["id"]):
+                entries.append({"item": m["item"], "days": None, "unknown": True})
+                continue
+            days = stock_rules.days_left(units, m["item"]) if units is not None else None
+            entries.append({"item": m["item"], "days": days})
+        self.say("stock.status", entries=entries)
+
+    def _adherence_summary(self, args, tool):
+        rows = self.doses(self.today - timedelta(days=ADHERENCE_DAYS - 1), self.today)
+        taken = sum(1 for d in rows if d["status"] == "taken")
+        missed = sum(1 for d in rows if d["status"] == "missed")
+        unconfirmed = sum(1 for d in rows if d["status"] == "pending" and
+                          (self.now - schedule.dose_datetime(d, self.slot_times, self.tz)) > dose_rules.WINDOW_AFTER)
+        self.say("adherence.summary", days=ADHERENCE_DAYS, taken=taken, missed=missed,
+                 not_confirmed=unconfirmed)
+
+    def _notify_guardian(self, args, tool):
+        self.store.add_alert(self.pid, "patient_request", {}, self.now)
+        self.say("guardian.notified")
+
+    def _set_slot_time(self, args, tool):
+        slot, time = args.get("slot"), str(args.get("time") or "")
+        if rules._time_args(rules.tokens(self.text)) != {"slot": slot, "time": time}:
+            time = ""
+        try:
+            hour, minute = (int(p) for p in time.split(":"))
+            valid = slot in schedule.SLOTS and 0 <= hour <= 23 and 0 <= minute <= 59
+        except ValueError:
+            valid = False
+        if not valid:
+            self.intent = "not_understood"
+            return self.say("not_understood")
+        time = f"{hour:02d}:{minute:02d}"
+        self.open_pending("confirm_slot_time", {"slot": slot, "time": time})
+        self.say("slot.confirm_prompt", slot=slot, time=time)
+
+    def _save_slot_time(self, payload):
+        times = {**self.patient["slot_times"], payload["slot"]: payload["time"]}
+        self.store.update_patient(self.pid, slot_times=times)
+        self.say("slot.time_changed", slot=payload["slot"], time=payload["time"])
+
+    def _stop_medicine(self, args, tool):
+        med = self.meds.get(args.get("medicine_id"))
+        if not med or not med["active"]:
+            self.intent = "not_understood"
+            return self.say("not_understood")
+        self.open_pending("confirm_stop", {"medicine_id": med["id"]})
+        self.say("stop.confirm_prompt", item=med["item"])
+
+    def _start_prescription(self, args, tool):
+        self.open_pending("dictation", {})
+        self.say("regimen.speak_now")
+
+    def _start_add_stock(self, args, tool):
+        self.open_pending("photo_pack", {})
+        self.say("stock.take_pack_photo")
+
+    # ------------------------------------------------------------ prescription flow
+
+    def _dictation(self, payload):
+        if not self.text:
+            return self.say("regimen.speak_now")
+        items = pipeline.read_text(self.text, self.ctx.drugs)["items"]
+        if not items:
+            return self.say("regimen.speak_now")
+        if not self.claim():
+            return
+        self._store_recording()
+        self.open_pending("photo_prescription", {"voice_items": items})
+        self.say("regimen.take_photo")
+
+    def _store_recording(self):
+        audio = self.inputs.get("audio")
+        if not audio:
+            return
+        folder = Path(self.ctx.settings.data_dir) / "recordings" / self.pid
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{self.now.strftime('%Y%m%dT%H%M%S')}.wav"
+        path.write_bytes(audio)
+        self.store.add_recording(self.pid, str(path), self.text, self.now)
+
+    def _photo_prescription(self, payload):
+        voice_items = payload["voice_items"]
+        if self.inputs.get("image"):
+            photo = self._read("prescription")
+            if photo is None:
+                return
+            medicines = photo["medicines"]
+        elif self.text and rules.is_skip(self.text, self.lang):
+            medicines = None
+        else:
+            return self.say("regimen.take_photo")
+        mark = (len(self.lines), len(self.reply_ids))
+        try:
+            items = fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]
+            self._readback_lines(items)
+        except Exception as e:
+            log.warning("prescription photo fusion failed: %s", type(e).__name__)
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
+            return self.say("ocr.failed")
+        if self.claim(mark):
+            self.open_pending("confirm_regimen", {"items": items})
+
+    def _read(self, kind):
+        reader = self.ctx.reader or ocr.get_reader(self.ctx.settings)
+        self.ocr_used = self.ctx.settings.ocr_provider
+        try:
+            return ocr.read_image(kind, self.inputs["image"], self.inputs.get("mime") or "image/jpeg", reader)
+        except ocr.OcrFailed:
+            self.say("ocr.failed")
+            return None
+
+    def _readback_lines(self, items):
+        for item in items:
+            self.say("regimen.readback", item=item)
+            flags = item.get("flags") or []
+            if item.get("conflicts"):
+                self.say("regimen.conflict", item=item)
+            if "photo_only" in flags:
+                self.say("regimen.photo_only", item=item)
+            if not schedule.is_schedulable(item) and not item.get("conflicts"):
+                self.say("regimen.ask_doctor", item=item)
+            said_days = any(c["field"] == "duration_days" for c in item.get("conflicts") or [])
+            if "duration_missing" in flags and not said_days:
+                self.say("rx.duration_not_said", item=item)
+        self.say("regimen.confirm_prompt")
+
+    def _save_regimen(self, payload):
+        entries = [{"item": item, "schedulable": schedule.is_schedulable(item),
+                    "source": (item.get("provenance") or {}).get("item", "voice")}
+                   for item in payload["items"]]
+        self.store.save_medicines(self.pid, entries, self.today, now=self.now)
+        self.say("regimen.saved")
+
+    # ------------------------------------------------------------ pack flow
+
+    def _photo_pack(self, payload):
+        if not self.inputs.get("image"):
+            return self.say("stock.take_pack_photo")
+        pack = self._read("pack")
+        if pack is None:
+            return
+        found = self._match_pack(pack)
+        if found is None:
+            return self.say("stock.no_match")
+        if not stock_rules.is_countable(found["item"]):
+            if self.claim():
+                self.say("stock.not_counted", item=found["item"])
+            return
+        if not self.claim():
+            return
+        data = {"medicine_id": found["id"], "expiry": pack.get("expiry")}
+        count = pack.get("units_per_pack")
+        if count:
+            return self._ask_stock(data, float(count))
+        self.open_pending("units", data)
+        self.say("stock.ask_count")
+
+    def _match_pack(self, pack):
+        """The one active medicine this pack belongs to, else None."""
+        brand = (pack.get("brand") or "").strip()
+        if not brand:
+            return None
+        probe = new_item(1, brand)
+        probe["name_heard"] = probe["name_core"] = brand
+        matched = match_item(probe, self.ctx.drugs)["name_matched"]
+        hits = []
+        for m in self.meds.values():
+            if not m["active"]:
+                continue
+            item = m["item"]
+            if matched and matched in (m.get("brand"), item.get("name_matched")):
+                hits.append(m)
+            elif not matched and brand.lower() in (str(item.get("name_core") or "").lower(),
+                                                     str(m.get("brand") or "").lower()):
+                hits.append(m)
+        seen = (pack.get("strength") or "").strip()
+        hits = [m for m in hits if not (seen and m["item"].get("strength")
+                                        and not fusion._same_strength(seen, m["item"]["strength"]))]
+        return hits[0] if len(hits) == 1 else None
+
+    def _units(self, payload):
+        count = rules.parse_number(self.text, self.lang)
+        if not count or count <= 0:
+            return self.say("stock.ask_count")
+        if not self.claim():
+            return
+        self._ask_stock(payload, count)
+
+    def _ask_stock(self, data, count):
+        self.open_pending("confirm_stock", {**data, "count": count})
+        self.say("stock.readback", item=self.item(data["medicine_id"]), count=count,
+                 expiry=data.get("expiry"))
+
+    def _save_stock(self, payload):
+        self.store.stock_change(payload["medicine_id"], float(payload["count"]), "pack", self.now)
+        self.say("stock.saved", item=self.item(payload["medicine_id"]))
+
+
+_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock", "set_slot_time")
+
+_HANDLERS = {
+    "what_now": "_what_now", "day_schedule": "_day_schedule", "log_dose": "_log_dose",
+    "start_prescription": "_start_prescription", "start_add_stock": "_start_add_stock",
+    "stock_status": "_stock_status", "adherence_summary": "_adherence_summary",
+    "notify_guardian": "_notify_guardian", "set_slot_time": "_set_slot_time",
+    "stop_medicine": "_stop_medicine", "help": "_say_only", "not_understood": "_say_only",
+    "not_allowed": "_say_only",
+}

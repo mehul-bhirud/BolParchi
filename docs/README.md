@@ -18,6 +18,8 @@ These documents are written for the coding agent that builds the prototype. Read
 | 7 | `07-seed-data.md` | Starter drug list and Flow dictionary export |
 | 8 | `08-submission-checklist.md` | Round 2 deliverables, demo video script, deck points |
 
+The phone app added on 12 Dec has its own design in `superpowers/specs/2026-12-12-agentic-voice-app-design.md`, its API contract in `api/openapi.yaml` and decisions D19 onward in `DECISIONS.md`.
+
 Background and evidence (not needed to build): `../reports/BolParchi solution design.md` and `../research_notes/Prescription voice solution research/`.
 
 ## Deadline

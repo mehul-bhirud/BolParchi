@@ -23,7 +23,7 @@ Mode is decided per feature at start-up from environment variables. There is no 
 
 | Feature | No key (default) | Key present |
 |---|---|---|
-| Reading dictated text | Rule-based reader | Rule-based reader **and** language model; disagreements become flags |
+| Reading dictated text | Rule-based reader | Same. The model reader in section 6 is designed but not built (D18); `OPENROUTER_API_KEY` only serves the phone app (D37) |
 | Speech output | Browser `speechSynthesis` on the device | Server proxy to hosted voices, with sentence-level cache; browser voices remain the fallback |
 | Speech input | Flow or typing; browser `SpeechRecognition` button if the browser has it | Same |
 
@@ -244,7 +244,9 @@ The model is given this instruction in substance: copy only what is present in t
 | `PORT` | `8000` | Listening port |
 | `DATA_DIR` | `/data` | Folder for the SQLite file |
 | `PUBLIC_BASE_URL` | empty | Base URL used in QR codes. When empty, use the scheme and host of the incoming request |
-| `ANTHROPIC_API_KEY` | empty | Enables the language-model reader |
+| `OPENROUTER_API_KEY` | empty | Turns on the phone app's model agent and photo reading (not used by the web card reader, which is rule-based) |
+| `OPENROUTER_BASE_URL`, `AGENT_MODEL`, `OCR_MODEL`, `OCR_PROVIDER`, `OCR_FIXTURE_DEFAULT` | see `.env.example` | Phone app model names, provider choice and the demo-only photo fallback |
+| `SWEEP_SECRET`, `RUN_SWEEPER`, `SWEEP_INTERVAL_S`, `MISSED_ALERT_THRESHOLD`, `LOW_STOCK_DAYS` | see `.env.example` | Phone app guardian alerts |
 | `SARVAM_API_KEY` | empty | Enables hosted voices |
 | `CLINIC_NAME` | empty | Optional name shown on the doctor view of cards entered at the clinic |
 
@@ -287,3 +289,17 @@ The model is given this instruction in substance: copy only what is present in t
 | Card creation | Under 300 ms |
 | Patient page first load on a slow phone connection | Under 150 KB total, usable within 3 seconds |
 | Start of browser speech after tapping Play | Under 1 second |
+
+## 15. The v2 phone app (added 12 December)
+
+Everything above describes the web card, which is unchanged. The phone app in `mobile/` talks to the same FastAPI process under `/api/v2`. Full design: `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. Contract: `docs/api/openapi.yaml`. Decisions: `DECISIONS.md` D19 onward.
+
+**Turn pipeline.** One endpoint, `POST /api/v2/turn`, takes audio, a device transcript or an image. Order: bearer token to device and patient, speech to text (Sarvam when `SARVAM_API_KEY` is set, else the device transcript), then either the open pending question (a yes, a no, a dictation, a photo or a number) or intent routing, then a deterministic handler. Routing is an OpenRouter tool-calling model when `OPENROUTER_API_KEY` is set, else a keyword rules router in four languages. The handler builds fact lines from the fixed sentence patterns; a model may add one chat line that a code filter can drop. The response carries lines, an action for the phone (listen, open camera, confirm), a state version and debug info. Lines are spoken by hosted voice (`GET /api/v2/audio/{key}`, which only plays text the server wrote) or by the phone's own voice.
+
+**Storage.** New tables beside cards, events and the voice cache: patients, devices (token stored hashed), pairing codes, medicines, dose events, stock, stock events, pending actions (one open question per patient, 5 minute expiry), alerts, recordings, spoken lines. Same SQLite or Postgres choice as the web card.
+
+**Sweeper.** A function run by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret`, route off when `SWEEP_SECRET` is empty) and, when `RUN_SWEEPER=1`, by a loop inside the server. It marks stale doses missed, raises missed-dose and low-stock alerts, and sends Expo pushes. Alerts can also be polled with `GET /api/v2/alerts`. A countable medicine with no stock added yet raises no low-stock alert; `GET /api/v2/medicines` marks it `stock_added: false` with a null `days_left` (D50).
+
+**Providers.** Speech to text: Sarvam. Voice out: Sarvam Bulbul, cached per line, with the phone voice as fallback. Agent and photo reading: OpenRouter. Push: Expo. Each has a fake in tests.
+
+**No-key mode.** With no keys the whole app still works: device speech recognition, the keyword router, the fixture photo reader (canned results from `app/fixtures/ocr`, searched first, then `tests/fixtures/ocr`; `OCR_FIXTURE_DEFAULT=1` makes any unknown photo read as a sample, for demos only) and phone voices. Each keyed feature turns on by itself when its key is set.

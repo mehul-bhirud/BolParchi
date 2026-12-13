@@ -1,0 +1,8 @@
+{
+  "medicines": [
+    {"name": "Pan", "strength": "20 mg", "amount": 1, "unit": "tablet", "slots": ["morning"],
+     "food": "before", "duration_days": 5, "notes": null},
+    {"name": "Dolo", "strength": "650 mg", "amount": 1, "unit": "tablet", "slots": ["night"],
+     "food": null, "duration_days": 3, "notes": null}
+  ]
+}

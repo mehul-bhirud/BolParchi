@@ -1,0 +1,90 @@
+{
+  "slot_names": {
+    "morning": "morning",
+    "afternoon": "afternoon",
+    "evening": "evening",
+    "night": "night"
+  },
+  "fields": {
+    "strength": "strength",
+    "amount": "amount",
+    "unit": "unit",
+    "slots": "times",
+    "food": "food",
+    "duration_days": "days"
+  },
+  "none": "nothing",
+  "dose_line": "{name}: {dose}.",
+  "name_only": "{name}.",
+  "replies": {
+    "what_now.due": {
+      "head": "It is time for these medicines."
+    },
+    "what_now.next": {
+      "head": "No medicine is due now. The next ones are for the {slot}."
+    },
+    "what_now.nothing_today": "There are no medicines to take today.",
+    "day.header": "Here is your day.",
+    "day.slot": {
+      "head": "{slot}:",
+      "empty": "{slot}: nothing."
+    },
+    "dose.confirm_prompt": {
+      "head": "Did you take these?",
+      "tail": "Say yes or no."
+    },
+    "dose.logged": "Noted as taken.",
+    "dose.not_taken": "Noted as not taken.",
+    "dose.ask_retro": {
+      "head": "Did you take your {slot} medicines?",
+      "tail": "Say yes or no."
+    },
+    "dose.nothing_pending": "There is no dose waiting to be noted.",
+    "regimen.speak_now": "Please say your medicines now.",
+    "regimen.take_photo": "Now take a photo of the prescription, or say skip.",
+    "regimen.readback": "",
+    "regimen.conflict": {
+      "head": "For {name}, what you said and the photo do not match.",
+      "field": "{field}: you said {voice}, the photo says {photo}.",
+      "tail": "Please check with your doctor."
+    },
+    "regimen.photo_only": "{name} was only on the photo, you did not say it.",
+    "regimen.ask_doctor": "{name} cannot be set for reminders. Please ask your doctor.",
+    "regimen.confirm_prompt": "Shall I save these medicines? Say yes or no.",
+    "regimen.saved": "Saved. I will remind you.",
+    "regimen.cancelled": "Nothing was saved.",
+    "stock.take_pack_photo": "Please take a photo of the medicine pack.",
+    "stock.ask_count": "How many are in the pack? Say the number.",
+    "stock.readback": {
+      "line": "Add {count} to {name}.",
+      "expiry": "The pack expires on {expiry}.",
+      "tail": "Say yes or no."
+    },
+    "stock.saved": "Stock updated for {name}.",
+    "stock.status": {
+      "entry": "{name}: about {days} days left.",
+      "unknown": "{name}: no stock added yet.",
+      "not_counted": "{name}: not counted.",
+      "empty": "There are no medicines to count."
+    },
+    "stock.not_counted": "I do not count {name}.",
+    "stock.no_match": "I could not match this pack to one medicine.",
+    "adherence.summary": "In the last {days} days: {taken} taken, {missed} missed, {not_confirmed} not confirmed.",
+    "guardian.notified": "I have told your family.",
+    "slot.time_changed": "The {slot} time is now {time}.",
+    "slot.confirm_prompt": "Change the {slot} time to {time}? Say yes or no.",
+    "confirm.ask_again": "I did not catch that. Please say yes or no.",
+    "confirm.expired": "That took too long. Please ask again.",
+    "help": "You can ask which medicine is due now, record a prescription, add stock, or tell your family.",
+    "not_understood": "Sorry, I did not understand.",
+    "not_allowed": "Sorry, this is not available for you.",
+    "ocr.failed": "I could not read the photo. Try again or say cancel.",
+    "pair.code_shown": "Your pairing code is {code}.",
+    "rx.duration_not_said": "{name}: the number of days was not said. Please ask your doctor how long to take it.",
+    "stop.confirm_prompt": "Stop {name}? Say yes or no.",
+    "stop.done": "{name} is stopped.",
+    "alert.missed_doses": "{missed} doses missed and {not_confirmed} not confirmed in the last two days.",
+    "alert.low_stock": "A medicine is running low.",
+    "alert.patient_request": "Someone you look after asked for your help."
+  }
+}

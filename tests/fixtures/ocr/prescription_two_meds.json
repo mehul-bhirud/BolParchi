@@ -1,0 +1,8 @@
+{
+  "medicines": [
+    {"name": "Pan", "strength": "40 mg", "amount": 1, "unit": "tablet", "slots": ["morning"],
+     "food": "before", "duration_days": 5, "notes": null},
+    {"name": "Calpol", "strength": "500 mg", "amount": 1, "unit": "tablet",
+     "slots": ["morning", "night"], "food": "after", "duration_days": 3, "notes": "only if fever"}
+  ]
+}

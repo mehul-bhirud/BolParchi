@@ -1,11 +1,13 @@
 """BolParchi web app: speaker app, patient pages and JSON API (docs/02-technical-design.md)."""
 
+import asyncio
 import copy
 import logging
 import mimetypes
 import os
 import time
 import unicodedata
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -14,8 +16,9 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool
 
-from app import sentences
-from app.config import Settings, load_settings
+from app import api_v2, sentences, sweeper
+from app.agent.turn import TurnContext
+from app.config import Clock, Settings, load_settings
 from app.matching import load_drugs
 from app.pipeline import read_text
 from app.printview import render_print
@@ -265,16 +268,29 @@ def spoken_lines(card: dict) -> list:
     return list(dict.fromkeys(lines))
 
 
-def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
+def create_app(settings: Settings | None = None, tts_client=None, *, clock=None, stt_client=None,
+               push_client=None, llm_client=None, ocr_reader=None) -> FastAPI:
+    """Build the app. The keyword arguments replace network clients and the clock in tests."""
     settings = settings or load_settings()
     if os.environ.get("VERCEL") and not settings.database_url:
         logging.getLogger("bolparchi").warning(
             "Running on Vercel without DATABASE_URL: cards live in /tmp and disappear. Add Neon Postgres.")
-    app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_app):
+        task = asyncio.create_task(sweeper.sweep_loop(_app.state.ctx)) if settings.run_sweeper else None
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.store = open_store(settings.data_dir, settings.database_url)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")
     app.state.voice = Voice(settings, app.state.store, tts_client) if settings.hosted_tts else None
+    app.state.ctx = TurnContext(
+        store=app.state.store, settings=settings, clock=clock or Clock(), drugs=app.state.drugs,
+        voice=app.state.voice, reader=ocr_reader, llm_client=llm_client, stt_client=stt_client,
+        push_client=push_client)
     parse_limit = _RateLimiter(60, 60)
     write_limit = _RateLimiter(120, 60)
     code_limit = _RateLimiter(20, 60)
@@ -310,11 +326,19 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        is_turn = request.url.path == "/api/v2/turn"
         length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > MAX_BODY_BYTES:
-            return JSONResponse({"error": {"code": "too_large", "message": "request too large"}},
-                                status_code=413)
+        limit = api_v2.MAX_TURN_BODY_BYTES if is_turn else MAX_BODY_BYTES
+        too_large = JSONResponse({"error": {"code": "too_large", "message": "request too large"}},
+                                 status_code=413)
+        if is_turn and api_v2.device_for(app.state.store, request.headers.get("authorization")) is None:
+            return JSONResponse({"error": {"code": "unauthorized", "message": "missing or unknown device token"}},
+                                status_code=401)
+        if length and length.isdigit() and int(length) > limit:
+            return too_large
         response = await call_next(request)
+        if is_turn and response.status_code == 413 and response.media_type != "application/json":
+            return too_large
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         if request.url.path.startswith(("/c/", "/api/cards/", "/k/")):
@@ -536,6 +560,7 @@ def create_app(settings: Settings | None = None, tts_client=None) -> FastAPI:
         app.state.store.add_event(card_id, body.kind, body.item_n, body.correct)
         return {"ok": True}
 
+    api_v2.install(app, fail=_fail, rate_limiter=_RateLimiter, client_key=client_key)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
 

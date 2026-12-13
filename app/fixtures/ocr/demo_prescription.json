@@ -1,0 +1,8 @@
+{
+  "medicines": [
+    {"name": "Pan", "strength": "40 mg", "amount": 1, "unit": "tablet", "slots": ["morning"],
+     "food": "before", "duration_days": 10, "notes": null},
+    {"name": "Telma", "strength": "40 mg", "amount": 1, "unit": "tablet", "slots": ["night"],
+     "food": "after", "duration_days": null, "notes": null}
+  ]
+}

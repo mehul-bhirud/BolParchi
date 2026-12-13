@@ -1,0 +1,74 @@
+// Today strip for the patient and medicines plus alerts for the guardian.
+
+import { Text, View } from "react-native";
+
+import type { Alert, Medicine, Today } from "../api";
+import { alertLine, daysLeftText, isLowStock, slotMark } from "../home/view";
+import { colors, styles } from "./ui";
+
+const SLOT_LABELS = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } as const;
+const TONE = { ok: "#1B6B34", due: colors.primary, alert: colors.danger, quiet: colors.muted };
+
+export function TodayStrip({ today }: { today: Today }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityLabel="Today">
+      {today.slots.map((s) => {
+        const m = slotMark(s.state);
+        return (
+          <View
+            key={s.slot}
+            accessible
+            accessibilityLabel={`${SLOT_LABELS[s.slot]} ${s.time}, ${m.label}`}
+            style={{
+              flexBasis: "47%",
+              flexGrow: 1,
+              alignItems: "center",
+              paddingVertical: 8,
+              borderRadius: 12,
+              borderWidth: 2,
+              borderColor: s.state === "empty" ? colors.border : TONE[m.tone],
+            }}
+          >
+            <Text style={{ fontSize: 20, color: colors.ink }}>{SLOT_LABELS[s.slot]}</Text>
+            <Text style={{ fontSize: 18, color: colors.muted }}>{s.time}</Text>
+            <Text style={{ fontSize: 28, fontWeight: "800", color: TONE[m.tone], minHeight: 36 }}>{m.mark}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function GuardianPanel({
+  medicines,
+  alerts,
+  failed,
+}: {
+  medicines: Medicine[] | null;
+  alerts: Alert[];
+  failed: boolean;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.heading}>Alerts</Text>
+      {alerts.length === 0 ? <Text style={{ fontSize: 18, color: colors.muted }}>No alerts</Text> : null}
+      {alerts.slice(0, 10).map((a) => (
+        <View key={a.id} style={{ borderLeftWidth: 6, borderLeftColor: colors.danger, paddingLeft: 10 }}>
+          <Text style={{ fontSize: 20, color: colors.ink }}>{alertLine(a)}</Text>
+          <Text style={styles.muted}>{new Date(a.created_at).toLocaleString()}</Text>
+        </View>
+      ))}
+      <Text style={styles.heading}>Medicines</Text>
+      {failed ? <Text style={styles.error}>Could not refresh</Text> : null}
+      {medicines && medicines.length === 0 ? <Text style={{ fontSize: 18, color: colors.muted }}>None yet</Text> : null}
+      {(medicines ?? []).map((m) => (
+        <View key={m.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+          <Text style={{ fontSize: 20, color: colors.ink, flexShrink: 1 }}>{m.brand ?? m.generic ?? m.item.name_heard}</Text>
+          <Text style={{ fontSize: 20, fontWeight: "700", color: isLowStock(m) ? colors.danger : colors.ink }}>
+            {daysLeftText(m)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}

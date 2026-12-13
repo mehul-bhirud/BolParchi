@@ -1,0 +1,224 @@
+// Checks the pure photo sizing and reminder planning logic. Run: node scripts/logic-check.ts
+
+declare const process: { exit(code: number): never };
+
+const assert = {
+  equal(a: unknown, b: unknown) {
+    if (a !== b) fail(`${String(a)} !== ${String(b)}`);
+  },
+  deepEqual(a: unknown, b: unknown) {
+    if (JSON.stringify(a) !== JSON.stringify(b)) fail(`${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
+  },
+  ok(v: boolean, what: string) {
+    if (!v) fail(what);
+  },
+};
+function fail(msg: string): never {
+  console.error(`logic check FAILED: ${msg}`);
+  return process.exit(1);
+}
+
+import { resizeTarget } from "../src/camera/resize.ts";
+import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
+import type { Alert, TurnResponse } from "../src/api/types.ts";
+import { alertLine, daysLeftText, isLowStock, needsRefresh, slotMark } from "../src/home/view.ts";
+import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
+import type { Api } from "../src/api/client.ts";
+
+const times = { morning: "08:00", afternoon: "13:30", evening: "18:00", night: "21:05" };
+
+// A large landscape photo shrinks by width, a large portrait one by height, a small one is kept.
+assert.deepEqual(resizeTarget(4000, 3000), { width: 1600 });
+assert.deepEqual(resizeTarget(3000, 4000), { height: 1600 });
+assert.equal(resizeTarget(1600, 1200), null);
+assert.equal(resizeTarget(0, 0), null);
+
+// Only active slots get a reminder, at their own time; an invalid time is skipped.
+assert.deepEqual(planReminders(["morning", "night"], times), [
+  { slot: "morning", hour: 8, minute: 0 },
+  { slot: "night", hour: 21, minute: 5 },
+]);
+assert.deepEqual(planReminders(["morning"], { ...times, morning: "8am" }), []);
+assert.deepEqual(planReminders([], times), []);
+
+// Notification wording is generic for every alert kind.
+for (const kind of ["missed_doses", "low_stock", "patient_request"] as const) {
+  const t = alertText(kind);
+  assert.ok(t.body.length > 0 && !/\d/.test(t.body), `alert text for ${kind}`);
+}
+
+// The cursor moves to the newest alert regardless of time zone spelling.
+const alert = (id: number, created_at: string): Alert => ({
+  id,
+  kind: "low_stock",
+  payload: {},
+  created_at,
+  delivered_at: null,
+});
+// An empty first poll leaves first-poll mode, so the next alert counts as new.
+const seeded = nextCursor([], null);
+assert.ok(seeded !== null, "empty first poll yields a cursor");
+assert.equal(nextCursor([alert(3, "2026-12-12T11:00:00Z")], seeded), "2026-12-12T11:00:00Z");
+assert.equal(nextCursor([], "2026-12-12T10:00:00Z"), "2026-12-12T10:00:00Z");
+assert.equal(
+  nextCursor([alert(1, "2026-12-12T10:00:00+00:00"), alert(2, "2026-12-12T15:30:00+05:30")], null),
+  "2026-12-12T10:00:00+00:00",
+);
+
+// Strip marks: tick for done, dot for due, exclamation for unconfirmed or missed, nothing otherwise.
+assert.equal(slotMark("done").mark, "\u2713");
+assert.equal(slotMark("due").mark, "\u25CF");
+assert.equal(slotMark("unconfirmed").mark, "!");
+assert.equal(slotMark("missed").mark, "!");
+assert.equal(slotMark("upcoming").mark, "");
+assert.equal(slotMark("empty").mark, "");
+
+// The strip reloads only when the server version differs from the loaded copy.
+assert.ok(needsRefresh(null, 0), "first load");
+assert.ok(!needsRefresh(4, 4), "same version");
+assert.ok(needsRefresh(4, 5), "newer version");
+
+// Guardian wording: days left, untracked stock, and alert counts.
+assert.equal(daysLeftText({ days_left: 5, countable: true, as_needed: false, stock_added: true }), "5 days left");
+assert.equal(daysLeftText({ days_left: 1, countable: true, as_needed: false, stock_added: true }), "1 day left");
+assert.equal(daysLeftText({ days_left: 0, countable: true, as_needed: false, stock_added: true }), "none left");
+assert.equal(daysLeftText({ days_left: null, countable: true, as_needed: false, stock_added: false }), "no stock added yet");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: true, stock_added: false }), "as needed");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: false, stock_added: false }), "stock not tracked");
+assert.ok(isLowStock({ days_left: 2 }) && !isLowStock({ days_left: 9 }) && !isLowStock({ days_left: null }), "low stock");
+assert.equal(alertLine({ kind: "missed_doses", payload: { missed_count: 1, not_confirmed_count: 2 } }), "Doses: 1 missed, 2 not confirmed");
+assert.equal(alertLine({ kind: "low_stock", payload: { days_left: 2 } }), "Medicine running low: 2 days left");
+
+// Each action maps to one next step; the camera carries its kind and pending id.
+const withAction = (type: TurnResponse["action"]["type"], camera_kind: "prescription" | "pack" | null, pending_id: string | null) =>
+  ({ action: { type, camera_kind, pending_id } }) as TurnResponse;
+assert.deepEqual(nextStep(withAction("none", null, null)), { kind: "none" });
+assert.deepEqual(nextStep(withAction("start_dictation", null, "p1")), { kind: "listen" });
+assert.deepEqual(nextStep(withAction("confirm", null, "p2")), { kind: "listen" });
+assert.equal(shouldSubmit("haan", undefined, "device"), true);
+assert.equal(shouldSubmit("", "file:///a.wav", "device"), false);
+assert.equal(shouldSubmit("", "file:///a.wav", "sarvam"), true);
+assert.equal(shouldSubmit("  ", undefined, "sarvam"), false);
+assert.deepEqual(nextStep(withAction("open_camera", "pack", "p3")), { kind: "camera", camera: "pack", pendingId: "p3" });
+
+// An image turn sends the pending id in context, a plain turn does not.
+const sent: unknown[] = [];
+const fakeApi = { turn: async (input: unknown) => (sent.push(input), {} as TurnResponse) } as unknown as Api;
+await sendTurn(fakeApi, { imageUri: "file:///x.jpg", event: "image", pendingId: "p3" });
+await sendTurn(fakeApi, { transcript: "haan" });
+assert.deepEqual((sent[0] as { context: unknown }).context, { event: "image", pending_id: "p3" });
+assert.deepEqual((sent[1] as { context: unknown }).context, { event: "press" });
+
+// A release that arrives while the mic is still starting must stop it once started.
+import { createPressSession } from "../src/voice/flow.ts";
+const tap = createPressSession();
+assert.equal(tap.press(), "start");
+assert.equal(tap.release(), "defer");
+assert.equal(tap.press(), "ignore");
+assert.equal(tap.started(), "stop");
+tap.ended();
+const hold = createPressSession();
+assert.equal(hold.press(), "start");
+assert.equal(hold.started(), "keep");
+assert.equal(hold.release(), "stop");
+hold.ended();
+assert.equal(hold.release(), "ignore");
+assert.equal(hold.press(), "start");
+hold.failed();
+assert.equal(hold.press(), "start");
+
+// A start that began before a send or cancel must not open the mic afterwards.
+import { shouldProceedWithStart } from "../src/voice/flow.ts";
+assert.equal(shouldProceedWithStart(3, 3), true);
+assert.equal(shouldProceedWithStart(3, 4), false);
+const late = createPressSession();
+assert.equal(late.press(), "start");
+assert.equal(late.release(), "defer");
+late.failed();
+assert.equal(late.press(), "start");
+
+// A second send while one is in flight is dropped; the next one runs after it ends.
+import { createSingleFlight } from "../src/voice/flow.ts";
+const flight = createSingleFlight();
+let runs = 0;
+const first = flight(async () => {
+  runs += 1;
+  await new Promise((r) => setTimeout(r, 5));
+});
+assert.equal(await flight(async () => void (runs += 1)), false);
+assert.equal(await first, true);
+assert.equal(await flight(async () => void (runs += 1)), true);
+assert.equal(runs, 2);
+await flight(async () => {
+  throw new Error("x");
+}).catch(() => undefined);
+assert.equal(await flight(async () => undefined), true);
+
+// Every non-auth failure of the session check (500, 502, 404, network) is "unreachable", never a throw.
+import { ApiError } from "../src/api/client.ts";
+import { resolveSession } from "../src/state/resolve.ts";
+const meOk = { device: { role: "patient" } } as never;
+const failWith = (e: unknown) => async () => {
+  throw e;
+};
+assert.deepEqual(await resolveSession(async () => null, failWith(new Error("unused"))), { kind: "unregistered" });
+assert.equal((await resolveSession(async () => "t", async () => meOk)).kind, "ready");
+assert.equal((await resolveSession(async () => "t", failWith(new ApiError(401, "unauthorized", "x")))).kind, "unauthorized");
+for (const err of [new ApiError(500, "unknown", "x"), new ApiError(502, "unknown", "x"), new ApiError(404, "not_found", "x"), new ApiError(0, "network_error", "x"), new TypeError("boom")]) {
+  assert.equal((await resolveSession(async () => "t", failWith(err))).kind, "unreachable");
+}
+
+// Signing out cancels reminders and clears the push token first, best effort and bounded in time.
+import { cleanupBeforeSignOut, SIGN_OUT_CONFIRM } from "../src/state/signout.ts";
+
+// The sign out prompt says the medicines and history will no longer be reachable.
+assert.ok(/medicines/.test(SIGN_OUT_CONFIRM.message) && /history/.test(SIGN_OUT_CONFIRM.message), "sign out warning names the loss");
+assert.ok(/no longer/.test(SIGN_OUT_CONFIRM.message), "sign out warning says no longer reachable");
+const order: string[] = [];
+await cleanupBeforeSignOut({
+  cancelReminders: async () => void order.push("reminders"),
+  clearPushToken: async () => void order.push("push"),
+});
+assert.deepEqual(order.slice().sort(), ["push", "reminders"]);
+const none: string[] = [];
+await cleanupBeforeSignOut({ cancelReminders: async () => void none.push("reminders"), clearPushToken: null });
+assert.deepEqual(none, ["reminders"]);
+const started = Date.now();
+await cleanupBeforeSignOut(
+  {
+    cancelReminders: async () => {
+      throw new Error("native failure");
+    },
+    clearPushToken: () => new Promise<void>(() => undefined),
+  },
+  50,
+);
+assert.ok(Date.now() - started < 1000, "a hung server call does not block sign out");
+
+// Submit uses the text the keyboard reports, not a state copy that may lag by a character.
+import { digitsOnly, homeHint, shouldSendAppOpen, submittedText } from "../src/home/view.ts";
+assert.equal(submittedText("haan", "haa"), "haan");
+assert.equal(submittedText(undefined, "haan"), "haan");
+assert.equal(digitsOnly("12 34a56789"), "123456");
+
+// The hint matches what the screen shows: no button for an unpaired guardian.
+assert.equal(homeHint({ isGuardian: true, paired: false }), "Pair with a patient to begin.");
+assert.equal(homeHint({ isGuardian: true, paired: true }), "Hold the button and speak, or type below.");
+assert.equal(homeHint({ isGuardian: false, paired: false }), "Hold the button and speak, or type below.");
+
+// app_open goes out at launch, then at most once per 10 minutes.
+const MIN = 60_000;
+assert.ok(shouldSendAppOpen(null, 1000), "first launch sends");
+assert.ok(!shouldSendAppOpen(1000, 1000 + 9 * MIN), "inside ten minutes");
+assert.ok(shouldSendAppOpen(1000, 1000 + 10 * MIN), "after ten minutes");
+
+// Server addresses need http or https; a bare host gets http.
+import { normalizeServerUrl } from "../src/api/url.ts";
+assert.deepEqual(normalizeServerUrl("192.168.1.5:8000"), { ok: true, url: "http://192.168.1.5:8000" });
+assert.deepEqual(normalizeServerUrl(" https://api.example.com/ "), { ok: true, url: "https://api.example.com" });
+assert.deepEqual(normalizeServerUrl(""), { ok: true, url: null });
+assert.equal(normalizeServerUrl("ftp://host").ok, false);
+assert.equal(normalizeServerUrl("http://").ok, false);
+assert.equal(normalizeServerUrl("not a url").ok, false);
+
+console.log("logic check passed");

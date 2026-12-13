@@ -1,0 +1,152 @@
+"""Rules router: yes/no, numbers, cancel and keyword routing in four languages."""
+import pytest
+
+from app.agent.rules import is_cancel, parse_number, route, yes_no
+
+MEDS = [{"id": 7, "brand": "Pan", "item": {"name_heard": "Pan 40", "name_core": "Pan"}},
+        {"id": 8, "brand": "Dolo", "item": {"name_heard": "Dolo 650", "name_core": "Dolo"}}]
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("haan", "hi"), ("ji haan", "hi"), ("हाँ", "hi"), ("हाँ जी", "hi"), ("theek hai", "hi"),
+    ("yes", "en"), ("Okay.", "en"), ("yes please", "en"), ("haan", "en"),
+    ("होय", "mr"), ("हो", "mr"), ("হ্যাঁ", "bn"), ("ঠিক আছে", "bn"),
+])
+def test_yes(text, lang):
+    assert yes_no(text, lang) == "yes"
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("nahi", "hi"), ("नहीं", "hi"), ("नाही", "mr"), ("না", "bn"), ("no", "en"),
+])
+def test_no(text, lang):
+    assert yes_no(text, lang) == "no"
+
+
+@pytest.mark.parametrize("text", ["haan nahi", "nahi nahi theek hai", "ok but no", "hmm", ""])
+def test_mixed_or_empty_is_unclear(text):
+    assert yes_no(text, "hi") == "unclear"
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("ये गलत हो गया", "hi"), ("kya ye sahi hai", "hi"), ("ये सही है क्या", "hi"),
+    ("haan ye galat hai", "hi"), ("हो", "hi"), ("मला वाटतं ठीक", "mr"),
+    ("ये चूक हो गई", "mr"), ("हे बरोबर आहे का", "mr"), ("ठीक आहे का?", "mr"),
+    ("is it ok", "en"), ("ok what is this", "en"), ("is that sahi?", "en"),
+    ("this ok hai", "en"), ("ji", "en"), ("kya yes", "en"),
+    ("এটা ঠিক কি", "bn"), ("ঠিক আছে?", "bn"), ("এটা ভুল হয়েছে", "bn"),
+])
+def test_ordinary_sentences_never_confirm(text, lang):
+    assert yes_no(text, lang) != "yes"
+
+
+@pytest.mark.parametrize("text,tool,role", [
+    ("abhi kaun si dawai", "what_now", "patient"),
+    ("mai ne goli le li", "log_dose", "patient"),
+    ("mai ne goli le li", "not_allowed", "guardian"),
+    ("prescription record karna hai", "start_prescription", "patient"),
+    ("dawai ka stock", "stock_status", "patient"),
+    ("parivar ko batao", "notify_guardian", "patient"),
+    ("stock add karna hai", "start_add_stock", "patient"),
+    ("adherence summary", "adherence_summary", "guardian"),
+    ("adherence summary", "not_allowed", "patient"),
+    ("kuch bhi", "not_understood", "patient"),
+])
+def test_route_tool(text, tool, role):
+    assert route(text, "hi", role, MEDS)["tool"] == tool
+
+
+def test_dose_not_taken_flag():
+    out = route("goli nahi li", "hi", "patient", MEDS)
+    assert out == {"tool": "log_dose", "args": {"taken": False}}
+
+
+@pytest.mark.parametrize("role", ["patient", "guardian"])
+def test_stop_names_one_medicine(role):
+    assert route("Pan band karo", "hi", role, MEDS) == {"tool": "stop_medicine", "args": {"medicine_id": 7}}
+
+
+def test_stop_without_a_single_named_medicine():
+    assert route("stop", "en", "patient", MEDS)["tool"] == "not_understood"
+    two_pans = MEDS + [{"id": 9, "brand": "Pan", "item": {"name_core": "Pan"}}]
+    assert route("Pan band karo", "hi", "patient", two_pans)["tool"] == "not_understood"
+
+
+def test_stop_prefers_the_more_specific_name():
+    meds = MEDS + [{"id": 9, "brand": "Pan D", "item": {"name_core": "Pan D"}}]
+    assert route("Pan D band karo", "hi", "patient", meds)["args"] == {"medicine_id": 9}
+
+
+@pytest.mark.parametrize("text,value", [("tees", 30), ("30", 30), ("३०", 30), ("paanch goli", 5), ("kuch nahi", None)])
+def test_parse_number(text, value):
+    assert parse_number(text, "hi") == value
+
+
+def test_cancel_words_and_stop_is_not_one():
+    assert is_cancel("cancel", "en") and is_cancel("rehne do", "hi")
+    assert not is_cancel("stop", "en")
+
+
+@pytest.mark.parametrize("text,slot,time", [
+    ("raat ka time badlo 9 baje", "night", "21:00"),
+    ("shaam ka time change 7 baje", "evening", "19:00"),
+    ("subah ka time badlo 8:30", "morning", "08:30"),
+    ("raat ka time badlo saade 9 baje", "night", "21:30"),
+])
+def test_set_slot_time_reads_hour_against_slot(text, slot, time):
+    assert route(text, "hi", "patient", MEDS) == {"tool": "set_slot_time",
+                                                    "args": {"slot": slot, "time": time}}
+
+
+@pytest.mark.parametrize("text,tool", [
+    ("parchi record karni hai", "start_prescription"),
+    ("nayi parchi record karo", "start_prescription"),
+    ("doctor ki parchi", "start_prescription"),
+    ("record kar lo", "start_prescription"),
+    ("new prescription", "start_prescription"),
+    ("मुझे पर्ची रिकॉर्ड करनी है", "start_prescription"),
+    ("maine dawai kharidi", "start_add_stock"),
+    ("dawai le aaya", "start_add_stock"),
+    ("nayi dawai aayi", "start_add_stock"),
+    ("i bought medicine", "start_add_stock"),
+    ("मैंने दवाई खरीद ली", "start_add_stock"),
+    ("मी औषध विकत घेतली", "start_add_stock"),
+    ("আমি ওষুধ কিনেছি", "start_add_stock"),
+    ("maine goli kharid li", "start_add_stock"),
+    ("mai ne goli le li", "log_dose"),
+])
+def test_natural_phrasings_route(text, tool):
+    assert route(text, "hi", "patient", MEDS)["tool"] == tool
+
+
+@pytest.mark.parametrize("text,lang,slot,time", [
+    ("shaam ka time 8 baje kar do", "hi", "evening", "20:00"),
+    ("evening time 8 pm", "en", "evening", "20:00"),
+    ("change the evening time to 8", "en", "evening", "20:00"),
+    ("subah ki dawai ka time 7 baje rakho", "hi", "morning", "07:00"),
+    ("raat ka samay 10 baje karo", "hi", "night", "22:00"),
+    ("set night time to 10", "en", "night", "22:00"),
+    ("सुबह का समय 7 बजे करो", "hi", "morning", "07:00"),
+    ("रात की वेळ 10 वाजता ठेवा", "mr", "night", "22:00"),
+    ("রাতে সময় 10 টায় করো", "bn", "night", "22:00"),
+])
+def test_slot_time_natural_phrasings(text, lang, slot, time):
+    assert route(text, lang, "patient", MEDS) == {"tool": "set_slot_time",
+                                                    "args": {"slot": slot, "time": time}}
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("raat ki dawai 10 baje li thi", "not_understood"),
+    ("subah kaunsi dawai", "not_understood"),
+])
+def test_dose_questions_and_logs_do_not_route_to_slot_time(text, expected):
+    assert route(text, "hi", "patient", MEDS)["tool"] == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("shaam ka time kar do", {"tool": "not_understood", "args": {}}),
+    ("shaam ka time do baje kar do", {"tool": "set_slot_time", "args": {"slot": "evening", "time": "14:00"}}),
+    ("shaam ka time 2 baje", {"tool": "set_slot_time", "args": {"slot": "evening", "time": "14:00"}}),
+])
+def test_verb_particle_do_is_not_a_clock_hour(text, expected):
+    assert route(text, "hi", "patient", MEDS) == expected

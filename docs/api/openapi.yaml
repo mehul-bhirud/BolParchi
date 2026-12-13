@@ -1,0 +1,903 @@
+openapi: 3.1.0
+info:
+  title: BolParchi voice app API (v2)
+  version: 2.0.0
+  description: |
+    Machine readable contract for the `/api/v2` routes used by the mobile app.
+    Design: docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md.
+
+    Every route except `POST /register`, `GET /config` and `POST /internal/sweep` needs a bearer
+    device token. Errors use the same envelope as the web API: `{"error": {"code", "message"}}`.
+    Medicine facts in `lines` of kind `fact` come only from fixed server patterns. A line of kind
+    `chat` is at most 120 characters and passed the chat filter.
+servers:
+  - url: http://localhost:8000/api/v2
+    description: Local development (iOS simulator)
+  - url: http://10.0.2.2:8000/api/v2
+    description: Local development (Android emulator)
+security:
+  - deviceToken: []
+tags:
+  - name: setup
+  - name: agent
+  - name: patient
+  - name: guardian
+  - name: internal
+paths:
+  /config:
+    get:
+      tags: [setup]
+      operationId: getConfig
+      summary: Which keyed features are on
+      security: []
+      responses:
+        "200":
+          description: Feature report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Config"
+  /register:
+    post:
+      tags: [setup]
+      operationId: register
+      summary: Register a device and receive its token
+      description: |
+        A patient device also creates a patient. A guardian device has no patient until it pairs.
+        The token is returned once and stored hashed on the server.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Device created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /me:
+    get:
+      tags: [setup]
+      operationId: getMe
+      summary: This device and its patient
+      responses:
+        "200":
+          description: Device and linked patient (patient is null for an unpaired guardian).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /device:
+    patch:
+      tags: [setup]
+      operationId: updateDevice
+      summary: Set the push token or the device language
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceUpdate"
+      responses:
+        "200":
+          description: Updated device.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /patient:
+    patch:
+      tags: [patient]
+      operationId: updatePatient
+      summary: Change the patient language or slot times
+      description: Allowed for the patient device and for linked guardian devices.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientUpdate"
+      responses:
+        "200":
+          description: Updated patient.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /pairing-codes:
+    post:
+      tags: [patient]
+      operationId: createPairingCode
+      summary: Create a 6 digit pairing code (patient device only)
+      description: Valid 10 minutes, single use. A new code replaces any earlier unused code.
+      responses:
+        "201":
+          description: Code created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairingCode"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /pair:
+    post:
+      tags: [guardian]
+      operationId: pair
+      summary: Link a guardian device to a patient with a pairing code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairRequest"
+      responses:
+        "200":
+          description: Linked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Code unknown, expired or already used (error code `code_invalid`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /turn:
+    post:
+      tags: [agent]
+      operationId: turn
+      summary: One conversational turn
+      description: |
+        Pipeline: speech to text (Sarvam when a key and audio exist, else the device transcript),
+        resolve a pending action if one is open, else pick an intent (LLM tool calling or the rules
+        router), run the deterministic handler, and build fact lines from fixed patterns plus an
+        optional filtered chat line. At least one of `audio`, `transcript` or `image` is required,
+        except when `context.event` is `app_open` or `notification`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/TurnRequest"
+            encoding:
+              audio:
+                contentType: audio/wav
+              image:
+                contentType: image/jpeg, image/png
+              context:
+                contentType: application/json
+      responses:
+        "200":
+          description: The reply.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "400":
+          description: More than 3 file parts in the form. The form parser answers with a `detail` field, not the error envelope.
+        "413":
+          description: Audio over 6 MB, image over 8 MB or the whole request over 16 MB (error code `too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "502":
+          description: A keyed provider failed and no fallback applies (error code `provider_failed`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /audio/{key}:
+    get:
+      tags: [agent]
+      operationId: getAudio
+      summary: Spoken audio for a line the server wrote
+      description: |
+        Rebuilds audio only from the server table `spoken_lines`. Never accepts text. Uses the
+        per line cache and the daily character budget. On any failure the phone speaks the same
+        text with its own voice.
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      responses:
+        "200":
+          description: MP3 audio.
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No such line, or hosted voice is off or unavailable (error codes `not_found`, `key_not_set`, `voice_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /today:
+    get:
+      tags: [patient]
+      operationId: getToday
+      summary: The day strip for the linked patient
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Patient local date. Defaults to today in the patient time zone.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Four slots with their doses.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Today"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Device has no linked patient (error code `not_paired`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /medicines:
+    get:
+      tags: [guardian]
+      operationId: listMedicines
+      summary: Active medicines with stock for the linked patient
+      responses:
+        "200":
+          description: Medicine list.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [medicines, state_version]
+                properties:
+                  medicines:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Medicine"
+                  state_version:
+                    type: integer
+                    minimum: 0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Device has no linked patient (error code `not_paired`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /alerts:
+    get:
+      tags: [guardian]
+      operationId: listAlerts
+      summary: Alerts created after a time (guardian device only)
+      description: Polling fallback for push. Alert payloads hold ids and counts, never names.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: Return alerts created strictly after this time. Omit for the latest 50.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Alerts, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [alerts]
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Alert"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /internal/sweep:
+    post:
+      tags: [internal]
+      operationId: runSweep
+      summary: Run the sweeper once
+      description: |
+        Marks stale pending doses as missed, evaluates alert rules and sends pushes. Called by an
+        external scheduler, or by the in process loop when RUN_SWEEPER=1.
+      security:
+        - sweepSecret: []
+      responses:
+        "200":
+          description: What the sweep did.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SweepResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Random device secret returned once by `POST /register`. Stored hashed on the server.
+    sweepSecret:
+      type: apiKey
+      in: header
+      name: X-Sweep-Secret
+      description: Must equal the SWEEP_SECRET environment variable. The route is off when it is empty.
+  responses:
+    Unauthorized:
+      description: Missing, malformed or unknown token (error code `unauthorized`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The device role may not do this (error code `forbidden`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Invalid:
+      description: Request is not valid (error code `invalid_request`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Too many requests (error code `rate_limited`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+    Language:
+      type: string
+      enum: [hi, mr, bn, en]
+    Slot:
+      type: string
+      enum: [morning, afternoon, evening, night]
+    Role:
+      type: string
+      enum: [patient, guardian]
+    SlotTimes:
+      type: object
+      description: Local clock time per slot, 24 hour HH:MM.
+      additionalProperties: false
+      required: [morning, afternoon, evening, night]
+      properties:
+        morning:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        afternoon:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        evening:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        night:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    Config:
+      type: object
+      additionalProperties: false
+      required: [router, stt, ocr, tts, push, languages, api_version]
+      properties:
+        router:
+          type: string
+          enum: [llm, rules]
+        stt:
+          type: string
+          enum: [sarvam, device]
+        ocr:
+          type: string
+          enum: [openrouter, fixture]
+        tts:
+          type: string
+          enum: [sarvam, device]
+        push:
+          type: boolean
+          description: True when the server can send Expo push messages.
+        languages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Language"
+        api_version:
+          type: string
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [role, language]
+      properties:
+        role:
+          $ref: "#/components/schemas/Role"
+        language:
+          $ref: "#/components/schemas/Language"
+    RegisterResponse:
+      type: object
+      additionalProperties: false
+      required: [device_id, token, role, patient_id]
+      properties:
+        device_id:
+          type: string
+        token:
+          type: string
+          description: "Shown once. Send as the Authorization header value `Bearer <token>`."
+        role:
+          $ref: "#/components/schemas/Role"
+        patient_id:
+          type: [string, "null"]
+          description: Set for a patient device. Null for a guardian until it pairs.
+    Device:
+      type: object
+      additionalProperties: false
+      required: [id, role, language, patient_id, has_push_token]
+      properties:
+        id:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        language:
+          $ref: "#/components/schemas/Language"
+        patient_id:
+          type: [string, "null"]
+        has_push_token:
+          type: boolean
+    DeviceUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        push_token:
+          type: [string, "null"]
+          maxLength: 200
+          description: Expo push token. Null clears it.
+        language:
+          $ref: "#/components/schemas/Language"
+    Patient:
+      type: object
+      additionalProperties: false
+      required: [id, language, tz, slot_times, active_slots]
+      properties:
+        id:
+          type: string
+        language:
+          $ref: "#/components/schemas/Language"
+        tz:
+          type: string
+          description: IANA time zone name. Default Asia/Kolkata.
+        slot_times:
+          $ref: "#/components/schemas/SlotTimes"
+        active_slots:
+          type: array
+          description: Slots that have at least one schedulable medicine today. Drives local reminders.
+          items:
+            $ref: "#/components/schemas/Slot"
+    PatientUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        language:
+          $ref: "#/components/schemas/Language"
+        slot_times:
+          $ref: "#/components/schemas/SlotTimes"
+    Me:
+      type: object
+      additionalProperties: false
+      required: [device, patient, state_version]
+      properties:
+        device:
+          $ref: "#/components/schemas/Device"
+        patient:
+          oneOf:
+            - $ref: "#/components/schemas/Patient"
+            - type: "null"
+        state_version:
+          type: integer
+          minimum: 0
+    PairingCode:
+      type: object
+      additionalProperties: false
+      required: [code, expires_at]
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+        expires_at:
+          type: string
+          format: date-time
+    PairRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+    TurnContext:
+      type: object
+      additionalProperties: false
+      required: [event]
+      properties:
+        event:
+          type: string
+          enum: [press, app_open, notification, image]
+        pending_id:
+          type: string
+          description: The `pending_id` of the action this turn answers, when the app knows it.
+    TurnRequest:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+          description: WAV recording of the user. Optional. Up to 6 MB.
+        transcript:
+          type: string
+          maxLength: 2000
+          description: Text from device speech recognition or the type instead box. Used when there is no audio, no Sarvam key, or Sarvam fails.
+        image:
+          type: string
+          format: binary
+          description: JPEG or PNG, long edge about 1600 px. Up to 8 MB. Sent only when the last action was `open_camera`.
+        context:
+          $ref: "#/components/schemas/TurnContext"
+      required: [context]
+    TurnLine:
+      type: object
+      additionalProperties: false
+      required: [key, kind, language, text]
+      properties:
+        key:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: Hash that names this line in `spoken_lines`. Use it with `GET /audio/{key}`.
+        kind:
+          type: string
+          enum: [fact, chat]
+        language:
+          $ref: "#/components/schemas/Language"
+        text:
+          type: string
+        audio_url:
+          type: string
+          description: Relative URL of the audio route. Present only when hosted voice is on.
+    TurnAction:
+      type: object
+      additionalProperties: false
+      required: [type, camera_kind, pending_id]
+      properties:
+        type:
+          type: string
+          enum: [none, confirm, start_dictation, open_camera]
+        camera_kind:
+          type: [string, "null"]
+          enum: [prescription, pack, null]
+          description: Set only when `type` is `open_camera`.
+        pending_id:
+          type: [string, "null"]
+          description: Set when a pending action is open.
+    TurnDebug:
+      type: object
+      additionalProperties: false
+      required: [intent, router, stt, ocr, reply_ids]
+      properties:
+        intent:
+          type: string
+          description: Tool or handler name, for example what_now, resolve_yes_no, not_understood.
+        router:
+          type: string
+          enum: [llm, rules]
+        stt:
+          type: string
+          enum: [sarvam, device, none]
+        ocr:
+          type: [string, "null"]
+          enum: [openrouter, fixture, null]
+        reply_ids:
+          type: array
+          description: Reply template ids used, in order. Checked by the scenario tests.
+          items:
+            type: string
+    TurnResponse:
+      type: object
+      additionalProperties: false
+      required: [lines, action, state_version, debug]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/TurnLine"
+        action:
+          $ref: "#/components/schemas/TurnAction"
+        state_version:
+          type: integer
+          minimum: 0
+          description: Rises on every state change. When it differs from the app's copy, refresh `GET /today`.
+        debug:
+          $ref: "#/components/schemas/TurnDebug"
+    DoseStatus:
+      type: string
+      enum: [pending, taken, missed, skipped]
+    TodayDose:
+      type: object
+      additionalProperties: false
+      required: [medicine_id, name, status]
+      properties:
+        medicine_id:
+          type: string
+        name:
+          type: string
+          description: Display name for the app screen. Never used in notifications.
+        status:
+          $ref: "#/components/schemas/DoseStatus"
+    TodaySlot:
+      type: object
+      additionalProperties: false
+      required: [slot, time, state, doses]
+      properties:
+        slot:
+          $ref: "#/components/schemas/Slot"
+        time:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        state:
+          type: string
+          enum: [empty, upcoming, due, done, unconfirmed, missed]
+          description: Summary for the tick on the strip. `empty` means no medicines in this slot.
+        doses:
+          type: array
+          items:
+            $ref: "#/components/schemas/TodayDose"
+    Today:
+      type: object
+      additionalProperties: false
+      required: [date, slots, state_version]
+      properties:
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/TodaySlot"
+        state_version:
+          type: integer
+          minimum: 0
+    Medicine:
+      type: object
+      additionalProperties: false
+      required: [id, brand, generic, schedulable, as_needed, source, start_date, end_date, item, units, days_left, countable, stock_added]
+      properties:
+        id:
+          type: string
+        brand:
+          type: [string, "null"]
+        generic:
+          type: [string, "null"]
+        schedulable:
+          type: boolean
+        as_needed:
+          type: boolean
+        source:
+          type: string
+          enum: [voice, photo, both]
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: [string, "null"]
+          format: date
+          description: Null for an ongoing medicine, including one whose duration was not said.
+        item:
+          $ref: "#/components/schemas/MedicineItem"
+        units:
+          type: [number, "null"]
+          description: Units in stock. Null when the medicine is not counted or has no stock row yet.
+        days_left:
+          type: [integer, "null"]
+          description: Whole days of stock left. Null when the medicine is not counted, no stock has been added yet (see stock_added), or daily use cannot be worked out (no slots, no amount, or as needed).
+        countable:
+          type: boolean
+          description: True for tablet and capsule units.
+        stock_added:
+          type: boolean
+          description: True once a pack or top-up has added stock. False for a medicine that is not counted.
+    MedicineItem:
+      type: object
+      description: The reader item shape from docs/09-module-interfaces.md, plus two optional keys.
+      required: [n, name_heard, name_core, name_matched, generic, match_status, match_options, strength, form, amount, unit, unit_source, slots, bedtime, food, duration_days, continue, as_needed, as_needed_reason, max_per_day, special, source_text, flags, not_said]
+      properties:
+        n:
+          type: integer
+        name_heard:
+          type: string
+        name_core:
+          type: string
+        name_matched:
+          type: [string, "null"]
+        generic:
+          type: [string, "null"]
+        match_status:
+          type: [string, "null"]
+          enum: [matched, ambiguous, unmatched, null]
+        match_options:
+          type: array
+          items:
+            type: string
+        strength:
+          type: [string, "null"]
+        form:
+          type: [string, "null"]
+        amount:
+          type: [number, "null"]
+        unit:
+          type: [string, "null"]
+        unit_source:
+          type: [string, "null"]
+          enum: [said, list, speaker, null]
+        slots:
+          type: object
+          additionalProperties: false
+          required: [morning, afternoon, evening, night]
+          properties:
+            morning:
+              type: boolean
+            afternoon:
+              type: boolean
+            evening:
+              type: boolean
+            night:
+              type: boolean
+        bedtime:
+          type: boolean
+        food:
+          type: [string, "null"]
+          enum: [empty_stomach, before, after, with, null]
+        duration_days:
+          type: [integer, "null"]
+        continue:
+          type: boolean
+        as_needed:
+          type: boolean
+        as_needed_reason:
+          type: [string, "null"]
+        max_per_day:
+          type: [integer, "null"]
+        special:
+          type: boolean
+        source_text:
+          type: string
+        flags:
+          type: array
+          items:
+            type: string
+        not_said:
+          type: array
+          items:
+            type: string
+        provenance:
+          type: object
+          description: Which source gave each field after fusion, for example voice, photo or both.
+          additionalProperties:
+            type: string
+            enum: [voice, photo, both]
+        conflicts:
+          type: object
+          description: Fields left empty because voice and photo disagreed, with both values.
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [voice, photo]
+            properties:
+              voice: {}
+              photo: {}
+    Alert:
+      type: object
+      additionalProperties: false
+      required: [id, kind, payload, created_at, delivered_at]
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum: [missed_doses, low_stock, patient_request]
+        payload:
+          type: object
+          description: Ids and counts only. A missed_doses alert carries missed_count and not_confirmed_count over the last 48 hours, plus window_hours. A low_stock alert carries medicine_id and days_left.
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: [string, "null"]
+          format: date-time
+    SweepResult:
+      type: object
+      additionalProperties: false
+      required: [now, doses_marked_missed, alerts_created, pushes_sent]
+      properties:
+        now:
+          type: string
+          format: date-time
+        doses_marked_missed:
+          type: integer
+          minimum: 0
+        alerts_created:
+          type: integer
+          minimum: 0
+        pushes_sent:
+          type: integer
+          minimum: 0

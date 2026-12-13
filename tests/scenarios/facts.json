@@ -1,0 +1,21 @@
+{
+  "pan_stock": {"kind": "stock_units", "medicine": "Pan"},
+  "pan_morning_today": {"kind": "dose_status", "medicine": "Pan", "slot": "morning", "day": 0},
+  "pan_night_today": {"kind": "dose_status", "medicine": "Pan", "slot": "night", "day": 0},
+  "pan_morning_tomorrow": {"kind": "dose_status", "medicine": "Pan", "slot": "morning", "day": 1},
+  "pan_active": {"kind": "medicine_field", "medicine": "Pan", "field": "active"},
+  "pan_end_date": {"kind": "medicine_field", "medicine": "Pan", "field": "end_date"},
+  "pan_schedulable": {"kind": "medicine_field", "medicine": "Pan", "field": "schedulable"},
+  "pan_source": {"kind": "medicine_field", "medicine": "Pan", "field": "source"},
+  "crocin_stock": {"kind": "stock_units", "medicine": "Crocin"},
+  "calpol_source": {"kind": "medicine_field", "medicine": "Calpol", "field": "source"},
+  "medicines_total": {"kind": "medicine_count"},
+  "medicines_active": {"kind": "medicine_count", "active": true},
+  "missed_doses": {"kind": "dose_count", "status": "missed"},
+  "taken_doses": {"kind": "dose_count", "status": "taken"},
+  "alerts_missed": {"kind": "alert_count", "alert": "missed_doses"},
+  "alerts_low_stock": {"kind": "alert_count", "alert": "low_stock"},
+  "alerts_request": {"kind": "alert_count", "alert": "patient_request"},
+  "alerts_all": {"kind": "alert_count"},
+  "pending": {"kind": "pending_kind"}
+}

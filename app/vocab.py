@@ -169,3 +169,10 @@ def number_lookup() -> dict:
 
 def word_lookup(table: dict) -> dict:
     return {fold(w): key for key, words in table.items() for w in words}
+
+
+# Words dropped from the front of a segment before the name is read.
+LEADING_WORDS = [
+    "take", "give", "have", "start", "please", "mujhe", "mereko", "dena", "lena",
+    "मुझे", "मेरको", "देना", "लेना", "दीजिए", "शुरू",
+]
