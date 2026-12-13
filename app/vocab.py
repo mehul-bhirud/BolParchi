@@ -1,4 +1,4 @@
-"""Word tables used by the rule-based reader (docs/03-parser-spec.md section 5).
+"""Word tables used by the rule-based reader (docs/architecture/reader-spec.md section 5).
 
 Phrases are written in plain spelling. They are folded with `fold()` before use,
 so spelling variants (aa/a, ee/i, oo/u, nukta, chandrabindu) match each other.
@@ -75,7 +75,7 @@ SLOT_PHRASES = {
     ("night", "bedtime"): ["sone se pehle", "sote waqt", "sote samay", "bedtime",
                            "before sleep", "at bedtime", "hs",
                            "सोने से पहले", "सोते समय"],
-    # docs/DECISIONS.md D7: "subah shaam" names two slots explicitly.
+    # docs/architecture/decisions.md D7: "subah shaam" names two slots explicitly.
     ("morning", "evening"): ["subah shaam", "सुबह शाम"],
 }
 
@@ -155,7 +155,7 @@ FILLER_WORDS = [
     "तो", "पर", "और", "या", "बस", "सिर्फ",
 ]
 
-# Segment joining words (docs/DECISIONS.md D2)
+# Segment joining words (docs/architecture/decisions.md D2)
 JOINING_PHRASES = ["phir", "uske baad", "then", "and then", "फिर"]
 
 

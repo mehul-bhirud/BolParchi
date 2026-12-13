@@ -1,4 +1,4 @@
-# 05. UX specification
+# UX specification
 
 Two front ends: the **speaker app** (`/`) and the **patient page** (`/c/{id}`). Both are mobile-first, single column, usable at 360 px width and on a clinic desktop PC.
 

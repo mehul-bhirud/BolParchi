@@ -1,4 +1,4 @@
-# 07. Seed data
+# Seed data
 
 ## 1. Purpose
 

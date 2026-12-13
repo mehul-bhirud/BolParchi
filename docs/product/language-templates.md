@@ -1,4 +1,4 @@
-# 04. Language templates
+# Language templates
 
 Every sentence a patient hears or reads is built from this file. No other source of patient-facing text is allowed.
 
@@ -6,8 +6,8 @@ Every sentence a patient hears or reads is built from this file. No other source
 
 | Code | Language | Status | Shown to speaker as |
 |---|---|---|---|
-| `hi` | Hindi | Drafted here; **must be read by a fluent team member before submission** | Reviewed, once checked |
-| `mr` | Marathi | Drafted here; **must be read by a fluent team member before submission** | Reviewed, once checked |
+| `hi` | Hindi | Drafted here; **must be read by a fluent team member before release** | Reviewed, once checked |
+| `mr` | Marathi | Drafted here; **must be read by a fluent team member before release** | Reviewed, once checked |
 | `en` | English | Final | Reviewed |
 | `bn` | Bengali | Drafted here; no native review available | "Unreviewed" label on the language button |
 
@@ -143,7 +143,7 @@ Fixture S9: opening line for language `hi` and source `family_unconfirmed` equal
 
 ## 7. Fixture cards
 
-These are required tests for `sentences.py`. Input items use the fields from `02-technical-design.md` section 4.1.
+These are required tests for `sentences.py`. Input items use the fields from `docs/architecture/technical-design.md` section 4.1.
 
 ### S1. Item: n 1, name `Pan 40`, amount 1 tablet, morning, empty_stomach, 5 days
 

@@ -1,4 +1,4 @@
-"""Reader tests: fixtures F1-F25 from docs/03-parser-spec.md section 7, plus 06 section 2.1 extras.
+"""Reader tests: fixtures F1-F25 from docs/architecture/reader-spec.md section 7, plus docs/testing/test-plan.md section 2.1 extras.
 
 Fixtures marked "after matching" (F5, F14, F24) and F11 (name matched) also run through
 app.pipeline.read_text with the seed drug list.
@@ -221,11 +221,10 @@ def test_f3_through_pipeline_has_no_flags(seed_drugs):
     assert [i["name_matched"] for i in result["items"]] == ["Pan", "Azee"]
 
 
-# ---- Extra cases from 06 section 2.1 ----
+# ---- Extra cases from docs/testing/test-plan.md section 2.1 ----
 
 def test_decimal_point_is_not_a_segment_end():
-    # SPEC-QUESTION: "Syrup" is itself a form word, so the name would be empty; spec only
-    # requires one item. Only segmentation and the fields are asserted.
+    # "Syrup" is itself a form word, so the name would be empty; only the single item is asserted.
     result = parse("Syrup 2.5 ml subah 3 din.")
     assert len(result["items"]) == 1
     item = result["items"][0]

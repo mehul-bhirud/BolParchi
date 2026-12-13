@@ -1,4 +1,4 @@
-"""Shared test helpers. Item shape follows docs/09-module-interfaces.md section 1."""
+"""Shared test helpers. Item shape follows docs/architecture/module-interfaces.md section 1."""
 import copy
 import pathlib
 

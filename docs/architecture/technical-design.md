@@ -1,4 +1,4 @@
-# 02. Technical design
+# Technical design
 
 ## 1. Overview
 
@@ -194,7 +194,7 @@ Rule for `POST /api/preview`: each line's `text` and `english` are produced by c
 
 ## 6. Reading pipeline
 
-1. Normalise the text (see `03-parser-spec.md` section 2).
+1. Normalise the text (see `docs/architecture/reader-spec.md` section 2).
 2. Split into segments, one per medicine.
 3. Run the rule-based reader on each segment to produce an item and a list of unused words.
 4. Match the name against the drug list.
@@ -207,13 +207,13 @@ The model is given this instruction in substance: copy only what is present in t
 ## 7. Sentence assembly
 
 - Input: one item and a language code. Output: an ordered list of short lines.
-- Lines come only from the pattern files in `app/patterns/`, defined in `04-language-templates.md`.
+- Lines come only from the pattern files in `app/patterns/`, defined in `docs/product/language-templates.md`.
 - Order of lines: number and name; amount and times; food; duration or continue; as-needed and daily limit.
 - A field that is empty and listed in `not_said` produces no line.
 - An item with `special` true produces exactly two lines: number and name, then the fixed "ask your doctor or chemist" line.
 - The spoken name is the drug list's `spoken` form for that language when present; otherwise `name_heard` unchanged.
 - The same function output is used for display text and for speech.
-- A second function returns the card's opening line for a language and a `source`, and its closing line. Both come from `04-language-templates.md` section 6.
+- A second function returns the card's opening line for a language and a `source`, and its closing line. Both come from `docs/product/language-templates.md` section 6.
 
 ## 8. Speech output
 
@@ -293,7 +293,7 @@ The model is given this instruction in substance: copy only what is present in t
 
 ## 15. The v2 phone app (added 12 December)
 
-Everything above describes the web card, which is unchanged. The phone app in `mobile/` talks to the same FastAPI process under `/api/v2`. Full design: `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. Contract: `docs/api/openapi.yaml`. Decisions: `DECISIONS.md` D19 onward.
+Everything above describes the web card, which is unchanged. The phone app in `mobile/` talks to the same FastAPI process under `/api/v2`. Full design: `docs/architecture/voice-app.md`. Contract: `docs/api/openapi.yaml`. Decisions: `docs/architecture/decisions.md` D19 onward.
 
 **Turn pipeline.** One endpoint, `POST /api/v2/turn`, takes audio, a device transcript or up to 6 images. Order: bearer token to device and patient, speech to text (Sarvam when `SARVAM_API_KEY` is set, asking it to detect the language, else the device transcript), then the reply language check (it switches to the spoken language past a stability guard and returns `language`, D59), then either the open pending question (a yes, a no, a dictation, a photo or a number) or intent routing, then a deterministic handler. A pending is the one open question the app is waiting on for a patient. The add-medicine steps (dictation, photo, regimen read-back, stock count, stock size, stock read-back) form a locked flow (D61): while one is open nothing reaches the router or the answer model, a question or another request gets a short hold line and the step is asked again, cancel leaves the flow, and urgent words still go out over every step except a dictation that names a medicine. A spoken correction at a read-back is applied before the hold. Flow steps expire after 900 s, other pendings after 300 s. Routing first runs `rules.signals`; when `rules.rules_only` is true the rules answer with no model call (D57). Otherwise, when `OPENROUTER_API_KEY` is set, `answer.answer` makes one structured call (OpenRouter `response_format` JSON schema, strict, 4 s cap) that returns an optional action plus reply parts; any failure falls back to the keyword rules router in four languages. `verify.verify` then replaces medicine ids, slot, time and taken with system values and keeps only fact ids of the patient's medicines. The existing handler builds the lines from fixed sentence patterns, and stored translated drug facts (`app/data/drug_facts.json`, loaded by `app/agent/facts.py`) are spoken beside them. Model free text is spoken only beside a fact, after the chat filter. A clinical question with no stored fact gets a fixed ask-the-doctor line and an offer to tell the family (D58). The response carries lines, an action for the phone (listen, open camera, confirm), a state version and debug info. Lines are spoken by hosted voice (`GET /api/v2/audio/{key}`, which only plays text the server wrote) or by the phone's own voice. Each turn that had speech and a reply also stores that exchange in short conversation memory (`conversation_turns`: the last 6 exchanges per device and patient, kept 30 minutes; D57).
 

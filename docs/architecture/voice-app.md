@@ -1,8 +1,6 @@
 # BolParchi voice app: design
 
-Status: approved decisions, ready to build. Date: 12 December 2026. Branch: `finale-agentic-app`.
-Plan: [`docs/superpowers/plans/2026-12-12-agentic-voice-app.md`](../plans/2026-12-12-agentic-voice-app.md).
-API contract: [`docs/api/openapi.yaml`](../../api/openapi.yaml). Decisions log: [`docs/DECISIONS.md`](../../DECISIONS.md) (new entries D19 onward, written in the last phase).
+API contract: [`docs/api/openapi.yaml`](../api/openapi.yaml). Decisions log: [`docs/architecture/decisions.md`](decisions.md) (entries D19 onward cover this app).
 
 ## 1. Intent and why
 
@@ -42,8 +40,6 @@ Anti-goals (outcomes the design must make impossible):
 - Backend stays Python and FastAPI in `app/`, same SQLite or Postgres choice as today (`app/store.py`).
 - The patient is often elderly, speaks Hindi, Hinglish or English, and may be unsteady with a touch screen. Text must be large, the mic button must be the obvious control, and every answer must be spoken as well as shown.
 - Hosted voice (Sarvam Bulbul v3) has a daily character budget and terms that forbid sharing generated audio as files (DECISIONS D16). Push notifications never carry audio.
-- Disk and time are tight: one native mobile build at a time.
-- All text a person reads follows the repo rules: no em-dashes, short plain comments.
 
 ## 5. Decisions and approaches considered
 
@@ -57,7 +53,7 @@ The agent must understand free speech ("do baje wali goli le li") and answer in 
 | B | Medicine facts come only from fixed sentence patterns built by server code. The model may add one short chat line per turn, which code filters. | **Chosen.** |
 | C | No model at all: keyword rules only. | Kept as the fallback, not the product. It cannot follow free speech, but it makes the no key mode work. |
 
-Option B, in detail. Every fact (names, strengths, amounts, times, counts, stock days) is built by server code from stored data and the per language pattern files, the same way the web card is built. The model, when a key exists, only chooses which tool to run and may add one short friendly line ("Good, keep it up"). Code rejects the chat line, and drops it silently, if it:
+Option B, in detail. Every fact (names, strengths, amounts, times, counts, stock days) is built by server code from stored data and the per language pattern files, the same way the web card is built. The model, when a key exists, only chooses which action to run and which stored facts to speak, and may add one short friendly line ("Good, keep it up"). Code rejects the chat line, and drops it silently, if it:
 
 - contains any digit: ASCII (0 to 9), Devanagari (० to ९) or Bengali (০ to ৯);
 - contains any number word from the vocabulary tables in `app/vocab.py` (after `vocab.fold`);
@@ -67,7 +63,7 @@ Option B, in detail. Every fact (names, strengths, amounts, times, counts, stock
 
 Because the filter is strict, it will drop some harmless lines (English "do" is a number word in the Hindi table, so "do you..." is rejected). That is the safe direction and costs nothing: the facts still arrive.
 
-The product pitch changes with this choice. Before: "No AI writes what the patient hears." Now: **"No AI says a medicine, a dose or a time."** The README safety table and `docs/01` Never list are updated in the last phase (DECISIONS D19).
+The product promise changes with this choice. Before: "No AI writes what the patient hears." Now: **"No AI says a medicine, a dose or a time."** See D19 in the decisions log.
 
 ### 5.2 Reading photos: on device or hosted
 
@@ -112,7 +108,7 @@ flowchart TD
     F --> G{Pending action for this patient?}
     G -->|yes| H[Resolve: yes or no, dictation text, or image]
     G -->|no| I{OpenRouter key?}
-    I -->|yes| J[LLM tool calling: pick one tool, but urgent words and short plain requests use the rules D52 D55]
+    I -->|yes| J[Structured model answer: one action and fact ids, but urgent words and short plain requests use the rules D52 D55]
     I -->|no| K[Rules router: keyword intents]
     J --> L[Deterministic handler]
     K --> L
@@ -131,12 +127,12 @@ flowchart TD
 |---|---|
 | `app/domain/` | Pure functions: `schedule`, `doses`, `stock`, `escalation`. No I/O. Every function that needs time takes `now` as an argument. |
 | `app/ocr/` | OCR providers behind `read_image`, and fusion of voice and photo results. |
-| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), LLM agent (`llm_agent`), turn orchestrator (`turn`). |
+| `app/agent/` | Reply builder (`replies`), chat line filter (`chatfilter`), rules router and yes/no and number parsing (`rules`), structured model answer (`answer`), answer checks (`verify`), turn orchestrator (`turn`). |
 | `app/stt.py` | Speech to text. Sarvam `saaras:v4` when `SARVAM_API_KEY` is set. |
 | `app/push.py` | Expo push client. |
 | `app/api_v2.py` | The `/api/v2` router, mounted in `app/main.py`. |
 | `app/store.py` | Extended with the new tables, same SQLite and Postgres dual support. |
-| `app/patterns/agent/{hi,en,mr,bn}.json` | Agent reply templates, keyed by reply id. Marathi and Bengali are marked "not yet reviewed", like `docs/11`. |
+| `app/patterns/agent/{hi,en,mr,bn}.json` | Agent reply templates, keyed by reply id. Marathi and Bengali are marked "not yet reviewed". |
 
 ### 6.2 Speech in
 
@@ -144,7 +140,7 @@ When audio and `SARVAM_API_KEY` are both present, the server calls Sarvam `saara
 
 ### 6.3 Understanding the request
 
-With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `auto`, `provider.require_parameters` true, `reasoning.enabled` false and `max_tokens` 400, with a 4 s timeout (2 s to connect) after which the rules router answers (D52). A patient's urgent words skip the call and send `notify_guardian` with that kind at once (D52). A short sentence (8 tokens or fewer, no negation or correction word, no day-shift word such as kal or tomorrow, no phrase of any other intent) whose rules answer is `start_prescription`, `start_add_stock`, `stock_status`, `day_schedule`, `help`, `adherence_summary` or `what_now` is answered by the rules with no call (D55). The prompt asks for exactly one tool call, and a reply with no call or several calls falls back to the rules router. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter. The prompt asks for it in the device language and as a short acknowledgement only, never stating what was done, said, sent or found.
+With `OPENROUTER_API_KEY`, `answer.answer` makes one OpenRouter chat completions call to the model in `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`). The request sets `response_format` to a strict `json_schema`, `provider.require_parameters` true, `reasoning.enabled` false and `max_tokens` 300, with a 4 s timeout (2 s to connect). The reply is one JSON object: an optional action (a tool name from the table below plus opaque `medicine_ids`, a closed slot enumeration, time, taken and kind), fact ids, medicine references, a `clinical` flag and an optional short free text. Because `require_parameters` does not guarantee the schema is enforced, the reply is checked locally. A timeout, an error, a cut-off reply (`finish_reason` length) or bad JSON falls back to the rules router (D52, D58). A patient's urgent words skip the call and send `notify_guardian` with that kind at once (D52). A short sentence (8 tokens or fewer, no negation or correction word, no day-shift word such as kal or tomorrow, no phrase of any other intent) whose rules answer is `start_prescription`, `start_add_stock`, `stock_status`, `day_schedule`, `help`, `adherence_summary` or `what_now` is answered by the rules with no call (D55). `verify.verify` then replaces the medicine ids, slot, time and taken with values read from the transcript by the rules, keeps fact ids only from the patient's own medicines, and passes the free text through the chat filter. The chosen action runs through the same deterministic handlers. The prompt asks for free text in the device language as a short acknowledgement only, never stating what was done, said, sent or found. Design: `docs/architecture/ai-assistant.md`.
 
 | Tool | Who may use it | What it does |
 |---|---|---|
@@ -152,7 +148,7 @@ With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic
 | `day_schedule` | patient, guardian | Today's four slots and what is in each. |
 | `log_dose(slot, medicine_ids optional, taken)` | patient | Starts a confirmed dose log. |
 | `start_prescription` | patient, guardian | Begins the dictation then photo flow. |
-| `start_add_stock` | patient, guardian | Opens the stock step that sets what is at home (see D61 in docs/DECISIONS.md). |
+| `start_add_stock` | patient, guardian | Opens the stock step that sets what is at home (see D61 in docs/architecture/decisions.md). |
 | `stock_status` | patient, guardian | Days left per medicine, or "no stock added yet" until a pack adds stock. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian(kind)` | patient | Tells the guardian one of four things: `doing_well`, `medicine_out`, `unwell`, `need_help` (D51). Creates an alert of that kind and pushes it right after the reply (before it on Vercel, D53). A bare "tell my family" asks what to say (`notify.ask_what`). Urgent words are sent even over an open question (not dictation). Limits: 2 `doing_well` per local day, the same urgent kind once per 10 minutes. |
@@ -202,7 +198,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `recordings` | `id`, `patient_id`, `path`, `transcript`, `created_at` | Dictation audio kept for review. |
 | `spoken_lines` | `key` (key), `language`, `text` | Written by the server; the only source for the audio route. |
 
-Pending action kinds: `dictation`, `photo_prescription`, `confirm_regimen`, `stock_entry`, `stock_units`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `confirm_slot_time`, `retro` (`photo_pack` and `units` are no longer opened; see D61 in docs/DECISIONS.md). Only one is open at a time, and it belongs to the device that opened it: only that device can answer it, and other devices never see its `pending_id`; a yes or no from another device gets `not_allowed`, and any other request from it routes normally (but cannot open a new question while one is open). While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
+Pending action kinds: `dictation`, `photo_prescription`, `confirm_regimen`, `stock_entry`, `stock_units`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `confirm_slot_time`, `retro` (`photo_pack` and `units` are no longer opened; see D61 in docs/architecture/decisions.md). Only one is open at a time, and it belongs to the device that opened it: only that device can answer it, and other devices never see its `pending_id`; a yes or no from another device gets `not_allowed`, and any other request from it routes normally (but cannot open a new question while one is open). While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
 
 ## 8. Flows
 
@@ -232,7 +228,7 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 
 ### 8.3 Adding stock from a pack photo
 
-`start_add_stock` opens the stock step (`stock_entry`) and the action is `ask_stock` with the pack camera. The patient says or photographs what is at home, the app reads the counts back, and a yes sets the stock to that total and records a stock event. OCR returns brand, strength, units per pack and expiry; the expiry is read back, not stored, and no expiry logic is built. See D61 in docs/DECISIONS.md.
+`start_add_stock` opens the stock step (`stock_entry`) and the action is `ask_stock` with the pack camera. The patient says or photographs what is at home, the app reads the counts back, and a yes sets the stock to that total and records a stock event. OCR returns brand, strength, units per pack and expiry; the expiry is read back, not stored, and no expiry logic is built. See D61 in docs/architecture/decisions.md.
 
 ### 8.4 Doses and the day
 
@@ -305,22 +301,22 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 - A lost phone means a new identity; there is no recovery by design.
 - Not tested with real patients, guardians or doctors.
 
-## 14. What is left to the builder
+## 14. Open implementation details
 
-- Exact Python and npm package versions: check PyPI and the Expo resolver at build time, pin them, and note them in the plan's tech stack line.
+- Exact Python and npm package versions: check PyPI and the Expo resolver at build time, pin them.
 - Which HTTP client `app/stt.py` and `app/push.py` use. The repo uses the standard library for Sarvam TTS; staying with it is fine.
 - The wording of every reply in the four languages, within the reply ids.
 - The OCR prompt text and the JSON schemas for `prescription` and `pack`, kept inside what each provider accepts.
 - Exact word lists for yes, no, cancel and the intent keywords, kept in data files and extended as real speech is heard.
 - The precise Expo error code that means a push token is dead, so the server can clear it.
 
-## 15. Decisions recorded (to enter in `docs/DECISIONS.md` in the last phase)
+## 15. Decisions recorded (full log in `docs/architecture/decisions.md`)
 
 | # | Decision |
 |---|---|
-| D19 | Agent voice option B. Pitch becomes "No AI says a medicine, a dose or a time". |
-| D20 | Reminders are in. Reverses `docs/11` "Not doing" and `docs/01` Never. |
-| D21 | Photo reading is in. Reverses `docs/01` Never. |
+| D19 | Agent voice option B. The promise becomes "No AI says a medicine, a dose or a time". |
+| D20 | Reminders are in. Reverses the earlier "not doing reminders" scope line and the product brief "Never" list. |
+| D21 | Photo reading is in. Reverses the product brief "Never" list. |
 | D22 | OCR is hosted behind one interface, with OpenRouter and fixture providers (the original Gemini and Claude direct providers were replaced by D37). |
 | D23 | Identity by device token. No accounts. Guardian pairs by a 10 minute code. |
 | D24 | Every state change is read back and needs a spoken yes. 5 minute server side expiry. |

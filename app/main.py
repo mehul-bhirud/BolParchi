@@ -1,4 +1,4 @@
-"""BolParchi web app: speaker app, patient pages and JSON API (docs/02-technical-design.md)."""
+"""BolParchi web app: speaker app, patient pages and JSON API (docs/architecture/technical-design.md)."""
 
 import asyncio
 import copy
@@ -219,7 +219,7 @@ def blocking_problems(item: dict) -> list:
 
 
 def make_private(item: dict) -> dict:
-    """Discard every name-bearing field (docs/02 section 4.5)."""
+    """Discard every name-bearing field (docs/architecture/technical-design.md section 4.5)."""
     item = copy.deepcopy(item)
     item.update(name_heard="", name_core="", name_matched=None, generic=None,
                 match_options=[], strength=None, source_text="")

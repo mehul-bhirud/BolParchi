@@ -1,4 +1,4 @@
-"""Printed picture slip (docs/05-ux-spec.md P4). Server-rendered, no scripts needed to read it."""
+"""Printed picture slip (docs/product/ux-spec.md P4). Server-rendered, no scripts needed to read it."""
 
 from html import escape
 from pathlib import Path

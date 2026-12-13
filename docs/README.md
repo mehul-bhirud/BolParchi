@@ -1,31 +1,51 @@
-# BolParchi build docs
+# BolParchi documentation
 
-BolParchi ("the slip that speaks") is a voice-first web app for the Scaler x Wispr hackathon, Round 2, theme **Healthcare access**. A private clinic doctor tells the patient the medicines once, aloud. The app turns those words into a confirmed, numbered card and speaks it to the patient in the patient's language. A family caregiver can make the same card by repeating the medicines back to the doctor or chemist.
+BolParchi ("the slip that speaks") turns a doctor's spoken prescription into a medicine card that speaks to the patient in their own language. The doctor says the medicines once, the app reads them back as a numbered card for confirmation, and the patient hears the card in Hindi, Marathi, Bengali or English. A phone app adds a voice assistant for elderly patients and a family view for the people who look after them: dose check-ins, stock tracking, and alerts when a dose is missed or a medicine is running out. No AI model ever says a medicine, a dose or a time; those come from fixed sentence patterns built by code.
 
-The design first targeted chemists. A social audit dropped that: a chemist gains nothing, has about 20 seconds per customer, and would be creating a record that can be used against them.
+## Product
 
-These documents are written for the coding agent that builds the prototype. Read them in order.
+| File | What it settles |
+|---|---|
+| [product/product-brief.md](product/product-brief.md) | Problem, users, the one core flow, scope in and out, acceptance criteria |
+| [product/ux-spec.md](product/ux-spec.md) | Screens, states, on-screen text, accessibility |
+| [product/language-templates.md](product/language-templates.md) | Fixed patient sentences and word lists per language, and their review status |
 
-| # | File | What it settles |
-|---|---|---|
-| 0 | `00-agent-guide.md` | Hard rules, stack, build order, definition of done. Read first |
-| 1 | `01-product-brief.md` | Users, the one core flow, scope in and out, acceptance criteria |
-| 2 | `02-technical-design.md` | Architecture, modes, data model, API, storage, Docker |
-| 3 | `03-parser-spec.md` | Rule-based reader: vocabulary, rules, flags, test fixtures |
-| 4 | `04-language-templates.md` | Fixed patient sentences and closed word lists per language |
-| 5 | `05-ux-spec.md` | Screens, states, on-screen text, accessibility |
-| 6 | `06-test-plan.md` | Automated tests, manual checks, clean-start check |
-| 7 | `07-seed-data.md` | Starter drug list and Flow dictionary export |
-| 8 | `08-submission-checklist.md` | Round 2 deliverables, demo video script, deck points |
+## Architecture
 
-The phone app added on 12 Dec has its own design in `superpowers/specs/2026-12-12-agentic-voice-app-design.md`, its API contract in `api/openapi.yaml` and decisions D19 onward in `DECISIONS.md`.
+| File | What it settles |
+|---|---|
+| [architecture/technical-design.md](architecture/technical-design.md) | System overview, modes, data model, API, storage, security, Docker |
+| [architecture/reader-spec.md](architecture/reader-spec.md) | The rule-based reader: vocabulary, matching rules, flags, test fixtures |
+| [architecture/module-interfaces.md](architecture/module-interfaces.md) | Inputs, outputs and field meanings of the core modules |
+| [architecture/seed-data.md](architecture/seed-data.md) | The starter drug list and the dictionary export |
+| [architecture/voice-app.md](architecture/voice-app.md) | The phone app: voice assistant, guardian view, reminders, photo reading |
+| [architecture/ai-assistant.md](architecture/ai-assistant.md) | The AI answer mode with vetted drug facts and conversation memory |
+| [architecture/patient-messages.md](architecture/patient-messages.md) | Patient messages to the guardian: kinds, urgency, delivery |
+| [architecture/decisions.md](architecture/decisions.md) | The decision log: every choice that narrowed or changed a design, with its reason |
 
-Background and evidence (not needed to build): `../reports/BolParchi solution design.md` and `../research_notes/Prescription voice solution research/`.
+## Testing
 
-## Deadline
+| File | What it settles |
+|---|---|
+| [testing/test-plan.md](testing/test-plan.md) | Automated tests, manual checks, the clean-start check, accuracy measurements |
+| [testing/manual-checks.md](testing/manual-checks.md) | Checks on real phones and PCs that automated tests cannot cover |
 
-One submission only, by **30 Nov 2026, 11:59 pm IST**. A build that does not start from `docker-compose.yml` without secret keys cannot move ahead.
+## API
 
-## Status of these documents
+| File | What it settles |
+|---|---|
+| [api/openapi.yaml](api/openapi.yaml) | The machine-readable contract for the `/api/v2` routes used by the mobile app |
 
-They are a design, not a tested system. Items marked **VERIFY** rest on assumptions or on vendor documentation that was not read in full; check them before relying on them.
+## Pitch
+
+| File | What it holds |
+|---|---|
+| [pitch/BolParchi_Pitch_Deck.pdf](pitch/BolParchi_Pitch_Deck.pdf) | The first pitch deck (PDF): problem, solution and the spoken card |
+| [pitch/BolParchi Round 1 Finale Pitch Deck.pptx](<pitch/BolParchi Round 1 Finale Pitch Deck.pptx>) | The latest pitch deck: market, competition, technical depth, risks |
+
+## Screenshots
+
+| Folder | What it holds |
+|---|---|
+| [screenshots/web/](screenshots/web/) | The web flow: start, doctor review, hand-off, patient card, print slip |
+| [screenshots/mobile/](screenshots/mobile/) | The phone app: onboarding and home |

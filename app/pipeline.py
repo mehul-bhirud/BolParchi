@@ -1,4 +1,4 @@
-"""Reading pipeline: rule-based reader, then drug-name matching (docs/02 section 6)."""
+"""Reading pipeline: rule-based reader, then drug-name matching (docs/architecture/technical-design.md section 6)."""
 
 from app.matching import match_item
 from app.reader import parse

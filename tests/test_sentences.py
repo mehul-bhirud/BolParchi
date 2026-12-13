@@ -1,4 +1,4 @@
-"""Sentence assembly tests: S1-S10 and 06 section 2.3 (docs/04-language-templates.md)."""
+"""Sentence assembly tests: S1-S10 (docs/product/language-templates.md) and docs/testing/test-plan.md section 2.3."""
 import json
 import re
 import unicodedata
@@ -196,7 +196,7 @@ def test_special_lines_all_languages():
 
 
 def test_not_said_omits_line_even_when_value_present():
-    # SPEC-QUESTION: 09 does not name the keys used in not_said; the item field name
+    # docs/architecture/module-interfaces.md does not name the not_said keys; the item field name
     # ("duration_days") is assumed.
     item = make_item(name_heard="Pan 40", slots=["morning"], duration_days=5,
                      not_said=["duration_days"], **TAB)
@@ -289,7 +289,7 @@ def test_continue_line_all_languages():
     assert lines(item, "bn")[1] == "এই ওষুধ রোজ চালিয়ে যেতে হবে।"
 
 
-# ---- Amount rules (09 section 5) ----
+# ---- Amount rules (docs/architecture/module-interfaces.md section 5) ----
 
 def test_english_plural_when_amount_greater_than_one():
     assert lines(make_item(name_heard="Pan 40", amount=2.0, unit="tablet"), "en")[1] == "Two tablets."
@@ -308,8 +308,8 @@ def test_half_forms_only_for_tablet():
     assert lines(make_item(name_heard="Pan 40", amount=0.5, unit="tablet"), "hi")[1] == "आधी गोली।"
     assert lines(make_item(name_heard="Pan 40", amount=1.5, unit="tablet"), "hi")[1] == "डेढ़ गोली।"
     assert lines(make_item(name_heard="Pan 40", amount=2.5, unit="tablet"), "en")[1] == "Two and a half tablets."
-    # SPEC-QUESTION: 04 5.1 says "use digits 0.5 and flag for review" for non-tablet units; the
-    # exact digit string is asserted as "0.5".
+    # docs/product/language-templates.md section 5.1 says to use digits (0.5) for non-tablet units;
+    # the exact digit string is asserted as "0.5".
     assert lines(make_item(name_heard="X", amount=0.5, unit="spoon"), "en")[1].startswith("0.5 ")
 
 
@@ -319,7 +319,7 @@ def test_amount_outside_number_table_uses_digits():
 
 
 def test_amount_without_unit_is_spoken_alone():
-    # 04 section 5.2: if an item arrives with an amount and no unit, speak the amount alone.
+    # docs/product/language-templates.md section 5.2: if an item arrives with an amount and no unit, speak the amount alone.
     out = lines(make_item(name_heard="Pan 40", amount=1.0, slots=["morning"]), "en")
     assert out[1] == "One, in the morning."
 

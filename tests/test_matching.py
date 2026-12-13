@@ -1,4 +1,4 @@
-"""Name matching tests: M1-M6 (docs/03 section 7), 06 section 2.2, rule 9 and unit_missing."""
+"""Name matching tests: M1-M6 (docs/architecture/reader-spec.md section 7), docs/testing/test-plan.md section 2.2, rule 9 and unit_missing."""
 import copy
 
 import pytest
@@ -40,8 +40,7 @@ def test_load_drugs_parses_pipe_lists(seed_drugs):
 
 # ---- M1-M4 against the seed list ----
 
-# SPEC-QUESTION: M1 says "matched, Pan 40, Pantoprazole"; 09 section 3 says name_matched is the
-# brand ("Pan"), and M2 says "Pan". Tests expect the brand "Pan".
+# name_matched is the brand ("Pan"), per docs/architecture/module-interfaces.md section 3; the tests expect "Pan".
 @pytest.mark.parametrize(
     "fid,core,strength,brand,generic",
     [
@@ -82,10 +81,9 @@ def test_m6_same_brand_name_twice_is_ambiguous_by_rule_7():
     assert out["match_options"].count("Linamac") >= 1
 
 
-# ---- 06 section 2.2 ----
+# ---- docs/testing/test-plan.md section 2.2 ----
 
-# SPEC-QUESTION: whether a heard "pan40" (strength fused to the name) is split before scoring is not
-# specified; name_core here is the bare name with varying case/spacing/hyphens, strength separate.
+# name_core is the bare name with varying case, spacing and hyphens, with strength kept separate (no fused "pan40").
 @pytest.mark.parametrize(
     "heard_text,core",
     [("pan40", "pan"), ("PAN 40", "PAN"), ("Pan-40", "Pan"), ("pan 40", "pan"), ("P a n", "P a n")],

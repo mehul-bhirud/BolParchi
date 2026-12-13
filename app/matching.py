@@ -1,4 +1,4 @@
-"""Drug-name matching (docs/03-parser-spec.md section 6, docs/09-module-interfaces.md section 3)."""
+"""Drug-name matching (docs/architecture/reader-spec.md section 6, docs/architecture/module-interfaces.md section 3)."""
 
 import copy
 import csv

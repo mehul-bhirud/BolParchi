@@ -1,4 +1,4 @@
-/* Speaker app: who is speaking, speak, check, hand over (docs/05-ux-spec.md S0-S3). */
+/* Speaker app: who is speaking, speak, check, hand over (docs/product/ux-spec.md S0-S3). */
 "use strict";
 
 (function () {

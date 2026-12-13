@@ -1,6 +1,6 @@
-# 03. Rule-based reader specification
+# Rule-based reader specification
 
-The reader turns dictated text into medicine items (`02-technical-design.md` section 4.1). It is pure: text in, items and unused words out. It never fills a value that was not said.
+The reader turns dictated text into medicine items (`docs/architecture/technical-design.md` section 4.1). It is pure: text in, items and unused words out. It never fills a value that was not said.
 
 Input arrives from Wispr Flow as Hinglish in Latin letters, Hindi in Devanagari, or English, with ordinary sentence punctuation. Flow handles one language per dictation, but speakers mix words, so all three vocabularies are active at once.
 
@@ -265,7 +265,7 @@ Each row is a required test. "—" means empty. Unlisted fields are empty or fal
 | F24 | `Xyzolam 1-0-1 5 din.` | amount 1; morning and night; 5 days; unit — (name unmatched, so nothing fills it) | `unit_missing`, `name_unmatched` | none |
 | F25 | `Glycomet 500 do baar subah aur shaam khane ke baad roz.` | morning and evening; after; continue | `amount_missing` | none |
 
-Name-matching fixtures (against the seed list in `07-seed-data.md`):
+Name-matching fixtures (against the seed list in `docs/architecture/seed-data.md`):
 
 | # | Heard | Expected |
 |---|---|---|

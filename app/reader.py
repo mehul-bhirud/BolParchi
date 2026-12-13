@@ -1,4 +1,4 @@
-"""Rule-based reader: dictated text -> medicine items (docs/03-parser-spec.md).
+"""Rule-based reader: dictated text -> medicine items (docs/architecture/reader-spec.md).
 
 Pure module: no I/O, no network. It never fills a value that was not said.
 """

@@ -1,4 +1,4 @@
-# 06. Test plan
+# Test plan
 
 ## 1. Approach
 
@@ -15,7 +15,7 @@ Run all automated tests with `pytest` from the repository root.
 
 | Test | Source |
 |---|---|
-| One test per fixture F1 to F25. Fixtures marked "after matching" run reader and matching together | `03-parser-spec.md` section 7 |
+| One test per fixture F1 to F25. Fixtures marked "after matching" run reader and matching together | `docs/architecture/reader-spec.md` section 7 |
 | Every fixture's unused list matches exactly | Same |
 | Reader never sets a field absent from the input | Property check: for each fixture, each non-empty output field maps to consumed words |
 | Devanagari digits and words read the same as Latin | F11 plus one mixed-script case |
@@ -26,7 +26,7 @@ Run all automated tests with `pytest` from the repository root.
 
 | Test | Source |
 |---|---|
-| M1 to M6 | `03-parser-spec.md` section 7 |
+| M1 to M6 | `docs/architecture/reader-spec.md` section 7 |
 | Exact brand match is case- and space-insensitive | `pan40`, `PAN 40`, `Pan-40` |
 | Devanagari alias matches | `पैन 40` |
 | Empty or very short name is unmatched | |
@@ -35,8 +35,8 @@ Run all automated tests with `pytest` from the repository root.
 
 | Test | Source |
 |---|---|
-| S1 to S8 for every language listed in each fixture | `04-language-templates.md` section 7 |
-| Opening line for every language and every source, including S9 | `04-language-templates.md` section 6 |
+| S1 to S8 for every language listed in each fixture | `docs/product/language-templates.md` section 7 |
+| Opening line for every language and every source, including S9 | `docs/product/language-templates.md` section 6 |
 | Slot joining for one, two, three and four slots, each language | Section 5.3 join rule |
 | Special item yields exactly two lines | S7 |
 | `not_said` field yields no line | S8 |
@@ -113,11 +113,11 @@ Do these in Chrome on a desktop and on one Android phone.
 | C22 | Play here only | No QR code or short code on the hand-off screen; Play and Print work |
 | C19 | Family mode: confirm with "said yes", then make another with "from memory" | Opening line and doctor-view label differ as specified; the unconfirmed card shows the amber band and speaks the caution first |
 
-Record the outcome of C6 and C7 per device in `docs/DECISIONS.md`. Voice availability is an unverified assumption of the design.
+Record the outcome of C6 and C7 per device in `docs/architecture/decisions.md`. Voice availability is an unverified assumption of the design.
 
-## 4. Clean-start check (do before every push, and last thing before submitting)
+## 4. Clean-start check (do before every push, and last thing before release)
 
-The organisers start the app from the repository with one command and no keys. A failure here ends the entry.
+Anyone must be able to start the app from the repository with one command and no keys. A failure here blocks release.
 
 1. Clone the public repository into a new empty folder on a machine or user account that has never run the project.
 2. Confirm there is no `.env` file and no relevant environment variable set.
@@ -129,9 +129,9 @@ The organisers start the app from the repository with one command and no keys. A
 
 Common causes of failure to rule out: a compose file that requires a missing `.env`; a start-up call to an external service; a dependency fetched at run time; a hard-coded host path; a port already in use; line-ending problems in shell scripts written on Windows.
 
-## 5. Accuracy checks worth doing if time allows
+## 5. Accuracy checks (not pass or fail)
 
-These are not pass or fail. They produce numbers for the pitch.
+These are not pass or fail. They produce numbers for the product claims.
 
 | Check | Method | Output |
 |---|---|---|
@@ -139,4 +139,4 @@ These are not pass or fail. They produce numbers for the pitch.
 | Reader on real dictation | Same 20 regimens through the reader | Fields right; flags raised; anything silently wrong |
 | Time to confirm | Stopwatch on 10 runs | Median seconds |
 
-A "silently wrong" field, where the reader set a value the speaker did not say and raised no flag, is the one result that must be fixed before submission.
+A "silently wrong" field, where the reader set a value the speaker did not say and raised no flag, is the one result that must be fixed before release.

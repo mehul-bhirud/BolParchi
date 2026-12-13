@@ -1,4 +1,4 @@
-"""API tests (docs/06-test-plan.md section 2.4). No keys, no network."""
+"""API tests (docs/testing/test-plan.md section 2.4). No keys, no network."""
 
 import os
 import re

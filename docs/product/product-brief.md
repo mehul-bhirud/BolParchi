@@ -1,4 +1,4 @@
-# 01. Product brief
+# Product brief
 
 ## 1. Problem
 
@@ -140,6 +140,6 @@ The web card above still works as described. Beside it there is now a phone app 
 | Who | What they do |
 |---|---|
 | Patient | Asks "which medicine now?", says "I took it", answers when the app asks about a dose not yet confirmed, records a prescription by speaking it and then photographing the slip |
-| Guardian (family member on another phone) | Pairs with a 6-digit code from the patient's phone, adds stock by photographing medicine packs, gets alerts for missed doses and low stock |
+| Guardian (family member) | The patient's phone shows the family panel and a banner for missed doses, low stock and urgent alerts. Pairing a second phone with a 6-digit code exists in the backend API but the app does not offer it for now |
 
-Safety line: **no AI says a medicine, a dose or a time.** Every fact is built by the server from fixed sentences; nothing is saved without a spoken yes; notifications never show a medicine name. Design: `docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`. Decisions: `DECISIONS.md` from D19.
+Safety line: **no AI says a medicine, a dose or a time.** Every fact is built by the server from fixed sentences; nothing is saved without a spoken yes; notifications never show a medicine name. Design: `docs/architecture/voice-app.md`. Decisions: `docs/architecture/decisions.md` from D19.

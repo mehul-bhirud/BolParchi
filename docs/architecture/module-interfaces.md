@@ -1,6 +1,6 @@
-# 09. Module interfaces
+# Module interfaces
 
-Exact Python contracts for the pure modules. Tests and implementations must both follow this file. Where it narrows an earlier spec, the reason is in `DECISIONS.md`.
+Exact Python contracts for the pure modules. Tests and implementations must both follow this file. Where it narrows an earlier spec, the reason is in `docs/architecture/decisions.md`.
 
 All text handling applies Unicode NFC normalisation to inputs and to vocabulary tables. All files are read with `encoding="utf-8"`.
 
@@ -12,7 +12,7 @@ A plain `dict`. Every key is always present.
 |---|---|---|
 | `n` | int | position, from 1 |
 | `name_heard` | str | `""` |
-| `name_core` | str | `""` — the name words only, without form word or strength. Used for matching |
+| `name_core` | str | `""`: the name words only, without form word or strength. Used for matching |
 | `name_matched` | str or None | None |
 | `generic` | str or None | None |
 | `match_status` | `"matched"`, `"ambiguous"`, `"unmatched"` or None | None (set by matching) |
@@ -32,8 +32,8 @@ A plain `dict`. Every key is always present.
 | `max_per_day` | int or None | None |
 | `special` | bool | False |
 | `source_text` | str | the segment's original text |
-| `flags` | list[str] | `[]` — order not significant; compare as sets |
-| `not_said` | list[str] | `[]` — item field names the speaker marked "not said". Allowed: `"amount"`, `"unit"`, `"slots"`, `"food"`, `"duration_days"` |
+| `flags` | list[str] | `[]`: order not significant; compare as sets |
+| `not_said` | list[str] | `[]`: item field names the speaker marked "not said". Allowed: `"amount"`, `"unit"`, `"slots"`, `"food"`, `"duration_days"` |
 
 ## 2. `app/reader.py`
 
@@ -43,7 +43,7 @@ parse(text: str) -> dict
 
 Returns `{"items": [item, ...], "unused": [str, ...]}`.
 
-- Applies `03-parser-spec.md` sections 2 to 5 and 4.8.
+- Applies `docs/architecture/reader-spec.md` sections 2 to 5 and 4.8.
 - Sets every item field except `name_matched`, `generic`, `match_status`, `match_options`. Leaves them at defaults.
 - Raises these flags only: `amount_missing`, `timing_missing`, `duration_missing`, `special_schedule`. It does **not** raise `unit_missing`; that is decided after matching.
 - `unused`: each entry is one run of unused words, in original spelling and case, with surrounding punctuation stripped, joined by single spaces. Example: input `Pan 40 ek goli subah 5 din, thanda paani mat dena.` gives `["thanda paani mat dena"]`. Input `Namaste, kaise hain aap.` gives `["Namaste kaise hain aap"]`.
@@ -57,8 +57,8 @@ load_drugs(path: str | pathlib.Path) -> list[dict]
 match_item(item: dict, drugs: list[dict]) -> dict
 ```
 
-- `load_drugs` reads the CSV described in `07-seed-data.md` section 3.1. Each drug dict has keys `brand`, `strengths` (list[str]), `generic`, `form`, `aliases` (list[str]), `spoken_hi`, `spoken_bn`.
-- `match_item` returns a new item dict (does not mutate the input). It matches `item["name_core"]` using `03-parser-spec.md` section 6 and sets `name_matched` (the brand), `generic`, `match_status`, `match_options` (brands), and raises `name_ambiguous` or `name_unmatched`.
+- `load_drugs` reads the CSV described in `docs/architecture/seed-data.md` section 3.1. Each drug dict has keys `brand`, `strengths` (list[str]), `generic`, `form`, `aliases` (list[str]), `spoken_hi`, `spoken_bn`.
+- `match_item` returns a new item dict (does not mutate the input). It matches `item["name_core"]` using `docs/architecture/reader-spec.md` section 6 and sets `name_matched` (the brand), `generic`, `match_status`, `match_options` (brands), and raises `name_ambiguous` or `name_unmatched`.
 - It applies rule 9: unit and form fill on `matched` only.
 - It then raises `unit_missing` when `amount` is set and `unit` is still None.
 - An item with empty `name_core` is `unmatched`.
@@ -95,4 +95,4 @@ ui_text(key: str, lang: str) -> str   # keys: "right", "wrong", "no_voice", "not
 
 ## 6. Drug-name spoken forms
 
-Not used in the prototype. Names are spoken as written. See `DECISIONS.md`.
+Not used in the prototype. Names are spoken as written. See `docs/architecture/decisions.md`.
