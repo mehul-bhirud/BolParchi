@@ -6,7 +6,7 @@
     {"do": "turn", "device": "me", "say": "prescription record karna hai",
      "expect": {"reply_ids": ["regimen.speak_now"], "action": "start_dictation"}},
     {"do": "turn", "device": "me", "say": "Pan 40 one tablet in the morning for 5 days",
-     "expect": {"reply_ids": ["regimen.take_photo"], "action": "open_camera", "camera_kind": "prescription"},
+     "expect": {"reply_ids": ["regimen.take_photo"], "action": "ask_photo", "camera_kind": "prescription"},
      "facts": {"medicines_total": 0}},
     {"do": "turn", "device": "me", "event": "image", "image": "prescription_two_meds",
      "expect": {"reply_ids_include": ["regimen.readback", "regimen.photo_only", "regimen.confirm_prompt"],

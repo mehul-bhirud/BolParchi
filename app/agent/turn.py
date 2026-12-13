@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app import ocr, pipeline, sweeper
-from app.agent import answer, facts as fact_store, memory, replies, rules, verify
+from app.agent import answer, dictation_ai, facts as fact_store, memory, replies, rules, verify
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
@@ -82,6 +82,8 @@ class _Turn:
         self.answered = False
         self.intent = "none"
         self.ocr_used = None
+        # Set when the patient said yes to having a photo, so the phone opens the camera now.
+        self.launch_camera = False
         self.meds = {m["id"]: m for m in self.store.list_medicines(self.pid, active_only=False)}
 
     # ------------------------------------------------------------ plumbing
@@ -208,6 +210,10 @@ class _Turn:
             kind = pending["kind"]
             if kind == "dictation":
                 action["type"] = "start_dictation"
+            elif kind == "photo_prescription" and not self.launch_camera:
+                # Ask first; the phone listens and shows Camera and Upload buttons.
+                action["type"] = "ask_photo"
+                action["camera_kind"] = "prescription"
             elif kind in ("photo_prescription", "photo_pack"):
                 action["type"] = "open_camera"
                 action["camera_kind"] = "prescription" if kind == "photo_prescription" else "pack"
@@ -583,8 +589,24 @@ class _Turn:
         self.say("stop.confirm_prompt", item=med["item"])
 
     def _start_prescription(self, args, tool):
+        # Medicines named in the opening sentence count as the dictation, so nothing is said twice.
+        items = self._read_dictation(ai_only=True)
+        if items:
+            self._store_recording()
+            self.open_pending("photo_prescription", {"voice_items": items})
+            return self.say("regimen.take_photo")
         self.open_pending("dictation", {})
         self.say("regimen.speak_now")
+
+    def _read_dictation(self, ai_only=False):
+        """Medicine items from the speech: the agent model when keyed, else the rules reader."""
+        items = dictation_ai.read(self.ctx.settings, self.text, self.ctx.drugs, client=self.ctx.llm_client)
+        if items:
+            # Skipping the dictation step needs at least one name that matches the drug list.
+            return items if not ai_only or any(i.get("name_matched") for i in items) else []
+        if ai_only:
+            return []
+        return pipeline.read_text(self.text, self.ctx.drugs)["items"]
 
     def _start_add_stock(self, args, tool):
         self.open_pending("photo_pack", {})
@@ -595,7 +617,7 @@ class _Turn:
     def _dictation(self, payload):
         if not self.text:
             return self.say("regimen.speak_now")
-        items = pipeline.read_text(self.text, self.ctx.drugs)["items"]
+        items = self._read_dictation()
         if not items:
             return self.say("regimen.speak_now")
         if not self.claim():
@@ -621,8 +643,11 @@ class _Turn:
             if photo is None:
                 return
             medicines = photo["medicines"]
-        elif self.text and rules.is_skip(self.text, self.lang):
+        elif self.text and (rules.is_skip(self.text, self.lang) or rules.yes_no(self.text, self.lang) == "no"):
             medicines = None
+        elif self.text and rules.yes_no(self.text, self.lang) == "yes":
+            self.launch_camera = True
+            return self.say("regimen.opening_camera")
         else:
             return self.say("regimen.take_photo")
         mark = (len(self.lines), len(self.reply_ids))

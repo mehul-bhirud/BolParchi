@@ -609,7 +609,7 @@ components:
         image:
           type: string
           format: binary
-          description: JPEG or PNG, long edge about 1600 px. Up to 8 MB. Sent only when the last action was `open_camera`.
+          description: JPEG or PNG, long edge about 1600 px. Up to 8 MB. Sent only when the last action was `open_camera` or `ask_photo`.
         context:
           $ref: "#/components/schemas/TurnContext"
       required: [context]
@@ -639,11 +639,11 @@ components:
       properties:
         type:
           type: string
-          enum: [none, confirm, start_dictation, open_camera]
+          enum: [none, confirm, start_dictation, open_camera, ask_photo]
         camera_kind:
           type: [string, "null"]
           enum: [prescription, pack, null]
-          description: Set only when `type` is `open_camera`.
+          description: Set only when `type` is `open_camera` or `ask_photo`. `ask_photo` means listen for a yes or no and show Camera and Upload buttons; `open_camera` means open the camera now.
         pending_id:
           type: [string, "null"]
           description: Set when a pending action is open.

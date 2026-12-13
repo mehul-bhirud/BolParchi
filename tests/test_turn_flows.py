@@ -23,9 +23,16 @@ def to_readback(rig, photo=PHOTO):
     assert rig.ids(rig.turn(RX)) == ["regimen.speak_now"]
     result = rig.turn(DICTATION, audio=b"RIFFxxxx")
     assert rig.ids(result) == ["regimen.take_photo"]
-    assert result["action"] == {"type": "open_camera", "camera_kind": "prescription",
-                                "pending_id": result["action"]["pending_id"]}
+    assert result["action"]["type"] == "ask_photo" and result["action"]["camera_kind"] == "prescription"
     return rig.turn(None, event="image", image=photo, mime="image/jpeg")
+
+
+def test_yes_to_having_a_photo_opens_the_camera_and_no_saves_from_voice(rig):
+    rig.turn(RX)
+    rig.turn(DICTATION)
+    result = rig.turn("haan")
+    assert rig.ids(result) == ["regimen.opening_camera"] and result["action"]["type"] == "open_camera"
+    assert "regimen.confirm_prompt" in rig.ids(rig.turn("nahi"))
 
 
 def test_full_prescription_saves_only_after_yes(rig):

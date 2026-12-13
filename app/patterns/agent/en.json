@@ -41,7 +41,8 @@
     },
     "dose.nothing_pending": "There is no dose waiting to be noted.",
     "regimen.speak_now": "Please say your medicines now.",
-    "regimen.take_photo": "Now take a photo of the prescription, or say skip.",
+    "regimen.take_photo": "Do you have a photo of the prescription? Say yes to open the camera, tap Upload to pick one, or say no.",
+    "regimen.opening_camera": "Opening the camera.",
     "regimen.readback": "",
     "regimen.conflict": {
       "head": "For {name}, what you said and the photo do not match.",

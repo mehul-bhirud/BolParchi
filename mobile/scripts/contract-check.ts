@@ -82,7 +82,7 @@ function checkTurn(r: TurnResponse): void {
     if (l.kind === "chat") check(l.text.length <= 120, "turn.line chat length");
   }
   keysExactly(r.action, ["type", "camera_kind", "pending_id"], "turn.action");
-  check(["none", "confirm", "start_dictation", "open_camera"].includes(r.action.type), "turn.action.type");
+  check(["none", "confirm", "start_dictation", "open_camera", "ask_photo"].includes(r.action.type), "turn.action.type");
   check(r.action.camera_kind === null || ["prescription", "pack"].includes(r.action.camera_kind), "turn.action.camera_kind");
   check(r.action.pending_id === null || typeof r.action.pending_id === "string", "turn.action.pending_id");
   keysExactly(r.debug, ["intent", "router", "stt", "ocr", "reply_ids"], "turn.debug");
@@ -141,7 +141,7 @@ async function main(): Promise<void> {
   let seeded = await step("parchi record karni hai");
   check(seeded.action.type === "start_dictation", `seed: start should ask for dictation, got ${seeded.action.type}`);
   seeded = await step("Pan 40 ek goli subah shaam khane ke baad 10 din", seeded.action.pending_id);
-  check(seeded.action.type === "open_camera" && seeded.action.camera_kind === "prescription", `seed: dictation should open the camera, got ${seeded.action.type}`);
+  check(seeded.action.type === "ask_photo" && seeded.action.camera_kind === "prescription", `seed: dictation should ask for a photo, got ${seeded.action.type}`);
   seeded = await step("skip", seeded.action.pending_id);
   check(seeded.action.type === "confirm", `seed: skip should ask for a yes, got ${seeded.action.type}`);
   seeded = await step("haan", seeded.action.pending_id);
@@ -201,8 +201,10 @@ async function endToEnd(): Promise<void> {
   let r = await say("parchi record karni hai");
   check(nextStep(r).kind === "listen", `e2e: start prescription should listen, got ${r.action.type}`);
   r = await say("Pan 40 ek goli subah khane se pehle");
+  check(r.action.type === "ask_photo", `e2e: dictation should ask for a photo, got ${r.action.type}`);
+  r = await say("haan", r.action.pending_id);
   const camera = nextStep(r);
-  check(camera.kind === "camera" && camera.camera === "prescription", `e2e: dictation should open the camera, got ${r.action.type}`);
+  check(camera.kind === "camera" && camera.camera === "prescription", `e2e: yes should open the camera, got ${r.action.type}`);
   r = await photo("prescription_two_meds", r.action.pending_id);
   check(nextStep(r).kind === "listen", `e2e: photo should ask for a yes, got ${r.action.type}`);
   r = await say("haan", r.action.pending_id);

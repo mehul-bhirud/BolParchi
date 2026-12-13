@@ -102,3 +102,6 @@ export function shouldSendAppOpen(lastSentMs: number | null, nowMs: number): boo
 /** True when the server switched the reply language, so the app should follow it for listening. */
 export const languageChanged = (current: string | undefined, reply: string | undefined): boolean =>
   !!reply && !!current && reply !== current;
+
+/** True while the server waits for a prescription photo, so Camera and Upload buttons show. */
+export const asksPhoto = (action: string | undefined): boolean => action === "ask_photo" || action === "open_camera";

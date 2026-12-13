@@ -23,6 +23,7 @@ _REQUIRED = {
     "dose.nothing_pending": (),
     "regimen.speak_now": (),
     "regimen.take_photo": (),
+    "regimen.opening_camera": (),
     "regimen.readback": ("item",),
     "regimen.conflict": ("item",),
     "regimen.photo_only": ("item",),

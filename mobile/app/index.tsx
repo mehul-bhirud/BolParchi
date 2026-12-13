@@ -5,7 +5,7 @@ import { AppState, Pressable, ScrollView, Text, TextInput, View } from "react-na
 import { api, type Config } from "../src/api";
 import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
-import { homeHint, languageChanged, shouldSendAppOpen, submittedText } from "../src/home/view";
+import { asksPhoto, homeHint, languageChanged, shouldSendAppOpen, submittedText } from "../src/home/view";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useGuardianData, useToday } from "../src/state/homeData";
 import { useSession } from "../src/state/session";
@@ -113,8 +113,7 @@ export default function Home() {
               accessibilityRole="button"
               accessibilityLabel="Speak"
               disabled={voice.busy}
-              onPressIn={voice.press}
-              onPressOut={voice.release}
+              onPress={voice.toggle}
               style={{
                 width: 160,
                 height: 160,
@@ -126,10 +125,16 @@ export default function Home() {
               }}
             >
               <Text style={{ color: colors.primaryInk, fontSize: 24, fontWeight: "800" }}>
-                {voice.busy ? "..." : voice.listening ? "Listening" : "Speak"}
+                {voice.busy ? "..." : voice.listening ? "Tap to send" : "Speak"}
               </Text>
             </Pressable>
           </View>
+          {asksPhoto(exchange?.response.action.type) ? (
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button label="Camera" onPress={() => void voice.takePhoto("camera")} />
+              <Button label="Upload" secondary onPress={() => void voice.takePhoto("gallery")} />
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TextInput
               style={[styles.input, { flex: 1 }]}

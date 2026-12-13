@@ -1,4 +1,4 @@
-// Press to talk: device speech recognition with a persisted recording, one turn per press.
+// Tap to talk, tap again to send: device speech recognition with a persisted recording, one turn per tap.
 
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
 import { useCallback, useRef, useState } from "react";
@@ -85,9 +85,9 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
 
   // Sends a photo as an image turn answering the open pending action.
   const sendPhoto = useCallback(
-    async (camera: "prescription" | "pack", pending: string | null) => {
+    async (camera: "prescription" | "pack", pending: string | null, source: "camera" | "gallery" = "camera") => {
       cancelListening();
-      const photo = await capture(camera);
+      const photo = await capture(camera, source);
       if (!photo) return;
       await runTurn("", () => sendTurn(api, { imageUri: photo.uri, event: "image", pendingId: pending }));
     },
@@ -215,6 +215,29 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     if (session.release() === "stop") ExpoSpeechRecognitionModule.stop();
   }, [session]);
 
+  // One tap starts listening; the next tap stops and sends.
+  const toggle = useCallback(async () => {
+    if (isSpeaking()) {
+      stopSpeaking();
+      return;
+    }
+    const r = session.release();
+    if (r === "stop") ExpoSpeechRecognitionModule.stop();
+    else if (r === "ignore") await start(false);
+  }, [session, start]);
+
+  // The Camera and Upload buttons answer the open photo question directly.
+  const takePhoto = useCallback(
+    async (source: "camera" | "gallery") => {
+      try {
+        await sendPhoto("prescription", pendingId.current, source);
+      } catch (e) {
+        onError?.(e instanceof Error ? e.message : "Camera not available");
+      }
+    },
+    [sendPhoto, onError],
+  );
+
   // Returns false when the text was empty or another turn is still in flight.
   const sendTyped = useCallback(
     async (text: string): Promise<boolean> => {
@@ -234,5 +257,5 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     [runTurn, cancelListening],
   );
 
-  return { listening, busy, interim, press, release, sendTyped, sendEvent };
+  return { listening, busy, interim, press, release, toggle, takePhoto, sendTyped, sendEvent };
 }

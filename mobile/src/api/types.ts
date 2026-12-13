@@ -83,7 +83,7 @@ export interface TurnLine {
 }
 
 export interface TurnAction {
-  type: "none" | "confirm" | "start_dictation" | "open_camera";
+  type: "none" | "confirm" | "start_dictation" | "open_camera" | "ask_photo";
   camera_kind: "prescription" | "pack" | null;
   pending_id: string | null;
 }

@@ -31,7 +31,8 @@ export type NextStep =
 // What the app does once the lines are spoken: listen again, open the camera, or wait.
 export function nextStep(r: TurnResponse): NextStep {
   const a = r.action;
-  if (a.type === "start_dictation" || a.type === "confirm") return { kind: "listen" };
+  // ask_photo listens for a yes or no; the screen also shows Camera and Upload buttons.
+  if (a.type === "start_dictation" || a.type === "confirm" || a.type === "ask_photo") return { kind: "listen" };
   if (a.type === "open_camera") return { kind: "camera", camera: a.camera_kind ?? "prescription", pendingId: a.pending_id };
   return { kind: "none" };
 }

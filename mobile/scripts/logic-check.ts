@@ -21,7 +21,7 @@ function fail(msg: string): never {
 import { resizeTarget } from "../src/camera/resize.ts";
 import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
 import type { Alert, TurnResponse } from "../src/api/types.ts";
-import { alertLine, daysLeftText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
+import { alertLine, asksPhoto, daysLeftText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
 import { audioForUpload, prefetchIndices } from "../src/voice/prefetch.ts";
@@ -120,6 +120,7 @@ const withAction = (type: TurnResponse["action"]["type"], camera_kind: "prescrip
 assert.deepEqual(nextStep(withAction("none", null, null)), { kind: "none" });
 assert.deepEqual(nextStep(withAction("start_dictation", null, "p1")), { kind: "listen" });
 assert.deepEqual(nextStep(withAction("confirm", null, "p2")), { kind: "listen" });
+assert.deepEqual(nextStep(withAction("ask_photo", "prescription", "p4")), { kind: "listen" });
 assert.equal(shouldSubmit("haan", undefined, "device"), true);
 assert.equal(shouldSubmit("", "file:///a.wav", "device"), false);
 assert.equal(shouldSubmit("", "file:///a.wav", "sarvam"), true);
@@ -261,3 +262,7 @@ console.log("logic check passed");
 assert.equal(languageChanged("en", "hi"), true);
 assert.equal(languageChanged("hi", "hi"), false);
 assert.equal(languageChanged("en", undefined), false);
+
+// Camera and Upload buttons show only while a prescription photo is wanted.
+assert.equal(asksPhoto("ask_photo"), true);
+assert.equal(asksPhoto("confirm"), false);
