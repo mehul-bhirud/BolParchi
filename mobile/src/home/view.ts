@@ -33,7 +33,9 @@ export const nextSlotName = (slots: Pick<TodaySlot, "slot" | "next">[]): TodaySl
 
 // A medicine line on a card: name and strength, plus the time only when the medicine has its own.
 export function doseText(d: Pick<TodayDose, "name" | "strength" | "time">): { name: string; time: string | null } {
-  return { name: d.strength ? `${d.name} ${d.strength}` : d.name, time: d.time ? timeLabel(d.time) : null };
+  // The server name may already carry the strength; never say it twice.
+  const name = d.strength && !d.name.includes(d.strength) ? `${d.name} ${d.strength}` : d.name;
+  return { name, time: d.time ? timeLabel(d.time) : null };
 }
 
 export function doseLabel(d: Pick<TodayDose, "name" | "strength" | "time" | "state">): string {

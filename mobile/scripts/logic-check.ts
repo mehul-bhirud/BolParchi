@@ -383,3 +383,7 @@ assert.equal((sentForm as FormData | null)?.getAll("images").length, 3);
 assert.equal((sentForm as FormData | null)?.getAll("image").length, 0);
 
 console.log("logic check passed");
+
+// A name that already carries its strength is not doubled.
+assert.equal(doseText({ name: "Pan 40", strength: "40", time: null }).name, "Pan 40");
+assert.equal(doseText({ name: "Pan", strength: "40", time: null }).name, "Pan 40");
