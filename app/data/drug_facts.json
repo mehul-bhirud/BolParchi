@@ -1,0 +1,2103 @@
+{
+  "version": 1,
+  "fields": [
+    "uses",
+    "how_to_take",
+    "missed_dose",
+    "side_effects",
+    "urgent_warnings",
+    "avoid"
+  ],
+  "generics": {
+    "Metformin": {
+      "slug": "metformin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "metformin.uses",
+          "en": "Lowers blood sugar in diabetes.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/",
+          "checked": "2026-12-13",
+          "hi": "मधुमेह में रक्त शर्करा को कम करता है।",
+          "mr": "मधुमेहामध्ये रक्तातील साखर कमी करते.",
+          "bn": "ডায়াবেটিসে রক্তের শর্করা কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "metformin.how_to_take",
+          "en": "Swallow it whole with food, as your doctor told you.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/how-and-when-to-take-metformin/",
+          "checked": "2026-12-13",
+          "hi": "इसे भोजन के साथ पूरा निगल लें, जैसा कि आपके डॉक्टर ने आपको बताया है।",
+          "mr": "तुमच्या डॉक्टरांनी सांगितल्याप्रमाणे ते अन्नासोबत पूर्णपणे गिळा.",
+          "bn": "আপনার ডাক্তার যেভাবে বলেছেন, খাবারের সঙ্গে এটি পুরোটা গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "metformin.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/how-and-when-to-take-metformin/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "metformin.side_effects",
+          "en": "It can cause sickness, loose stools or tummy pain.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/side-effects-of-metformin/",
+          "checked": "2026-12-13",
+          "hi": "इससे बीमारी, दस्त या पेट दर्द हो सकता है।",
+          "mr": "त्यामुळे आजारपण, पातळ शौच किंवा पोटदुखी होऊ शकते.",
+          "bn": "এটি অসুস্থতা, আলগা মল বা পেটে ব্যথার কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "metformin.urgent_warnings",
+          "en": "Get help now for vomiting with severe tiredness, muscle cramps, trouble breathing or yellow eyes.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/side-effects-of-metformin/",
+          "checked": "2026-12-13",
+          "hi": "गंभीर थकान, मांसपेशियों में ऐंठन, सांस लेने में परेशानी या पीली आँखों के साथ उल्टी के लिए अभी मदद प्राप्त करें।",
+          "mr": "तीव्र थकवा, स्नायू पेटके, श्वास घेण्यास त्रास किंवा डोळे पिवळे होणे यासह उलट्या होत असल्यास आता मदत मिळवा.",
+          "bn": "তীব্র ক্লান্তি, পেশীতে খিঁচুনি, শ্বাস নিতে অসুবিধা বা চোখের হলদে ভাব সহ বমির জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "metformin.avoid",
+          "en": "Limit alcohol, and ask before taking painkillers like ibuprofen.",
+          "source_url": "https://www.nhs.uk/medicines/metformin/how-and-when-to-take-metformin/",
+          "checked": "2026-12-13",
+          "hi": "शराब का सेवन सीमित करें, और इबुप्रोफेन जैसी दर्द निवारक दवाएँ लेने से पहले पूछ लें।",
+          "mr": "दारूचे सेवन मर्यादित करा आणि आयबुप्रोफेनसारखी वेदनाशामक औषधे घेण्यापूर्वी विचारा.",
+          "bn": "অ্যালকোহল সীমিত করুন এবং আইবুপ্রোফেনের মতো ব্যথানাশক ওষুধ খাওয়ার আগে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Amlodipine": {
+      "slug": "amlodipine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "amlodipine.uses",
+          "en": "Lowers high blood pressure and prevents angina chest pain.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "उच्च रक्तचाप को कम करता है और सीने के दर्द को रोकता है।",
+          "mr": "उच्च रक्तदाब कमी करते आणि छातीतील छातीतील वेदना रोखते.",
+          "bn": "উচ্চ রক্তচাপ কমায় এবং বুকে ব্যথা প্রতিরোধ করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "amlodipine.how_to_take",
+          "en": "Take it once a day at the same time. Do not stop unless your doctor says.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/how-and-when-to-take-amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार एक ही समय पर लें। जब तक आपके डॉक्टर न कहें, तब तक बंद न करें।",
+          "mr": "ते दिवसातून एकदा एकाच वेळी घ्या. तुमच्या डॉक्टरांनी सांगेपर्यंत थांबू नका.",
+          "bn": "এটি দিনে একবার একই সময়ে গ্রহণ করুন। আপনার ডাক্তার না বলা পর্যন্ত বন্ধ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "amlodipine.missed_dose",
+          "en": "Skip the missed dose and take the next one as usual. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/how-and-when-to-take-amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "छूटी हुई खुराक को छोड़ दें और अगली खुराक हमेशा की तरह लें। कभी भी दोहरी खुराक न लें।",
+          "mr": "चुकला डोस वगळा आणि पुढचा नेहमीप्रमाणे घ्या. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "বাদ যাওয়া ডোজটি বাদ দিন এবং পরের ডোজটি স্বাভাবিকভাবে গ্রহণ করুন। কখনই দ্বিগুণ ডোজ গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "amlodipine.side_effects",
+          "en": "It can cause swollen ankles, headache, dizziness or a flushed face.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/side-effects-of-amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "इससे पैरों के टखनों में सूजन, सिरदर्द, चक्कर आना या चेहरा लाल हो सकता है।",
+          "mr": "यामुळे घोटे सुजणे, डोकेदुखी, चक्कर येणे किंवा चेहरा लाल होणे होऊ शकते.",
+          "bn": "এটি গোড়ালি ফুলে যাওয়া, মাথাব্যথা, মাথা ঘোরা বা মুখ লাল হয়ে যাওয়ার কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "amlodipine.urgent_warnings",
+          "en": "Get help now for a swollen throat, trouble breathing, blistering skin or severe stomach pain.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/side-effects-of-amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "गले में सूजन, सांस लेने में परेशानी, त्वचा पर छाले या पेट में गंभीर दर्द के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, श्वास घेण्यास त्रास होणे, त्वचेवर फोड येणे किंवा पोटात तीव्र वेदना होणे यासाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, শ্বাসকষ্ট, ত্বকে ফোস্কা পড়া বা তীব্র পেটে ব্যথার জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "amlodipine.avoid",
+          "en": "Avoid grapefruit and grapefruit juice, and limit alcohol.",
+          "source_url": "https://www.nhs.uk/medicines/amlodipine/how-and-when-to-take-amlodipine/",
+          "checked": "2026-12-13",
+          "hi": "चकोतरा और चकोतरा के रस से बचें और शराब का सेवन सीमित करें।",
+          "mr": "ग्रेपफ्रूट आणि ग्रेपफ्रूटचा रस टाळा आणि मद्यपान मर्यादित करा.",
+          "bn": "আঙুর ফল এবং আঙুর ফলের রস এড়িয়ে চলুন এবং অ্যালকোহল সীমিত করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Amoxicillin": {
+      "slug": "amoxicillin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "amoxicillin.uses",
+          "en": "An antibiotic for chest, ear, throat and urine infections.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "छाती, कान, गले और मूत्र संक्रमण के लिए एक एंटीबायोटिक।",
+          "mr": "छाती, कान, घसा आणि मूत्रमार्गाच्या संसर्गासाठी प्रतिजैविक.",
+          "bn": "বুক, কান, গলা এবং মূত্রনালীর সংক্রমণের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "amoxicillin.how_to_take",
+          "en": "Swallow it with water, spaced through the day, and finish the full course.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/how-and-when-to-take-amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन भर में पानी के साथ निगलें और पूरा कोर्स पूरा करें।",
+          "mr": "दिवसभरात ठराविक अंतराने पाणी पिऊन ते गिळा आणि पूर्ण कोर्स पूर्ण करा.",
+          "bn": "সারা দিন ধরে অল্প অল্প করে জল দিয়ে এটি পান করুন এবং পুরো কোর্সটি শেষ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "amoxicillin.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never take two together.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/how-and-when-to-take-amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दो एक साथ न लो।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. दोन डोस एकत्र कधीही घेऊ नका.",
+          "bn": "মনে পড়লে এটা নাও, যদি না পরের ডোজের সময় হয়ে যায়। কখনো দুটো একসাথে নিও না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "amoxicillin.side_effects",
+          "en": "It can cause diarrhoea, feeling sick or a rash.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/side-effects-of-amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "इससे दस्त, बीमार महसूस करना या चकत्ते हो सकते हैं।",
+          "mr": "त्यामुळे अतिसार, अस्वस्थ वाटणे किंवा पुरळ येऊ शकते.",
+          "bn": "এর ফলে ডায়রিয়া, অসুস্থ বোধ বা ফুসকুড়ি হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "amoxicillin.urgent_warnings",
+          "en": "Get help now for a swollen throat, trouble breathing, blistering skin or bloody diarrhoea.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/side-effects-of-amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "सूजे गले, सांस लेने में परेशानी, छालेदार त्वचा या खूनी दस्त के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, श्वास घेण्यास त्रास होणे, त्वचेवर फोड येणे किंवा रक्तमिश्रित अतिसार यांसाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, শ্বাসকষ্ট, ত্বকে ফোস্কা পড়া বা রক্ত ​​মিশ্রিত ডায়রিয়ার জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "amoxicillin.avoid",
+          "en": "Tell your doctor about other medicines you take.",
+          "source_url": "https://www.nhs.uk/medicines/amoxicillin/how-and-when-to-take-amoxicillin/",
+          "checked": "2026-12-13",
+          "hi": "अपने चिकित्सक को अन्य दवाओं के बारे में बताएँ जो आप लेती हैं।",
+          "mr": "तुम्ही घेत असलेल्या इतर औषधांबद्दल तुमच्या डॉक्टरांना सांगा.",
+          "bn": "আপনি যে অন্যান্য ওষুধ খান সে সম্পর্কে আপনার ডাক্তারকে বলুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Amoxicillin + Clavulanic acid": {
+      "slug": "amoxicillin_clavulanic_acid",
+      "parts": [
+        "Amoxicillin"
+      ],
+      "facts": {
+        "uses": {
+          "id": "amoxicillin_clavulanic_acid.uses",
+          "en": "An antibiotic for ear, sinus, chest, skin and dental infections.",
+          "source_url": "https://www.nhs.uk/medicines/co-amoxiclav/",
+          "checked": "2026-12-13",
+          "hi": "कान, साइनस, छाती, त्वचा और दंत संक्रमणों के लिए एक एंटीबायोटिक।",
+          "mr": "कान, सायनस, छाती, त्वचा आणि दातांच्या संसर्गासाठी प्रतिजैविक.",
+          "bn": "কান, সাইনাস, বুক, ত্বক এবং দাঁতের সংক্রমণের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "amoxicillin_clavulanic_acid.how_to_take",
+          "en": "Swallow it whole with water and a meal, and finish the full course.",
+          "source_url": "https://www.nhs.uk/medicines/co-amoxiclav/",
+          "checked": "2026-12-13",
+          "hi": "इसे पानी और भोजन के साथ पूरा निगल लें और पूरा कोर्स खत्म करें।",
+          "mr": "ते पाणी आणि जेवणासह पूर्णपणे गिळा आणि पूर्ण कोर्स पूर्ण करा.",
+          "bn": "জল ও খাবার সহ এটি সম্পূর্ণ গিলে ফেলুন এবং পুরো কোর্সটি শেষ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "amoxicillin_clavulanic_acid.missed_dose",
+          "same_as": "amoxicillin.missed_dose"
+        },
+        "side_effects": {
+          "id": "amoxicillin_clavulanic_acid.side_effects",
+          "en": "It can cause diarrhoea, sickness or thrush.",
+          "source_url": "https://www.nhs.uk/medicines/co-amoxiclav/",
+          "checked": "2026-12-13",
+          "hi": "इससे दस्त, बीमारी या थ्रश हो सकता है।",
+          "mr": "त्यामुळे अतिसार, आजारपण किंवा थ्रश होऊ शकतो.",
+          "bn": "এটি ডায়রিয়া, অসুস্থতা বা থ্রাশের কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "amoxicillin_clavulanic_acid.urgent_warnings",
+          "en": "Get help now for a swollen throat, trouble breathing, blistering skin or yellow eyes.",
+          "source_url": "https://www.nhs.uk/medicines/co-amoxiclav/",
+          "checked": "2026-12-13",
+          "hi": "सूजे गले, सांस लेने में परेशानी, छालेदार त्वचा या पीली आँखों के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, श्वास घेण्यास त्रास होणे, त्वचेवर फोड येणे किंवा डोळे पिवळे होणे यासाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, শ্বাস নিতে সমস্যা, ত্বকে ফোস্কা পড়া বা চোখের হলদে হয়ে যাওয়ার জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "amoxicillin_clavulanic_acid.avoid",
+          "en": "Ask your doctor before taking it with warfarin, methotrexate or gout medicines.",
+          "source_url": "https://www.nhs.uk/medicines/co-amoxiclav/",
+          "checked": "2026-12-13",
+          "hi": "वॉरफेरिन, मेथोट्रेक्सेट या गाउट की दवाओं के साथ इसे लेने से पहले अपने डॉक्टर से पूछें।",
+          "mr": "वॉर्फारिन, मेथोट्रेक्सेट किंवा संधिवाताच्या औषधांसह घेण्यापूर्वी तुमच्या डॉक्टरांना विचारा.",
+          "bn": "ওয়ারফারিন, মেথোট্রেক্সেট বা বাত-এর ওষুধের সঙ্গে এটি গ্রহণ করার আগে আপনার ডাক্তারের পরামর্শ নিন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Aspirin": {
+      "slug": "aspirin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "aspirin.uses",
+          "en": "Prevents blood clots and strokes in low doses, and eases pain in higher doses.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "कम खुराक में यह खून के थक्के और आघात को रोकता है और अधिक खुराक में दर्द को कम करता है।",
+          "mr": "कमी मात्रेत रक्ताच्या गुठळ्या आणि स्ट्रोक टाळते आणि जास्त मात्रेत वेदना कमी करते.",
+          "bn": "এটি কম মাত্রায় রক্ত জমাট বাঁধা এবং স্ট্রোক প্রতিরোধ করে এবং উচ্চ মাত্রায় ব্যথা কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "aspirin.how_to_take",
+          "en": "Swallow it with water, and for pain take it with or after food.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "इसे पानी के साथ निगलें, और दर्द के लिए इसे भोजन के साथ या बाद में लें।",
+          "mr": "ते पाण्यासोबत गिळा आणि वेदनांसाठी ते अन्नासोबत किंवा नंतर घ्या.",
+          "bn": "জলের সঙ্গে এটি গিলে ফেলুন এবং ব্যথার জন্য খাবারের সঙ্গে বা পরে এটি গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "aspirin.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "aspirin.side_effects",
+          "en": "It can cause indigestion, stomach ache and easier bleeding.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "इससे अपच, पेट दर्द और आसानी से खून बह सकता है।",
+          "mr": "त्यामुळे अपचन, पोटदुखी आणि रक्तस्त्राव होऊ शकतो.",
+          "bn": "এটি বদহজম, পেটব্যথা এবং সহজে রক্তক্ষরণ ঘটাতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "aspirin.urgent_warnings",
+          "en": "Get help now for vomiting blood, black stools, wheezing or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "खून की उल्टी, काले मल, घरघराहट या गले में सूजन के लिए अभी मदद प्राप्त करें।",
+          "mr": "रक्ताची उलटी, काळे मल, घरघर किंवा घसा सुजल्यास आता मदत मिळवा.",
+          "bn": "রক্তবমি, কালো মল, সাঁসাঁ শব্দ বা গলা ফুলে গেলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "aspirin.avoid",
+          "en": "Do not give it to children under sixteen. Avoid ibuprofen.",
+          "source_url": "https://www.nhs.uk/medicines/aspirin-for-pain-relief/",
+          "checked": "2026-12-13",
+          "hi": "इसे सोलह वर्ष से कम उम्र की लड़कियों को न दें। आइबुप्रोफेन से बचें।",
+          "mr": "सोळा वर्षांखालील मुलांना देऊ नका. आयबुप्रोफेन टाळा.",
+          "bn": "ষোলো বছরের কম বয়সী শিশুদের এটি দেবেন না। আইবুপ্রোফেন পরিহার করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Atorvastatin": {
+      "slug": "atorvastatin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "atorvastatin.uses",
+          "en": "Lowers cholesterol and helps prevent heart attacks and strokes.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "यह कोलेस्ट्रॉल को कम करता है और दिल के दौरे और आघात को रोकने में मदद करता है।",
+          "mr": "कोलेस्ट्रॉल कमी करते आणि हृदयविकाराचा झटका आणि स्ट्रोक टाळण्यास मदत करते.",
+          "bn": "এটি কোলেস্টেরল কমায় এবং হার্ট অ্যাটাক ও স্ট্রোক প্রতিরোধে সাহায্য করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "atorvastatin.how_to_take",
+          "en": "Take it once a day at the same time. Do not stop unless your doctor says.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/how-and-when-to-take-atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार एक ही समय पर लें। जब तक आपके डॉक्टर न कहें, तब तक बंद न करें।",
+          "mr": "ते दिवसातून एकदा एकाच वेळी घ्या. तुमच्या डॉक्टरांनी सांगेपर्यंत थांबू नका.",
+          "bn": "এটি দিনে একবার একই সময়ে গ্রহণ করুন। আপনার ডাক্তার না বলা পর্যন্ত বন্ধ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "atorvastatin.missed_dose",
+          "en": "Skip the missed dose and take the next one as usual. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/how-and-when-to-take-atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "छूटी हुई खुराक को छोड़ दें और अगली खुराक हमेशा की तरह लें। कभी भी दोहरी खुराक न लें।",
+          "mr": "चुकला डोस वगळा आणि पुढचा नेहमीप्रमाणे घ्या. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "বাদ যাওয়া ডোজটি বাদ দিন এবং পরের ডোজটি স্বাভাবিকভাবে গ্রহণ করুন। কখনই দ্বিগুণ ডোজ গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "atorvastatin.side_effects",
+          "en": "It can cause headache, dizziness, sickness or muscle aches.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/side-effects-of-atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "इससे सिरदर्द, चक्कर आना, बीमारी या मांसपेशियों में दर्द हो सकता है।",
+          "mr": "यामुळे डोकेदुखी, चक्कर येणे, आजारपण किंवा स्नायू दुखू शकतात.",
+          "bn": "এর ফলে মাথা ব্যথা, মাথা ঘোরা, অসুস্থতা বা পেশীতে ব্যথা হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "atorvastatin.urgent_warnings",
+          "en": "Get help now for severe muscle pain or weakness, dark urine or yellow eyes.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/side-effects-of-atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "गंभीर मांसपेशियों में दर्द या कमजोरी, गहरे मूत्र या पीली आँखों के लिए अभी मदद प्राप्त करें।",
+          "mr": "गंभीर स्नायू दुखणे किंवा अशक्तपणा, गडद लघवी किंवा पिवळे डोळे असल्यास आता मदत मिळवा.",
+          "bn": "মারাত্মক পেশীর ব্যথা বা দুর্বলতা, গাঢ় প্রস্রাব বা চোখের হলদেভাবের জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "atorvastatin.avoid",
+          "en": "Limit alcohol and grapefruit juice.",
+          "source_url": "https://www.nhs.uk/medicines/atorvastatin/how-and-when-to-take-atorvastatin/",
+          "checked": "2026-12-13",
+          "hi": "शराब और चकोतरे के रस का सेवन सीमित करें।",
+          "mr": "दारू आणि द्राक्षाच्या फळाचा रस मर्यादित करा.",
+          "bn": "অ্যালকোহল এবং আঙুর ফল রস সীমিত করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Azithromycin": {
+      "slug": "azithromycin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "azithromycin.uses",
+          "en": "An antibiotic for chest, ear and sinus infections.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "छाती, कान और साइनस संक्रमण के लिए एक एंटीबायोटिक।",
+          "mr": "छाती, कान आणि सायनसच्या संसर्गासाठी प्रतिजैविक.",
+          "bn": "বুক, কান এবং সাইনাসের সংক্রমণের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "azithromycin.how_to_take",
+          "en": "Take it once a day, an hour before food or two hours after. Finish the course.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/how-and-when-to-take-azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार, भोजन से एक घंटा पहले या दो घंटे बाद लें। कोर्स पूरा करें।",
+          "mr": "ते दिवसातून एकदा घ्या, जेवणाच्या एक तास आधी किंवा दोन तासांनंतर. कोर्स पूर्ण करा.",
+          "bn": "এটি দিনে একবার, খাবারের এক ঘণ্টা আগে বা দুই ঘণ্টা পর সেবন করুন। কোর্সটি শেষ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "azithromycin.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/how-and-when-to-take-azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "azithromycin.side_effects",
+          "en": "It can cause sickness, diarrhoea, headache or dizziness.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/side-effects-of-azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "इससे बीमारी, दस्त, सिरदर्द या चक्कर आ सकते हैं।",
+          "mr": "यामुळे आजारपण, अतिसार, डोकेदुखी किंवा चक्कर येऊ शकते.",
+          "bn": "এটি অসুস্থতা, ডায়রিয়া, মাথাব্যথা বা মাথা ঘোরা সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "azithromycin.urgent_warnings",
+          "en": "Get help now for an uneven heartbeat, chest pain, yellow eyes or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/side-effects-of-azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "अनियमित दिल की धड़कन, सीने में दर्द, पीली आँखों या गले में सूजन के लिए अभी मदद प्राप्त करें।",
+          "mr": "अनियमित हृदयाचे ठोके, छातीत दुखणे, डोळे पिवळे होणे किंवा घसा सुजणे यासाठी आता मदत मिळवा.",
+          "bn": "অমসৃণ হৃদস্পন্দন, বুকে ব্যথা, চোখের হলদে ভাব অথবা গলা ফুলে গেলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "azithromycin.avoid",
+          "en": "Keep antacids well apart from it.",
+          "source_url": "https://www.nhs.uk/medicines/azithromycin/how-and-when-to-take-azithromycin/",
+          "checked": "2026-12-13",
+          "hi": "एंटासिड को इससे अच्छी तरह से अलग रखें।",
+          "mr": "अँटासिड त्याच्यापासून चांगले वेगळे ठेवा.",
+          "bn": "এটির থেকে অ্যান্টাসিডগুলো ভালো করে আলাদা করে রাখুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Cetirizine": {
+      "slug": "cetirizine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "cetirizine.uses",
+          "en": "An antihistamine for allergy symptoms such as hay fever and hives.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "परागज ज्वर और पित्ती जैसे एलर्जी के लक्षणों के लिए एक एंटीहिस्टामाइन।",
+          "mr": "परागज्वर आणि पित्ती यासारख्या ऍलर्जीच्या लक्षणांसाठी एक अँटीहिस्टामाइन.",
+          "bn": "পরাগজ্বর এবং আমবাতের মতো অ্যালার্জির উপসর্গের জন্য একটি অ্যান্টিহিস্টামিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "cetirizine.how_to_take",
+          "en": "Swallow it with water, with or without food.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/how-and-when-to-take-cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "इसे पानी के साथ, भोजन के साथ या बिना निगल लें।",
+          "mr": "जेवणासोबत किंवा त्याशिवाय, पाण्यासोबत ते गिळा.",
+          "bn": "খাবার সহ বা ছাড়া, জলের সঙ্গে এটি গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "cetirizine.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/how-and-when-to-take-cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "cetirizine.side_effects",
+          "en": "It can make you sleepy, with headache or dry mouth.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/side-effects-of-cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "इससे आपको नींद आ सकती है, सिरदर्द हो सकता है या मुँह सूख सकता है।",
+          "mr": "यामुळे तुम्हाला डोकेदुखी किंवा कोरडे तोंडसह झोप येऊ शकते.",
+          "bn": "এটি আপনাকে ঘুম পাড়িয়ে দিতে পারে, মাথা ব্যথা বা শুষ্ক মুখ নিয়ে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "cetirizine.urgent_warnings",
+          "en": "Get help now for a swollen throat, trouble breathing or an itchy blistered rash.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/side-effects-of-cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "सूजे गले, सांस लेने में परेशानी या खुजलीदार छालेदार दाने के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, श्वास घेण्यास त्रास होणे किंवा खाज येणारे फोड येणे यासाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, শ্বাস নিতে সমস্যা অথবা চুলকানিযুক্ত ফোস্কাযুক্ত ফুসকুড়ির জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "cetirizine.avoid",
+          "en": "If you feel sleepy, do not drive. Ask your pharmacist about alcohol.",
+          "source_url": "https://www.nhs.uk/medicines/cetirizine/side-effects-of-cetirizine/",
+          "checked": "2026-12-13",
+          "hi": "यदि आपको नींद आ रही है, तो गाड़ी न चलाएं। शराब के बारे में अपने फार्मासिस्ट से पूछें।",
+          "mr": "जर तुम्हाला झोप येत असेल तर गाडी चालवू नका. तुमच्या औषध विक्रेत्याला दारूबद्दल विचारा.",
+          "bn": "ঘুম পেলে গাড়ি চালাবেন না। অ্যালকোহল সম্পর্কে আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Ciprofloxacin": {
+      "slug": "ciprofloxacin",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "ciprofloxacin.uses",
+          "en": "An antibiotic for urine, bone and joint infections.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "मूत्र, हड्डी और जोड़ों के संक्रमण के लिए एक प्रतिजैविक।",
+          "mr": "मूत्र, हाडे आणि सांध्यांच्या संसर्गासाठी प्रतिजैविक.",
+          "bn": "মূত্র, হাড় এবং অস্থিসন্ধির সংক্রমণের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "ciprofloxacin.how_to_take",
+          "en": "Swallow tablets whole with water at the same time each day. Finish the course.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "हर दिन एक ही समय पर पानी के साथ गोलियाँ निगलें। कोर्स पूरा करें।",
+          "mr": "दररोज एकाच वेळी पाण्यासोबत गोळ्या गिळा. कोर्स पूर्ण करा.",
+          "bn": "প্রতিদিন একই সময়ে জলের সাথে ট্যাবলেটগুলো গিলে ফেলুন। কোর্সটি শেষ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "ciprofloxacin.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "ciprofloxacin.side_effects",
+          "en": "It can cause sickness, diarrhoea or headache.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/side-effects-of-ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "इससे बीमारी, दस्त या सिरदर्द हो सकता है।",
+          "mr": "त्यामुळे आजारपण, अतिसार किंवा डोकेदुखी होऊ शकते.",
+          "bn": "এটি অসুস্থতা, ডায়রিয়া বা মাথাব্যথার কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "ciprofloxacin.urgent_warnings",
+          "en": "Get help now for sudden tendon pain, chest pain, a fit, low mood or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/side-effects-of-ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "अचानक टेंडन दर्द, सीने में दर्द, दौरे, कम मनोदशा या गले में सूजन के लिए अभी मदद प्राप्त करें।",
+          "mr": "अचानक स्नायू दुखणे, छातीत दुखणे, फिट येणे, मन उदास होणे किंवा घसा सुजणे यासाठी आता मदत मिळवा.",
+          "bn": "হঠাৎ টেন্ডন ব্যথা, বুকে ব্যথা, খিঁচুনি, মন খারাপ বা গলা ফুলে গেলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "ciprofloxacin.avoid",
+          "en": "Keep milk and calcium drinks apart from it.",
+          "source_url": "https://www.nhs.uk/medicines/ciprofloxacin/",
+          "checked": "2026-12-13",
+          "hi": "दूध और कैल्शियम पेय को इससे अलग रखें।",
+          "mr": "दूध आणि कॅल्शियमयुक्त पेये त्यापासून दूर ठेवा.",
+          "bn": "দুধ এবং ক্যালসিয়াম পানীয়গুলি এর থেকে আলাদা রাখুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Diclofenac": {
+      "slug": "diclofenac",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "diclofenac.uses",
+          "en": "A painkiller for pain and swelling in joints and muscles.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/",
+          "checked": "2026-12-13",
+          "hi": "जोड़ों और मांसपेशियों में दर्द और सूजन के लिए एक दर्द निवारक।",
+          "mr": "सांधे आणि स्नायूंच्या वेदना आणि सूज कमी करण्यासाठी एक वेदनाशामक.",
+          "bn": "এটি ব্যথা এবং জয়েন্ট ও পেশীতে ফোলাভাবের জন্য ব্যথানাশক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "diclofenac.how_to_take",
+          "en": "Swallow tablets whole with milk, or water after a meal.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/how-and-when-to-take-or-use-diclofenac/",
+          "checked": "2026-12-13",
+          "hi": "भोजन के बाद दूध या पानी के साथ गोलियाँ पूरी तरह से निगल लें।",
+          "mr": "जेवणानंतर गोळ्या दुधासोबत किंवा पाण्यासोबत गिळाव्यात.",
+          "bn": "খাবার পরে দুধ বা জল দিয়ে ট্যাবলেটগুলি সম্পূর্ণ গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "diclofenac.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/how-and-when-to-take-or-use-diclofenac/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "diclofenac.side_effects",
+          "en": "It can cause sickness, diarrhoea, dizziness or stomach ache.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/side-effects-of-diclofenac/",
+          "checked": "2026-12-13",
+          "hi": "यह बीमारी, दस्त, चक्कर आना या पेट दर्द का कारण बन सकता है।",
+          "mr": "त्यामुळे आजारपण, अतिसार, चक्कर येणे किंवा पोटदुखी होऊ शकते.",
+          "bn": "এটি অসুস্থতা, ডায়রিয়া, মাথা ঘোরা বা পেটে ব্যথার কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "diclofenac.urgent_warnings",
+          "en": "Get help now for black stools, vomiting blood, chest pain or yellow eyes.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/side-effects-of-diclofenac/",
+          "checked": "2026-12-13",
+          "hi": "काले मल, खून की उल्टी, सीने में दर्द या पीली आँखों के लिए अभी मदद प्राप्त करें।",
+          "mr": "काळे मल, रक्त ओकणे, छातीत दुखणे किंवा डोळे पिवळे होणे यासाठी आता मदत मिळवा.",
+          "bn": "কালো মল, রক্তবমি, বুকে ব্যথা বা চোখের হলদে হয়ে যাওয়ার জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "diclofenac.avoid",
+          "en": "Do not take it with ibuprofen or aspirin.",
+          "source_url": "https://www.nhs.uk/medicines/diclofenac/taking-diclofenac-with-other-medicines-and-herbal-supplements/",
+          "checked": "2026-12-13",
+          "hi": "इसे इबुप्रोफेन या एस्पिरिन के साथ न लें।",
+          "mr": "हे औषध इबुप्रोफेन किंवा ॲस्पिरिनसोबत घेऊ नका.",
+          "bn": "আইবুপ্রোফেন বা অ্যাসপিরিনের সঙ্গে এটি গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Fexofenadine": {
+      "slug": "fexofenadine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "fexofenadine.uses",
+          "en": "An antihistamine for hay fever, hives and other allergies.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "पराग ज्वर, पित्ती और अन्य एलर्जी के लिए एक एंटीहिस्टामाइन।",
+          "mr": "परागज्वर, पित्ती आणि इतर ऍलर्जीसाठी एक अँटीहिस्टामाइन.",
+          "bn": "হাঁপানির জ্বর, আমবাত এবং অন্যান্য অ্যালার্জির জন্য একটি অ্যান্টিহিস্টামিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "fexofenadine.how_to_take",
+          "en": "Swallow it whole with water at the same time each day.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/how-and-when-to-take-fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "इसे हर दिन एक ही समय पर पानी के साथ पूरा निगल लें।",
+          "mr": "दररोज एकाच वेळी पाण्यासह ते पूर्णपणे गिळा.",
+          "bn": "প্রতিদিন একই সময়ে জলের সঙ্গে এটি গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "fexofenadine.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/how-and-when-to-take-fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "fexofenadine.side_effects",
+          "en": "It can cause sickness, sleepiness, headache or dizziness.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/side-effects-of-fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "इससे बीमारी, नींद आना, सिरदर्द या चक्कर आ सकते हैं।",
+          "mr": "यामुळे आजारपण, झोप येणे, डोकेदुखी किंवा चक्कर येऊ शकते.",
+          "bn": "এটি অসুস্থতা, তন্দ্রাচ্ছন্নতা, মাথাব্যথা বা মাথা ঘোরা সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "fexofenadine.urgent_warnings",
+          "en": "Get help now for an uneven heartbeat, a swollen throat or trouble breathing.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/side-effects-of-fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "अनियमित दिल की धड़कन, गले में सूजन या सांस लेने में परेशानी के लिए अभी मदद प्राप्त करें।",
+          "mr": "अनियमित हृदयाचे ठोके, गळा सुजणे किंवा श्वास घेण्यास त्रास होणे यासाठी आता मदत मिळवा.",
+          "bn": "অমসৃণ হৃদস্পন্দন, ফুলে যাওয়া গলা বা শ্বাসকষ্টের জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "fexofenadine.avoid",
+          "en": "Do not take it with apple, orange or grapefruit juice.",
+          "source_url": "https://www.nhs.uk/medicines/fexofenadine/how-and-when-to-take-fexofenadine/",
+          "checked": "2026-12-13",
+          "hi": "इसे सेब, संतरा या चकोतरे के रस के साथ न लें।",
+          "mr": "सफरचंद, संत्री किंवा द्राक्षाच्या फळांच्या रसाबरोबर ते घेऊ नका.",
+          "bn": "আপেল, কমলালেবু বা জাম্বুরার রসের সঙ্গে এটি গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Levothyroxine": {
+      "slug": "levothyroxine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "levothyroxine.uses",
+          "en": "Replaces thyroid hormone when your thyroid is underactive.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "जब आपका थायरॉयड कम सक्रिय होता है तब थायरॉयड हार्मोन की जगह लेता है।",
+          "mr": "जेव्हा तुमची थायरॉईड कमी सक्रिय असते तेव्हा थायरॉईड संप्रेरक बदलतो.",
+          "bn": "আপনার থাইরয়েড যখন কম সক্রিয় থাকে তখন থাইরয়েড হরমোন প্রতিস্থাপন করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "levothyroxine.how_to_take",
+          "en": "Take it with water on an empty stomach, usually in the morning before breakfast.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "इसे खाली पेट पानी के साथ लें, आम तौर पर सुबह नाश्ते से पहले।",
+          "mr": "हे रिकाम्या पोटी पाण्यासोबत घ्या, सहसा सकाळी नाश्त्यापूर्वी.",
+          "bn": "এটি খালি পেটে, সাধারণত সকালে নাস্তার আগে জলের সঙ্গে খান।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "levothyroxine.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "levothyroxine.side_effects",
+          "en": "Too high a dose can cause poor sleep, headache, sweating or anxiety.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "बहुत अधिक खुराक खराब नींद, सिरदर्द, पसीना या चिंता का कारण बन सकती है।",
+          "mr": "खूप जास्त डोस घेतल्यास झोप न येणे, डोकेदुखी, घाम येणे किंवा चिंता होऊ शकते.",
+          "bn": "মাত্রা খুব বেশি হলে ঘুমের অভাব, মাথাব্যথা, ঘাম বা উদ্বেগ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "levothyroxine.urgent_warnings",
+          "en": "Get help now for an uneven heartbeat, high fever or fainting.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "अनियमित दिल की धड़कन, तेज बुखार या बेहोशी के लिए अभी मदद प्राप्त करें।",
+          "mr": "अनियमित हृदयाचे ठोके, तीव्र ताप किंवा मूर्च्छा येणे यासाठी आता मदत मिळवा.",
+          "bn": "অমসৃণ হৃদস্পন্দন, উচ্চ জ্বর বা অজ্ঞান হয়ে যাওয়ার জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "levothyroxine.avoid",
+          "en": "Keep calcium, iron and antacids apart from it.",
+          "source_url": "https://www.nhs.uk/medicines/levothyroxine/",
+          "checked": "2026-12-13",
+          "hi": "कैल्शियम, आयरन और एंटासिड को इससे अलग रखें।",
+          "mr": "कॅल्शियम, लोह आणि अँटासिड त्याच्यापासून दूर ठेवा.",
+          "bn": "ক্যালসিয়াম, আয়রন এবং অ্যান্টাসিডগুলি এর থেকে আলাদা রাখুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Losartan": {
+      "slug": "losartan",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "losartan.uses",
+          "en": "Treats high blood pressure, heart failure and diabetic kidney disease.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/",
+          "checked": "2026-12-13",
+          "hi": "उच्च रक्तचाप, हृदय विफलता और मधुमेह गुर्दे की बीमारी का इलाज करता है।",
+          "mr": "उच्च रक्तदाब, हृदयविकार आणि मधुमेह मूत्रपिंड रोगावर उपचार करते.",
+          "bn": "উচ্চ রক্তচাপ, হৃদরোগ এবং ডায়াবেটিক কিডনি রোগের চিকিৎসা করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "losartan.how_to_take",
+          "en": "Take it with water once a day, with or without food.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/how-and-when-to-take-losartan/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार पानी के साथ, भोजन के साथ या बिना भोजन के लें।",
+          "mr": "ते दिवसातून एकदा पाण्यासोबत, अन्नासोबत किंवा अन्नाशिवाय घ्या.",
+          "bn": "এটি দিনে একবার খাবারের সঙ্গে বা খাবার ছাড়া জলের সঙ্গে গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "losartan.missed_dose",
+          "en": "Take your next dose as normal. Never take two doses to make up.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/how-and-when-to-take-losartan/",
+          "checked": "2026-12-13",
+          "hi": "अपनी अगली खुराक सामान्य रूप से लें। इसकी भरपाई के लिए कभी भी दो खुराक न लें।",
+          "mr": "तुमचा पुढचा डोस नेहमीप्रमाणे घ्या. भरपाई करण्यासाठी कधीही दोन डोस घेऊ नका.",
+          "bn": "আপনার পরবর্তী ডোজটি স্বাভাবিকভাবে নিন। পূরণ করার জন্য কখনও দুটি ডোজ নেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "losartan.side_effects",
+          "en": "It can cause dizziness, tiredness, headache or swollen ankles.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/side-effects-of-losartan/",
+          "checked": "2026-12-13",
+          "hi": "इससे चक्कर आना, थकान, सिरदर्द या टखनों में सूजन हो सकती है।",
+          "mr": "यामुळे चक्कर येणे, थकवा येणे, डोकेदुखी किंवा घोटे सुजणे होऊ शकते.",
+          "bn": "এর ফলে মাথা ঘোরা, ক্লান্তি, মাথাব্যথা বা গোড়ালি ফুলে যেতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "losartan.urgent_warnings",
+          "en": "Get help now for a swollen throat, an uneven heartbeat or yellow eyes.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/side-effects-of-losartan/",
+          "checked": "2026-12-13",
+          "hi": "सूजे गले, असमान दिल की धड़कन या पीली आँखों के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, हृदयाचे ठोके अनियमित होणे किंवा डोळे पिवळे होणे यासाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, হৃদস্পন্দন অসম বা চোখের হলদে হয়ে যাওয়ার জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "losartan.avoid",
+          "en": "Avoid grapefruit juice and potassium salt substitutes, and limit alcohol.",
+          "source_url": "https://www.nhs.uk/medicines/losartan/how-and-when-to-take-losartan/",
+          "checked": "2026-12-13",
+          "hi": "चकोतरे के रस और पोटेशियम नमक के विकल्पों से बचें और शराब का सेवन सीमित करें।",
+          "mr": "ग्रेपफ्रूटचा रस आणि पोटॅशियम मीठ पर्याय टाळा आणि मद्यपान मर्यादित करा.",
+          "bn": "আঙুর ফল রস এবং পটাশিয়াম লবণের বিকল্পগুলি এড়িয়ে চলুন এবং অ্যালকোহল সীমিত করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Methotrexate": {
+      "slug": "methotrexate",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "methotrexate.uses",
+          "en": "Calms the immune system in arthritis, psoriasis and Crohn's disease.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "यह गठिया, सोरायसिस और क्रोहन रोग में प्रतिरक्षा प्रणाली को शांत करता है।",
+          "mr": "संधिवात, सोरायसिस आणि क्रोहन रोगांमध्ये रोगप्रतिकारक शक्ती शांत करते.",
+          "bn": "আর্থ্রাইটিস, সোরিয়াসিস এবং ক্রোন'স রোগে রোগ প্রতিরোধ ক্ষমতা শান্ত করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "methotrexate.how_to_take",
+          "en": "Take it only once a week, on the same day each week, as your doctor told you.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/how-and-when-to-take-methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "इसे सप्ताह में केवल एक बार, प्रत्येक सप्ताह उसी दिन लें, जैसा कि आपके डॉक्टर ने आपको बताया है।",
+          "mr": "तुमच्या डॉक्टरांनी सांगितल्याप्रमाणे, आठवड्यातून फक्त एकदाच, दर आठवड्याला त्याच दिवशी घ्या.",
+          "bn": "আপনার ডাক্তার যেভাবে বলেছেন, সপ্তাহে মাত্র একবার, প্রতি সপ্তাহে একই দিনে এটি গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "methotrexate.missed_dose",
+          "en": "Ask your doctor what to do if you miss your weekly dose. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/how-and-when-to-take-methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "अपने डॉक्टर से पूछें कि यदि आप अपनी साप्ताहिक खुराक लेना भूल जाती हैं तो क्या करना है। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुमचा साप्ताहिक डोस चुकला तर काय करावे हे तुमच्या डॉक्टरांना विचारा. कधीही डोस दुप्पट करू नका.",
+          "bn": "আপনার ডাক্তারের কাছে জিজ্ঞাসা করুন যদি আপনার সাপ্তাহিক ডোজটি মিস হয়ে যায় তবে কী করতে হবে। কখনই দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "methotrexate.side_effects",
+          "en": "It can cause sickness, tiredness, headache or diarrhoea.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/side-effects-of-methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "इससे बीमारी, थकान, सिरदर्द या दस्त हो सकते हैं।",
+          "mr": "त्यामुळे आजारपण, थकवा, डोकेदुखी किंवा अतिसार होऊ शकतो.",
+          "bn": "এটি অসুস্থতা, ক্লান্তি, মাথাব্যথা বা ডায়রিয়া সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "methotrexate.urgent_warnings",
+          "en": "Get help now for fever, sore throat, unusual bleeding or blistering skin.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/side-effects-of-methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "बुखार, गले में खराश, असामान्य रक्तस्राव या छाले वाली त्वचा के लिए अभी मदद प्राप्त करें।",
+          "mr": "ताप, घसा खवखवणे, असामान्य रक्तस्त्राव किंवा त्वचेवर फोड येणे यासाठी आता मदत मिळवा.",
+          "bn": "জ্বর, গলা ব্যথা, অস্বাভাবিক রক্তপাত বা ফোস্কাযুক্ত ত্বকের জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "methotrexate.avoid",
+          "en": "Avoid alcohol and live vaccines. Ask before taking ibuprofen or antibiotics.",
+          "source_url": "https://www.nhs.uk/medicines/methotrexate/how-and-when-to-take-methotrexate/",
+          "checked": "2026-12-13",
+          "hi": "शराब और जीवित टीकों से बचें। आइबुप्रोफेन या एंटीबायोटिक्स लेने से पहले पूछें।",
+          "mr": "दारू आणि जिवंत लसी टाळा. आयबुप्रोफेन किंवा अँटिबायोटिक्स घेण्यापूर्वी विचारा.",
+          "bn": "অ্যালকোহল এবং লাইভ ভ্যাকসিন পরিহার করুন। আইবুপ্রোফেন বা অ্যান্টিবায়োটিক খাওয়ার আগে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Metronidazole": {
+      "slug": "metronidazole",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "metronidazole.uses",
+          "en": "An antibiotic for dental abscess, gum disease and bacterial vaginosis.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "दंत फोड़े, मसूड़े की बीमारी और बैक्टीरियल वेजिनोसिस के लिए एक एंटीबायोटिक।",
+          "mr": "दंत गळू, हिरड्यांचे रोग आणि बॅक्टेरियल व्हजायनोसिससाठी प्रतिजैविक.",
+          "bn": "দন্তক্ষত, মাড়ির রোগ এবং ব্যাকটেরিয়াল ভ্যাজিনোসিসের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "metronidazole.how_to_take",
+          "en": "Swallow tablets whole with water, with or after food, and finish the course.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/how-and-when-to-take-or-use-metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "गोलियाँ पानी के साथ, भोजन के साथ या बाद में पूरी तरह से निगलें और उपचार पूरा करें।",
+          "mr": "गोळ्या पाण्याबरोबर, अन्नाबरोबर किंवा नंतर गिळा आणि कोर्स पूर्ण करा.",
+          "bn": "খাবার সঙ্গে বা পরে, জলের সঙ্গে ট্যাবলেটগুলি গিলে ফেলুন এবং পুরো কোর্সটি শেষ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "metronidazole.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never take two together.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/how-and-when-to-take-or-use-metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दो एक साथ न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. दोन डोस एकत्र कधीही घेऊ नका.",
+          "bn": "মনে পড়লে এটা নাও, যদি না পরের ডোজের সময় হয়ে যায়। কখনো দুটো একসাথে নিও না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "metronidazole.side_effects",
+          "en": "It can cause sickness, diarrhoea or a metal taste.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/side-effects-of-metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "यह बीमारी, दस्त या धातु का स्वाद पैदा कर सकता है।",
+          "mr": "यामुळे आजारपण, अतिसार किंवा धातूची चव येऊ शकते.",
+          "bn": "এটি অসুস্থতা, ডায়রিয়া বা ধাতব স্বাদের কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "metronidazole.urgent_warnings",
+          "en": "Get help now for yellow eyes, severe stomach pain, blurred vision or confusion.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/side-effects-of-metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "पीली आँखों, पेट में गंभीर दर्द, धुंधली दृष्टि या भ्रम के लिए अभी मदद प्राप्त करें।",
+          "mr": "पिवळे डोळे, पोटात तीव्र वेदना, अंधुक दृष्टी किंवा गोंधळ यासाठी आता मदत मिळवा.",
+          "bn": "হলুদ চোখ, তীব্র পেটে ব্যথা, ঝাপসা দৃষ্টি বা বিভ্রান্তির জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "metronidazole.avoid",
+          "en": "Do not drink alcohol during treatment or for two days after.",
+          "source_url": "https://www.nhs.uk/medicines/metronidazole/side-effects-of-metronidazole/",
+          "checked": "2026-12-13",
+          "hi": "उपचार के दौरान या उसके दो दिन बाद तक शराब न पिएँ।",
+          "mr": "उपचारादरम्यान किंवा उपचारानंतर दोन दिवस मद्यपान करू नका.",
+          "bn": "চিকিৎসার সময় বা তার পরে দুই দিন মদ্যপান করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Montelukast + Levocetirizine": {
+      "slug": "montelukast_levocetirizine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "montelukast_levocetirizine.uses",
+          "en": "Prevents asthma symptoms and eases allergies such as hay fever.",
+          "source_url": "https://www.nhs.uk/medicines/montelukast/",
+          "checked": "2026-12-13",
+          "hi": "यह दमा के लक्षणों को रोकता है और परागज ज्वर जैसी एलर्जी को कम करता है।",
+          "mr": "दम्याच्या लक्षणांना प्रतिबंध करते आणि परागज्वरासारख्या ऍलर्जी कमी करते.",
+          "bn": "হাঁপানির উপসর্গ প্রতিরোধ করে এবং খড়ের জ্বরের মতো অ্যালার্জি হ্রাস করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "montelukast_levocetirizine.how_to_take",
+          "en": "Take it once a day in the evening, as your doctor said.",
+          "source_url": "https://www.nhs.uk/medicines/montelukast/how-and-when-to-take-montelukast/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार शाम को लें, जैसा कि आपके डॉक्टर ने कहा था।",
+          "mr": "तुमच्या डॉक्टरांनी सांगितल्याप्रमाणे दिवसातून एकदा संध्याकाळी ते घ्या.",
+          "bn": "আপনার ডাক্তার যেভাবে বলেছেন, দিনে একবার সন্ধ্যায় এটি গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "montelukast_levocetirizine.missed_dose",
+          "en": "Skip it and take the next dose at the usual time. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/montelukast/how-and-when-to-take-montelukast/",
+          "checked": "2026-12-13",
+          "hi": "इसे छोड़ दें और अगली खुराक सामान्य समय पर लें। कभी भी दोहरी खुराक न लें।",
+          "mr": "ते वगळा आणि नेहमीच्या वेळी पुढचा डोस घ्या. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "এটি বাদ দিন এবং স্বাভাবিক সময়ে পরবর্তী ডোজটি নিন। কখনই দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "montelukast_levocetirizine.side_effects",
+          "en": "It can cause sleepiness, dizziness, sore throat or rash.",
+          "source_url": "https://www.nhs.uk/medicines/montelukast/side-effects-of-montelukast/",
+          "checked": "2026-12-13",
+          "hi": "इससे नींद आना, चक्कर आना, गले में खराश या चकत्ते हो सकते हैं।",
+          "mr": "त्यामुळे झोप येणे, चक्कर येणे, घसा खवखवणे किंवा पुरळ येऊ शकते.",
+          "bn": "এর ফলে ঘুম, মাথা ঘোরা, গলা ব্যথা বা ফুসকুড়ি হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "montelukast_levocetirizine.urgent_warnings",
+          "en": "Get help now for mood changes, thoughts of self-harm, a fit or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/montelukast/side-effects-of-montelukast/",
+          "checked": "2026-12-13",
+          "hi": "मनोदशा में बदलाव, आत्म-नुकसान के विचार, एक फिट या गले में सूजन के लिए अभी मदद प्राप्त करें।",
+          "mr": "मूड बदलणे, स्वतःला इजा करण्याच्या विचारांसाठी, फिट येणे किंवा घसा सुजणे यासाठी आता मदत मिळवा.",
+          "bn": "মেজাজ পরিবর্তন, নিজের ক্ষতি করার চিন্তা, ফিট অথবা গলা ফুলে গেলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "montelukast_levocetirizine.avoid",
+          "en": "Avoid alcohol, and take care driving, as it can make you drowsy.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0216f644-767c-ae88-f48f-cd29ac1547ed",
+          "checked": "2026-12-13",
+          "hi": "शराब से बचें, और गाड़ी चलाते समय सावधान रहें, क्योंकि इससे आपको नींद आ सकती है।",
+          "mr": "दारू पिणे टाळा आणि वाहन चालवताना काळजी घ्या, कारण त्यामुळे तुम्हाला झोप येऊ शकते.",
+          "bn": "মদ্যপান পরিহার করুন এবং গাড়ি চালানোর সময় যত্ন নিন, কারণ এটি আপনাকে তন্দ্রাচ্ছন্ন করে তুলতে পারে।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Multivitamin with zinc": {
+      "slug": "multivitamin_zinc",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "multivitamin_zinc.uses",
+          "en": "Tops up vitamins and minerals when your food gives too little.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "जब आपके भोजन में विटामिन और खनिज बहुत कम हों तो यह उन्हें पूरा करता है।",
+          "mr": "जेव्हा तुमच्या अन्नातून खूप कमी प्रमाणात जीवनसत्त्वे आणि खनिजे मिळतात तेव्हा ते भरून काढतात.",
+          "bn": "যখন আপনার খাবারে খুব কম ভিটামিন এবং খনিজ থাকে তখন তা পূরণ করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "multivitamin_zinc.how_to_take",
+          "en": "Take it as the label says.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "इसे लेबल के अनुसार लें।",
+          "mr": "लेबलवर म्हटल्याप्रमाणे घ्या.",
+          "bn": "লেবেলে যেমন বলা আছে তেমনটাই করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "multivitamin_zinc.missed_dose",
+          "en": "Take the next one as usual. Do not double up.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "अगला वाला हमेशा की तरह लें। दोहराकर न लें।",
+          "mr": "पुढचा नेहमीप्रमाणे घ्या. दुप्पट करू नका.",
+          "bn": "পরেরটি স্বাভাবিকভাবে নিন। দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "multivitamin_zinc.side_effects",
+          "en": "Too much zinc can lower copper, causing anaemia and weak bones.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "बहुत अधिक जस्ता तांबे को कम कर सकता है, जिससे एनीमिया और हड्डियाँ कमजोर हो सकती हैं।",
+          "mr": "खूप जास्त जस्त तांबे कमी करू शकते, ज्यामुळे रक्तक्षय आणि हाडे कमकुवत होऊ शकतात.",
+          "bn": "অতিরিক্ত দস্তা তামার পরিমাণ কমিয়ে দিতে পারে, যার ফলে রক্তাল্পতা এবং দুর্বল হাড় হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "multivitamin_zinc.urgent_warnings",
+          "en": "Get help if you took far more than the label says, or have stomach pain with sickness.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "यदि आपने लेबल पर बताए गए से कहीं अधिक लिया है, या बीमारी के साथ पेट दर्द है तो मदद लें।",
+          "mr": "जर तुम्ही लेबलवर सांगितलेल्यापेक्षा जास्त घेतले असेल किंवा आजारी असताना पोट दुखत असेल तर मदत मिळवा.",
+          "bn": "আপনি যদি লেবেলে যা বলা আছে তার থেকে অনেক বেশি গ্রহণ করে থাকেন, অথবা অসুস্থতার সঙ্গে পেটে ব্যথা থাকে, তাহলে সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "multivitamin_zinc.avoid",
+          "en": "Do not take more than the label says.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/others/",
+          "checked": "2026-12-13",
+          "hi": "लेबल पर लिखी मात्रा से अधिक न लें।",
+          "mr": "लेबलवर जेवढे लिहिले आहे त्यापेक्षा जास्त घेऊ नका.",
+          "bn": "লেবেলে যা লেখা আছে তার থেকে বেশি নেবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Omeprazole": {
+      "slug": "omeprazole",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "omeprazole.uses",
+          "en": "Lowers stomach acid for heartburn, reflux and ulcers.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "यह सीने में जलन, रिफ्लक्स और अल्सर के लिए पेट के अम्ल को कम करता है।",
+          "mr": "छातीत जळजळ, रिफ्लक्स आणि अल्सरसाठी पोटातील आम्ल कमी करते.",
+          "bn": "এটি বুকজ্বালা, রিফ্লাক্স এবং আলসারের জন্য পাকস্থলীর অ্যাসিড কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "omeprazole.how_to_take",
+          "en": "Swallow it whole with water, once or twice a day.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/how-and-when-to-take-omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक या दो बार पानी के साथ पूरा निगल लें।",
+          "mr": "दिवसातून एकदा किंवा दोनदा ते पाण्यासह गिळून टाका.",
+          "bn": "দিনে এক বা দুইবার জলের সঙ্গে এটি গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "omeprazole.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/how-and-when-to-take-omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "omeprazole.side_effects",
+          "en": "It can cause headache, stomach pain, sickness or diarrhoea.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/side-effects-of-omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "इससे सिरदर्द, पेट दर्द, बीमारी या दस्त हो सकते हैं।",
+          "mr": "यामुळे डोकेदुखी, पोटदुखी, आजारपण किंवा अतिसार होऊ शकतो.",
+          "bn": "এর ফলে মাথা ব্যথা, পেটে ব্যথা, অসুস্থতা বা ডায়রিয়া হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "omeprazole.urgent_warnings",
+          "en": "Get help now for a swollen throat, trouble breathing or a rash with joint pain.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/side-effects-of-omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "गले में सूजन, सांस लेने में परेशानी या जोड़ों के दर्द के साथ चकत्ते के लिए अभी मदद प्राप्त करें।",
+          "mr": "घसा सुजणे, श्वास घेण्यास त्रास होणे किंवा सांधेदुखीसह पुरळ येणे यासाठी आता मदत मिळवा.",
+          "bn": "গলা ফুলে যাওয়া, শ্বাসকষ্ট অথবা গাঁটে ব্যথার সঙ্গে ফুসকুড়ি হলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "omeprazole.avoid",
+          "en": "Best avoid alcohol, and see a doctor if you need it for long without a prescription.",
+          "source_url": "https://www.nhs.uk/medicines/omeprazole/how-and-when-to-take-omeprazole/",
+          "checked": "2026-12-13",
+          "hi": "शराब से बचना सबसे अच्छा है, और यदि आपको बिना पर्ची के लंबे समय तक इसकी आवश्यकता है तो डॉक्टर से मिलें।",
+          "mr": "दारू टाळणे चांगले, आणि जर तुम्हाला प्रिस्क्रिप्शनशिवाय जास्त काळ गरज असेल तर डॉक्टरला भेटा.",
+          "bn": "অ্যালকোহল এড়িয়ে চলাই ভালো, এবং প্রেসক্রিপশন ছাড়া দীর্ঘদিনের প্রয়োজন হলে ডাক্তারের পরামর্শ নিন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Pantoprazole": {
+      "slug": "pantoprazole",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "pantoprazole.uses",
+          "en": "Lowers stomach acid for heartburn, reflux and ulcers.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "यह सीने में जलन, रिफ्लक्स और अल्सर के लिए पेट के अम्ल को कम करता है।",
+          "mr": "छातीत जळजळ, रिफ्लक्स आणि अल्सरसाठी पोटातील आम्ल कमी करते.",
+          "bn": "এটি বুকজ্বালা, রিফ্লাক্স এবং আলসারের জন্য পাকস্থলীর অ্যাসিড কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "pantoprazole.how_to_take",
+          "en": "Swallow it whole with water about an hour before a meal, usually in the morning.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/how-and-when-to-take-pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "इसे भोजन से लगभग एक घंटे पहले पानी के साथ पूरा निगल लें, आमतौर पर सुबह।",
+          "mr": "जेवणाच्या साधारण एक तास आधी, सहसा सकाळी, ते पाण्यासह गिळून टाका.",
+          "bn": "খাবার খাওয়ার প্রায় এক ঘন্টা আগে, সাধারণত সকালে, এটি জলের সঙ্গে গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "pantoprazole.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/how-and-when-to-take-pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लें, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "pantoprazole.side_effects",
+          "en": "It can cause headache, diarrhoea, sickness or constipation.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/side-effects-of-pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "इससे सिरदर्द, दस्त, बीमारी या कब्ज हो सकता है।",
+          "mr": "यामुळे डोकेदुखी, अतिसार, आजारपण किंवा बद्धकोष्ठता होऊ शकते.",
+          "bn": "এটি মাথাব্যথা, ডায়রিয়া, অসুস্থতা বা কোষ্ঠকাঠিন্য সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "pantoprazole.urgent_warnings",
+          "en": "Get help now for severe diarrhoea, yellow eyes, painful urine or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/side-effects-of-pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "गंभीर दस्त, पीली आँखें, दर्दनाक मूत्र या गले में सूजन के लिए अभी मदद प्राप्त करें।",
+          "mr": "गंभीर अतिसार, पिवळे डोळे, वेदनादायक लघवी किंवा सुजलेला घसा असल्यास आता मदत मिळवा.",
+          "bn": "তীব্র ডায়রিয়া, চোখের হলদে ভাব, বেদনাদায়ক প্রস্রাব বা গলা ফুলে গেলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "pantoprazole.avoid",
+          "en": "Do not take it for over four weeks without asking your doctor.",
+          "source_url": "https://www.nhs.uk/medicines/pantoprazole/how-and-when-to-take-pantoprazole/",
+          "checked": "2026-12-13",
+          "hi": "अपने डॉक्टर से पूछे बिना इसे चार सप्ताह से अधिक समय तक न लें।",
+          "mr": "तुमच्या डॉक्टरांना न विचारता चार आठवड्यांपेक्षा जास्त काळ ते घेऊ नका.",
+          "bn": "আপনার ডাক্তারের পরামর্শ ছাড়া চার সপ্তাহের বেশি এটি গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Pantoprazole + Domperidone": {
+      "slug": "pantoprazole_domperidone",
+      "parts": [
+        "Pantoprazole"
+      ],
+      "facts": {
+        "uses": {
+          "id": "pantoprazole_domperidone.uses",
+          "en": "Lowers stomach acid and eases sickness and vomiting.",
+          "source_url": "https://www.nhs.uk/medicines/domperidone/",
+          "checked": "2026-12-13",
+          "hi": "पेट के अम्ल को कम करता है और बीमारी और उल्टी को कम करता है।",
+          "mr": "पोटातील आम्ल कमी करते आणि आजारपण आणि उलट्या कमी करते.",
+          "bn": "এটি পাকস্থলীর অ্যাসিড কমায় এবং অসুস্থতা ও বমি কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "pantoprazole_domperidone.how_to_take",
+          "en": "Swallow it whole with water before a meal.",
+          "source_url": "https://www.nhs.uk/medicines/domperidone/how-and-when-to-take-domperidone/",
+          "checked": "2026-12-13",
+          "hi": "भोजन से पहले इसे पानी के साथ पूरा निगल लें।",
+          "mr": "जेवणापूर्वी ते पाण्यासह पूर्णपणे गिळून टाका.",
+          "bn": "খাবার খাওয়ার আগে এটি জলের সঙ্গে গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "pantoprazole_domperidone.missed_dose",
+          "same_as": "pantoprazole.missed_dose"
+        },
+        "side_effects": {
+          "id": "pantoprazole_domperidone.side_effects",
+          "en": "It can cause dry mouth, sleepiness, headache or diarrhoea.",
+          "source_url": "https://www.nhs.uk/medicines/domperidone/side-effects-of-domperidone/",
+          "checked": "2026-12-13",
+          "hi": "इससे मुंह सूखना, नींद आना, सिरदर्द या दस्त हो सकते हैं।",
+          "mr": "यामुळे तोंड कोरडे पडणे, झोप येणे, डोकेदुखी किंवा अतिसार होऊ शकतो.",
+          "bn": "এটি শুষ্ক মুখ, তন্দ্রাচ্ছন্নতা, মাথাব্যথা বা ডায়রিয়া সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "pantoprazole_domperidone.urgent_warnings",
+          "en": "Get help now for an unusual heartbeat, a fit, a swollen throat or uncontrolled movements.",
+          "source_url": "https://www.nhs.uk/medicines/domperidone/side-effects-of-domperidone/",
+          "checked": "2026-12-13",
+          "hi": "असामान्य धड़कन, दौरे, गले में सूजन या अनियंत्रित गतिविधियों के लिए अभी मदद प्राप्त करें।",
+          "mr": "असामान्य हृदयाचे ठोके, फिट येणे, घसा सुजणे किंवा अनियंत्रित हालचालींसाठी आता मदत मिळवा.",
+          "bn": "অস্বাভাবিক হৃদস্পন্দন, খিঁচুনি, ফুলে যাওয়া গলা বা অনিয়ন্ত্রিত নড়াচড়ার জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "pantoprazole_domperidone.avoid",
+          "en": "Limit alcohol, and ask before taking it with some antibiotics or heart medicines.",
+          "source_url": "https://www.nhs.uk/medicines/domperidone/how-and-when-to-take-domperidone/",
+          "checked": "2026-12-13",
+          "hi": "शराब का सेवन सीमित करें, और कुछ एंटीबायोटिक दवाओं या हृदय की दवाओं के साथ लेने से पहले पूछ लें।",
+          "mr": "दारूचे सेवन मर्यादित करा आणि काही प्रतिजैविके किंवा हृदयाच्या औषधांसह घेण्यापूर्वी विचारा.",
+          "bn": "অ্যালকোহল সীমিত করুন এবং কিছু অ্যান্টিবায়োটিক বা হৃদরোগের ওষুধের সঙ্গে এটি গ্রহণ করার আগে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Paracetamol": {
+      "slug": "paracetamol",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "paracetamol.uses",
+          "en": "Relieves pain and brings down a fever.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "दर्द से राहत देता है और बुखार को कम करता है।",
+          "mr": "वेदना कमी करते आणि ताप खाली आणते.",
+          "bn": "ব্যথা উপশম করে এবং জ্বর কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "paracetamol.how_to_take",
+          "en": "Swallow it with water, leaving the label gap between doses.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/how-and-when-to-take-paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "खुराक के बीच लेबल के अंतराल को छोड़ते हुए इसे पानी के साथ निगल लें।",
+          "mr": "पाण्यासह गिळा, मात्रांमध्ये लेबल अंतर सोडून.",
+          "bn": "ডোজের মধ্যে লেবেলের ফাঁক রেখে জলের সঙ্গে এটি গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "paracetamol.missed_dose",
+          "en": "Take it only when needed, keep the usual gap, and never take extra.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/how-and-when-to-take-paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "इसे केवल आवश्यकता होने पर ही लें, सामान्य अंतराल बनाए रखें और कभी भी अतिरिक्त न लें।",
+          "mr": "ते फक्त आवश्यक असेल तेव्हाच घ्या, नेहमीचा अंतर ठेवा आणि कधीही अतिरिक्त घेऊ नका.",
+          "bn": "যখন প্রয়োজন তখনই এটি নিন, স্বাভাবিক ব্যবধান বজায় রাখুন এবং কখনই অতিরিক্ত গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "paracetamol.side_effects",
+          "en": "It rarely causes side effects when taken correctly.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/side-effects-of-paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "सही तरीके से लेने पर इसके दुष्प्रभाव शायद ही कभी होते हैं।",
+          "mr": "योग्यरित्या घेतल्यास त्याचे दुष्परिणाम क्वचितच होतात.",
+          "bn": "সঠিকভাবে গ্রহণ করলে এটি খুব কমই পার্শ্ব প্রতিক্রিয়া সৃষ্টি করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "paracetamol.urgent_warnings",
+          "en": "Get help now if you took more than the label says, or have yellow eyes or a swollen throat.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/side-effects-of-paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "यदि आपने लेबल पर दिए गए से अधिक लिया है, या आपकी आँखें पीली हैं या गला सूजा हुआ है तो तुरंत सहायता प्राप्त करें।",
+          "mr": "जर तुम्ही लेबलवर सांगितलेल्यापेक्षा जास्त घेतले असेल किंवा तुमचे डोळे पिवळे झाले असतील किंवा घसा सुजला असेल तर आता मदत मिळवा.",
+          "bn": "আপনি যদি লেবেলে যা লেখা আছে তার চেয়ে বেশি গ্রহণ করেন, অথবা আপনার চোখ হলুদ হয় বা গলা ফুলে যায় তবে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "paracetamol.avoid",
+          "en": "Do not take other medicines that contain paracetamol, like cold and flu remedies.",
+          "source_url": "https://www.nhs.uk/medicines/paracetamol-for-adults/how-and-when-to-take-paracetamol-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "ऐसी अन्य दवाएँ न लें जिनमें पैरासिटामोल हो, जैसे कि सर्दी और फ्लू के उपचार।",
+          "mr": "पॅरासिटामॉल असलेली इतर औषधे घेऊ नका, जसे की सर्दी आणि फ्लूची औषधे.",
+          "bn": "প্যারাসিটামল আছে এমন অন্য ওষুধ, যেমন ঠান্ডা এবং ফ্লু-এর ওষুধ, গ্রহণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Ibuprofen + Paracetamol": {
+      "slug": "ibuprofen_paracetamol",
+      "parts": [
+        "Paracetamol"
+      ],
+      "facts": {
+        "uses": {
+          "id": "ibuprofen_paracetamol.uses",
+          "en": "Relieves pain, swelling and fever.",
+          "source_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "दर्द, सूजन और बुखार से राहत देता है।",
+          "mr": "वेदना, सूज आणि ताप कमी करते.",
+          "bn": "ব্যথা, ফোলা এবং জ্বর কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "ibuprofen_paracetamol.how_to_take",
+          "en": "Swallow it with water, with or after food, at the label gap.",
+          "source_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "इसे पानी के साथ, भोजन के साथ या बाद में, लेबल के अंतराल पर निगलें।",
+          "mr": "पाण्यासोबत, अन्नासोबत किंवा अन्नानंतर, लेबलच्या अंतरावर ते गिळा.",
+          "bn": "খাবার সঙ্গে বা পরে, লেবেলের ফাঁকে জল দিয়ে এটি গিলে ফেলুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "ibuprofen_paracetamol.missed_dose",
+          "same_as": "paracetamol.missed_dose"
+        },
+        "side_effects": {
+          "id": "ibuprofen_paracetamol.side_effects",
+          "en": "It can cause indigestion, stomach ache, sickness or dizziness.",
+          "source_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "इससे अपच, पेट दर्द, बीमारी या चक्कर आ सकता है।",
+          "mr": "त्यामुळे अपचन, पोटदुखी, आजारपण किंवा चक्कर येऊ शकते.",
+          "bn": "এটি বদহজম, পেট ব্যথা, অসুস্থতা বা মাথা ঘোরা সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "ibuprofen_paracetamol.urgent_warnings",
+          "en": "Get help now for black stools, vomiting blood or severe stomach pain.",
+          "source_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "काले मल, खून की उल्टी या पेट में गंभीर दर्द के लिए अभी मदद प्राप्त करें।",
+          "mr": "काळे मल, रक्त ओकणे किंवा पोटात तीव्र वेदना होण्यासाठी आता मदत मिळवा.",
+          "bn": "কালো মল, রক্তবমি বা তীব্র পেটে ব্যথার জন্য এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "ibuprofen_paracetamol.avoid",
+          "en": "Check the label, as other medicines may hold the same ingredients. Limit alcohol.",
+          "source_url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+          "checked": "2026-12-13",
+          "hi": "लेबल की जाँच करें, क्योंकि अन्य दवाओं में भी वही सामग्री हो सकती है। शराब का सेवन सीमित करें।",
+          "mr": "लेबल तपासा, कारण इतर औषधांमध्ये समान घटक असू शकतात. मद्यपान मर्यादित करा.",
+          "bn": "লেবেলটি পরীক্ষা করুন, কারণ অন্যান্য ওষুধেও একই উপাদান থাকতে পারে। অ্যালকোহল সীমিত করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Oral rehydration salts": {
+      "slug": "oral_rehydration_salts",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "oral_rehydration_salts.uses",
+          "en": "Replaces water, sugar and salts lost with vomiting or diarrhoea.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "उल्टी या दस्त से खोए हुए पानी, चीनी और लवण की जगह लेता है।",
+          "mr": "ओकारी किंवा अतिसारामुळे गमावलेले पाणी, साखर आणि क्षार यांची जागा घेते.",
+          "bn": "বমি বা ডায়রিয়ার সঙ্গে হারিয়ে যাওয়া জল, চিনি এবং লবণ প্রতিস্থাপন করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "oral_rehydration_salts.how_to_take",
+          "en": "Mix with water as the pack says and drink in small sips.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "पैकेट पर लिखे अनुसार पानी में मिलाएं और छोटे-छोटे घूँटों में पिएं।",
+          "mr": "पॅकमध्ये सांगितल्याप्रमाणे पाण्यामध्ये मिसळा आणि लहान घोटात प्या.",
+          "bn": "প্যাকেটের নির্দেশ অনুযায়ী জলের সঙ্গে মিশিয়ে অল্প অল্প করে পান করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "oral_rehydration_salts.missed_dose",
+          "en": "Keep sipping through the day. Do not drink a lot at once.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "दिन भर थोड़ा-थोड़ा पीते रहें। एक बार में ज़्यादा न पिएं।",
+          "mr": "दिवसभर घोट घोट प्या. एकदम जास्त पिऊ नको.",
+          "bn": "সারা দিন অল্প অল্প করে চুমুক দিতে থাকুন। একবারে বেশি পান করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "oral_rehydration_salts.side_effects",
+          "en": "If you keep vomiting after sipping, ask your pharmacist or doctor.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "चूसने के बाद यदि आपको बार-बार उल्टी होती है, तो अपने फार्मासिस्ट या डॉक्टर से पूछें।",
+          "mr": "घोट घेतल्यानंतर तुम्हाला उलट्या होत राहिल्यास तुमच्या फार्मासिस्टला किंवा डॉक्टरला विचारा.",
+          "bn": "একটু চুমুক দেওয়ার পর যদি আপনার বমি হতে থাকে, তাহলে আপনার ফার্মাসিস্ট বা ডাক্তারকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "oral_rehydration_salts.urgent_warnings",
+          "en": "Get help now for a very drowsy child, dizziness, dark urine, fast breathing or blue lips.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "बहुत अधिक नींद आने वाला बच्चा, चक्कर आना, गहरे रंग का पेशाब, तेज सांस लेना या नीले होंठों के लिए अभी मदद प्राप्त करें।",
+          "mr": "अतिशय गाढ झोपलेले मूल, चक्कर येणे, गडद लघवी, वेगवान श्वासोच्छ्वास किंवा निळे ओठ यांसाठी आता मदत मिळवा.",
+          "bn": "অত্যন্ত তন্দ্রাচ্ছন্ন শিশু, মাথা ঘোরা, গাঢ় প্রস্রাব, দ্রুত শ্বাস-প্রশ্বাস অথবা নীল ঠোঁটের জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "oral_rehydration_salts.avoid",
+          "en": "Avoid caffeine, alcohol, and juice or fizzy drinks for young children.",
+          "source_url": "https://www.nhs.uk/conditions/dehydration/",
+          "checked": "2026-12-13",
+          "hi": "छोटे बच्चों के लिए कैफीन, शराब और जूस या फ़िज़ी पेय से बचें।",
+          "mr": "लहान मुलांसाठी कॅफिन, मद्य आणि ज्यूस किंवा सोडायुक्त पेये टाळा.",
+          "bn": "ছোট বাচ্চাদের জন্য ক্যাফেইন, অ্যালকোহল এবং জুস বা ফিজ্জি পানীয় এড়িয়ে চলুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Ranitidine": {
+      "slug": "ranitidine",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "ranitidine.uses",
+          "en": "It was used to lower stomach acid for heartburn and ulcers.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "इसका इस्तेमाल सीने में जलन और अल्सर के लिए पेट के अम्ल को कम करने के लिए किया जाता था।",
+          "mr": "ह्याचा उपयोग छातीत जळजळ आणि अल्सरसाठी पोटातील आम्ल कमी करण्यासाठी केला जात असे.",
+          "bn": "এটি বুকজ্বালা এবং আলসারের জন্য পাকস্থলীর অ্যাসিড কমাতে ব্যবহৃত হত।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "ranitidine.how_to_take",
+          "en": "It was withdrawn over a possible impurity, so do not take it. Ask your doctor.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "संभावित अशुद्धि के कारण इसे वापस ले लिया गया था, इसलिए इसे न लें। अपने डॉक्टर से पूछें।",
+          "mr": "ते संभाव्य अशुद्धतेमुळे मागे घेण्यात आले होते, म्हणून ते घेऊ नका. तुमच्या डॉक्टरांना विचारा.",
+          "bn": "সম্ভাব্য অপবিত্রতার কারণে এটি প্রত্যাহার করা হয়েছিল, তাই এটি গ্রহণ করবেন না। আপনার ডাক্তারকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "ranitidine.missed_dose",
+          "en": "There is no dose to catch up. Ask for a replacement.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "कोई खुराक नहीं है जिसे पूरा किया जा सके। एक प्रतिस्थापन के लिए पूछें।",
+          "mr": "भरपाई करण्यासाठी कोणताही डोस नाही. बदली मागा.",
+          "bn": "পূরণ করার জন্য কোনো ডোজ নেই। একটি প্রতিস্থাপনের জন্য জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "ranitidine.side_effects",
+          "en": "Ask your doctor or pharmacist about other heartburn medicines.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "अपने डॉक्टर या फार्मासिस्ट से अन्य सीने में जलन की दवाओं के बारे में पूछें।",
+          "mr": "हृदयदाहाच्या इतर औषधांबद्दल तुमच्या डॉक्टर किंवा फार्मासिस्टला विचारा.",
+          "bn": "অন্যান্য বুকজ্বালার ওষুধ সম্পর্কে আপনার ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "ranitidine.urgent_warnings",
+          "en": "See a doctor now if heartburn or stomach pain is severe or keeps coming back.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "अगर सीने में जलन या पेट दर्द गंभीर है या बार-बार होता रहता है तो डॉक्टर को दिखाएँ।",
+          "mr": "छातीत जळजळ किंवा पोटदुखी तीव्र असल्यास किंवा वारंवार येत असल्यास आता डॉक्टरला भेटा.",
+          "bn": "যদি বুকজ্বালা বা পেটে ব্যথা তীব্র হয় বা বারবার ফিরে আসে তবে এখনই একজন ডাক্তারকে দেখান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "ranitidine.avoid",
+          "en": "Do not use leftover ranitidine. Ask for a similar medicine.",
+          "source_url": "https://www.nhs.uk/medicines/ranitidine/",
+          "checked": "2026-12-13",
+          "hi": "बची हुई रैनिटिडिन का उपयोग न करें। वैसी ही दवा के लिए पूछें।",
+          "mr": "उर्वरित रॅनिटीडाइन वापरू नका. तत्सम औषध मागा.",
+          "bn": "অবশিষ্ট রেনিটিডিন ব্যবহার করবেন না। অনুরূপ ওষুধ চেয়ে নিন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Salbutamol": {
+      "slug": "salbutamol",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "salbutamol.uses",
+          "en": "A reliever inhaler for wheezing and breathlessness in asthma and COPD.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/about-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "अस्थमा और सी.ओ.पी.डी. में घरघराहट और सांस की तकलीफ के लिए एक राहत देने वाला इनहेलर।",
+          "mr": "दमा आणि सीओपीडीमध्ये घरघर आणि श्वास घेण्यास त्रास होण्यासाठी एक आराम देणारा इनहेलर.",
+          "bn": "হাঁপানি এবং সিওপিডি-তে শ্বাসকষ্ট এবং শ্বাসকষ্টের জন্য একটি উপশমকারী ইনহেলার।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "salbutamol.how_to_take",
+          "en": "Shake the inhaler and breathe in the puffs your doctor told you, only when needed.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/how-and-when-to-use-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "इन्हेलर को हिलाएं और अपने डॉक्टर द्वारा बताए गए पफ में सांस लें, केवल तभी जब आवश्यक हो।",
+          "mr": "इन्हेलर हलवा आणि तुमच्या डॉक्टरांनी सांगितल्याप्रमाणे, फक्त गरज असेल तेव्हाच फुफ्फुसातून हवा आत घ्या.",
+          "bn": "ইনহেলার ঝাঁকান এবং আপনার ডাক্তার আপনাকে বলেছিলেন শুধুমাত্র প্রয়োজনের সময়ই ফুসফুসে শ্বাস নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "salbutamol.missed_dose",
+          "en": "It is used only when needed, so there is no dose to catch up.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/how-and-when-to-use-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "इसका उपयोग केवल आवश्यकता पड़ने पर किया जाता है, इसलिए इसकी कोई खुराक नहीं है जिसे पूरा करना पड़े।",
+          "mr": "हे फक्त आवश्यकतेनुसारच वापरले जाते, त्यामुळे भरपाई करण्यासाठी कोणताही डोस नाही.",
+          "bn": "এটি শুধুমাত্র প্রয়োজনের সময় ব্যবহার করা হয়, তাই পূরণের জন্য কোনও ডোজ নেই।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "salbutamol.side_effects",
+          "en": "It can cause shaky hands, a faster heartbeat or headache.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/side-effects-of-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "इससे हाथ कांप सकते हैं, दिल की धड़कन तेज हो सकती है या सिरदर्द हो सकता है।",
+          "mr": "यामुळे हात थरथरणे, हृदयाचे ठोके जलद होणे किंवा डोकेदुखी होऊ शकते.",
+          "bn": "এর ফলে হাত কাঁপা, দ্রুত হৃদস্পন্দন বা মাথাব্যথা হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "salbutamol.urgent_warnings",
+          "en": "Get help now for worse breathlessness, chest pain or a very fast uneven heartbeat.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/side-effects-of-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "सांस लेने में तकलीफ, सीने में दर्द या बहुत तेज असमान दिल की धड़कन के लिए अभी मदद प्राप्त करें।",
+          "mr": "अधिक श्वासोच्छ्वास, छातीत दुखणे किंवा खूप वेगवान असमान हृदयाच्या ठोक्यांसाठी आता मदत मिळवा.",
+          "bn": "আরও খারাপ শ্বাসকষ্ট, বুকে ব্যথা বা খুব দ্রুত অনিয়মিত হৃদস্পন্দনের জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "salbutamol.avoid",
+          "en": "Do not use it more often than prescribed.",
+          "source_url": "https://www.nhs.uk/medicines/salbutamol-inhaler/how-and-when-to-use-salbutamol-inhalers/",
+          "checked": "2026-12-13",
+          "hi": "निर्धारित मात्रा से अधिक इसका उपयोग न करें।",
+          "mr": "निर्धारित वेळेपेक्षा जास्त वेळा त्याचा वापर करू नका.",
+          "bn": "নির্ধারিত সময়ের চেয়ে বেশি ব্যবহার করবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Sitagliptin + Metformin": {
+      "slug": "sitagliptin_metformin",
+      "parts": [
+        "Metformin"
+      ],
+      "facts": {
+        "uses": {
+          "id": "sitagliptin_metformin.uses",
+          "en": "Lowers blood sugar in diabetes.",
+          "source_url": "https://www.nhs.uk/medicines/sitagliptin/",
+          "checked": "2026-12-13",
+          "hi": "मधुमेह में रक्त शर्करा को कम करता है।",
+          "mr": "मधुमेहामध्ये रक्तातील साखर कमी करते.",
+          "bn": "ডায়াবেটিসে রক্তের শর্করা কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "sitagliptin_metformin.how_to_take",
+          "same_as": "metformin.how_to_take"
+        },
+        "missed_dose": {
+          "id": "sitagliptin_metformin.missed_dose",
+          "same_as": "metformin.missed_dose"
+        },
+        "side_effects": {
+          "id": "sitagliptin_metformin.side_effects",
+          "en": "It can cause headache, sickness, tummy pain or low blood sugar.",
+          "source_url": "https://www.nhs.uk/medicines/sitagliptin/side-effects-of-sitagliptin/",
+          "checked": "2026-12-13",
+          "hi": "इससे सिरदर्द, बीमारी, पेट दर्द या निम्न रक्त शर्करा हो सकती है।",
+          "mr": "यामुळे डोकेदुखी, आजारपण, पोटदुखी किंवा रक्तातील साखरेची पातळी कमी होऊ शकते.",
+          "bn": "এটি মাথাব্যথা, অসুস্থতা, পেটে ব্যথা বা নিম্ন রক্ত শর্করা সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "sitagliptin_metformin.urgent_warnings",
+          "en": "Get help now for severe stomach or back pain, a swollen throat or a blistering rash.",
+          "source_url": "https://www.nhs.uk/medicines/sitagliptin/side-effects-of-sitagliptin/",
+          "checked": "2026-12-13",
+          "hi": "गंभीर पेट या पीठ दर्द, गले में सूजन या छालेदार दाने के लिए अभी मदद प्राप्त करें।",
+          "mr": "पोटात किंवा पाठीत तीव्र वेदना, घसा सुजणे किंवा फोड येणारे पुरळ यांसाठी आता मदत मिळवा.",
+          "bn": "পেটে বা পিঠে তীব্র ব্যথা, গলা ফুলে যাওয়া বা ফোস্কাযুক্ত ফুসকুড়ি হলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "sitagliptin_metformin.avoid",
+          "en": "Best avoid alcohol, and do not skip meals.",
+          "source_url": "https://www.nhs.uk/medicines/sitagliptin/how-and-when-to-take-sitagliptin/",
+          "checked": "2026-12-13",
+          "hi": "शराब से बचना सबसे अच्छा है, और भोजन न छोड़ें।",
+          "mr": "दारू टाळणे चांगले आणि जेवण चुकवू नका.",
+          "bn": "অ্যালকোহল পরিহার করাই ভালো, এবং খাবার বাদ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Telmisartan": {
+      "slug": "telmisartan",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "telmisartan.uses",
+          "en": "Lowers high blood pressure to reduce stroke and heart attack risk.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "उच्च रक्तचाप को कम करके आघात और दिल के दौरे के जोखिम को कम करता है।",
+          "mr": "उच्च रक्तदाब कमी करून स्ट्रोक आणि हृदयविकाराचा झटका येण्याचा धोका कमी होतो.",
+          "bn": "স্ট্রোক এবং হার্ট অ্যাটাকের ঝুঁকি কমাতে উচ্চ রক্তচাপ কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "telmisartan.how_to_take",
+          "en": "Take it once a day at the same time, with or without food.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "इसे दिन में एक बार एक ही समय पर, भोजन के साथ या बिना लें।",
+          "mr": "ते दिवसातून एकदा एकाच वेळी, अन्नासोबत किंवा अन्नाशिवाय घ्या.",
+          "bn": "এটি দিনে একবার একই সময়ে, খাবারের সঙ্গে বা খাবার ছাড়া গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "telmisartan.missed_dose",
+          "en": "Take it when you remember unless the next dose is near. Never double up.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "जब याद आए तब इसे ले लो, जब तक कि अगली खुराक नज़दीक न हो। कभी भी दोहरी खुराक न लें।",
+          "mr": "तुम्हाला आठवेल तेव्हा घ्या, जोपर्यंत पुढचा डोस जवळ येत नाही. कधीही दुप्पट डोस घेऊ नका.",
+          "bn": "মনে পড়লে এটা নিন, যদি না পরের ডোজের সময় হয়ে যায়। কখনো ডাবল ডোজ দেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "telmisartan.side_effects",
+          "en": "It can make you dizzy if your blood pressure drops too low.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "यदि आपका रक्तचाप बहुत कम हो जाता है तो इससे आपको चक्कर आ सकता है।",
+          "mr": "जर तुमचा रक्तदाब खूप कमी झाला तर त्यामुळे तुम्हाला चक्कर येऊ शकते.",
+          "bn": "আপনার রক্তচাপ খুব কম হলে এটি আপনাকে মাথা ঘোরাতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "telmisartan.urgent_warnings",
+          "en": "Get help now for a swollen face or throat, trouble breathing or fainting.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "सूजे हुए चेहरे या गले, सांस लेने में परेशानी या बेहोशी के लिए अभी मदद प्राप्त करें।",
+          "mr": "सुजलेला चेहरा किंवा घसा, श्वास घेण्यास त्रास होणे किंवा मूर्च्छा येणे यासाठी आता मदत मिळवा.",
+          "bn": "ফোলা মুখ বা গলা, শ্বাস নিতে সমস্যা বা অজ্ঞান হয়ে যাওয়ার জন্য এখনই সাহায্য পান।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "telmisartan.avoid",
+          "en": "Do not use it in pregnancy. Avoid potassium supplements and salt substitutes.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=beaaf383-730f-4411-b5e7-15c32b53a338",
+          "checked": "2026-12-13",
+          "hi": "गर्भावस्था में इसका उपयोग न करें। पोटेशियम सप्लीमेंट और नमक के विकल्प से बचें।",
+          "mr": "गर्भधारणेदरम्यान याचा वापर करू नका. पोटॅशियम पूरक आणि मीठ पर्याय टाळा.",
+          "bn": "গর্ভাবস্থায় এটি ব্যবহার করবেন না। পটাশিয়াম সম্পূরক এবং লবণের বিকল্পগুলি এড়িয়ে চলুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Cefixime": {
+      "slug": "cefixime",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "cefixime.uses",
+          "en": "An antibiotic for urine, throat and chest infections.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "मूत्र, गले और छाती के संक्रमण के लिए एक प्रतिजैविक।",
+          "mr": "मूत्र, घसा आणि छातीच्या संसर्गासाठी प्रतिजैविक.",
+          "bn": "মূত্র, গলা এবং বুকের সংক্রমণের জন্য একটি অ্যান্টিবায়োটিক।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "cefixime.how_to_take",
+          "en": "Take it as your doctor told you, with or without food.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "इसे अपने डॉक्टर के बताए अनुसार, भोजन के साथ या बिना लें।",
+          "mr": "तुमच्या डॉक्टरांनी सांगितल्याप्रमाणे, अन्नासोबत किंवा अन्नाशिवाय ते घ्या.",
+          "bn": "আপনার ডাক্তার যেভাবে বলেছেন সেভাবেই, খাবারের সঙ্গে বা খাবার ছাড়া এটি গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "cefixime.missed_dose",
+          "en": "Ask your doctor what to do about a missed dose. Never take two together.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "अपने डॉक्टर से पूछें कि छूटी हुई खुराक के बारे में क्या करना है। कभी भी दो एक साथ न लें।",
+          "mr": "डोस चुकला तर काय करावे हे तुमच्या डॉक्टरांना विचारा. दोन डोस एकत्र कधीही घेऊ नका.",
+          "bn": "আপনার ডাক্তারকে জিজ্ঞাসা করুন যে ডোজ মিস হয়ে গেলে কী করতে হবে। একসাথে দুটো ডোজ কখনও নেবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "cefixime.side_effects",
+          "en": "It can cause diarrhoea, sickness or tummy pain.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "इससे दस्त, बीमारी या पेट दर्द हो सकता है।",
+          "mr": "त्यामुळे अतिसार, आजारपण किंवा पोटदुखी होऊ शकते.",
+          "bn": "এটি ডায়রিয়া, অসুস্থতা বা পেটে ব্যথার কারণ হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "cefixime.urgent_warnings",
+          "en": "Get help now for watery or bloody diarrhoea, a swollen throat or trouble breathing.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "पानीदार या खून से भरे दस्त, गले में सूजन या सांस लेने में परेशानी के लिए अभी मदद प्राप्त करें।",
+          "mr": "पाण्यासारखा किंवा रक्तमिश्रित अतिसार, घसा सुजणे किंवा श्वास घेण्यास त्रास होणे यासाठी आता मदत मिळवा.",
+          "bn": "জলের মতো বা রক্তমাখা ডায়রিয়া, গলা ফুলে যাওয়া বা শ্বাস নিতে সমস্যা হলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "cefixime.avoid",
+          "en": "It does not treat colds or flu.",
+          "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9cdb156f-7a99-413e-b49a-ffafaf9e93fe",
+          "checked": "2026-12-13",
+          "hi": "यह सर्दी या फ्लू का इलाज नहीं करता है।",
+          "mr": "हे सर्दी किंवा फ्लूवर उपचार करत नाही.",
+          "bn": "এটি সর্দি বা ফ্লু-এর চিকিৎসা করে না।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "B-complex with Vitamin C": {
+      "slug": "b_complex_vitamin_c",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "b_complex_vitamin_c.uses",
+          "en": "Tops up B vitamins and vitamin C when food gives too little.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/",
+          "checked": "2026-12-13",
+          "hi": "जब भोजन बहुत कम देता है तो बी विटामिन और विटामिन सी की पूर्ति करता है।",
+          "mr": "जेव्हा अन्नातून खूप कमी मिळते तेव्हा ब जीवनसत्त्वे आणि सी जीवनसत्त्व वाढवा.",
+          "bn": "খাবার খুব কম দিলে বি ভিটামিন এবং ভিটামিন সি-এর ঘাটতি পূরণ করে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "b_complex_vitamin_c.how_to_take",
+          "en": "Take it as the label says.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/",
+          "checked": "2026-12-13",
+          "hi": "इसे लेबल के अनुसार लें।",
+          "mr": "लेबलवर म्हटल्याप्रमाणे घ्या.",
+          "bn": "লেবেলে যেমন বলা আছে তেমনটাই করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "b_complex_vitamin_c.missed_dose",
+          "en": "Take the next one as usual. Do not double up.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/",
+          "checked": "2026-12-13",
+          "hi": "अगला वाला हमेशा की तरह लें। दोहराकर न लें।",
+          "mr": "पुढचा नेहमीप्रमाणे घ्या. दुप्पट करू नका.",
+          "bn": "পরেরটি স্বাভাবিকভাবে নিন। দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "b_complex_vitamin_c.side_effects",
+          "en": "Too much vitamin C can cause stomach pain, diarrhoea and wind.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-c/",
+          "checked": "2026-12-13",
+          "hi": "बहुत अधिक विटामिन सी पेट दर्द, दस्त और वायु का कारण बन सकता है।",
+          "mr": "खूप जास्त सी जीवनसत्त्वामुळे पोटदुखी, अतिसार आणि वायू होऊ शकतो.",
+          "bn": "অতিরিক্ত ভিটামিন সি পেটে ব্যথা, ডায়রিয়া এবং বাত হতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "b_complex_vitamin_c.urgent_warnings",
+          "en": "Get medical help if you feel numbness or loss of feeling in your arms or legs.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/",
+          "checked": "2026-12-13",
+          "hi": "यदि आप अपनी बाहों या पैरों में सुन्नता या संवेदना की कमी महसूस करती हैं तो चिकित्सा सहायता प्राप्त करें।",
+          "mr": "जर तुम्हाला तुमच्या हातांमध्ये किंवा पायांमध्ये सुन्नपणा किंवा संवेदना कमी झाल्यासारखे वाटत असेल तर वैद्यकीय मदत घ्या.",
+          "bn": "যদি আপনি আপনার হাত বা পায়ে অসাড়তা বা অনুভূতি হারিয়ে ফেলেন তবে চিকিৎসা সহায়তা নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "b_complex_vitamin_c.avoid",
+          "en": "Do not take large doses of vitamin B six for long. Ask your doctor if pregnant.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-b/",
+          "checked": "2026-12-13",
+          "hi": "विटामिन बी सिक्स की बड़ी खुराकें लंबे समय तक न लें। यदि आप गर्भवती हैं तो अपने डॉक्टर से पूछें।",
+          "mr": "व्हिटॅमिन बी सिक्सचे मोठे डोस जास्त काळ घेऊ नका. गर्भवती असल्यास तुमच्या डॉक्टरांना विचारा.",
+          "bn": "দীর্ঘ সময়ের জন্য ভিটামিন বি সিক্স-এর বড় ডোজ গ্রহণ করবেন না। গর্ভবতী হলে আপনার ডাক্তারকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Calcium + Vitamin D3": {
+      "slug": "calcium_vitamin_d3",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "calcium_vitamin_d3.uses",
+          "en": "Keeps bones, teeth and muscles healthy when food gives too little.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/calcium/",
+          "checked": "2026-12-13",
+          "hi": "जब भोजन बहुत कम देता है तब हड्डियों, दांतों और मांसपेशियों को स्वस्थ रखता है।",
+          "mr": "जेव्हा अन्न खूप कमी मिळते तेव्हा हाडे, दात आणि स्नायू निरोगी ठेवते.",
+          "bn": "খাবার কম পেলে হাড়, দাঁত এবং পেশী সুস্থ রাখে।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "calcium_vitamin_d3.how_to_take",
+          "en": "Take it as your doctor or the label says.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/calcium/",
+          "checked": "2026-12-13",
+          "hi": "इसे अपने डॉक्टर या लेबल के अनुसार लें।",
+          "mr": "तुमचे डॉक्टर किंवा लेबल सांगेल तसे घ्या.",
+          "bn": "আপনার ডাক্তার বা লেবেল যা বলে, তা-ই গ্রহণ করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "calcium_vitamin_d3.missed_dose",
+          "en": "Take the next one as usual. Do not double up.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/calcium/",
+          "checked": "2026-12-13",
+          "hi": "अगला वाला हमेशा की तरह लें। दोहराकर न लें।",
+          "mr": "पुढचा नेहमीप्रमाणे घ्या. दुप्पट करू नका.",
+          "bn": "পরেরটি স্বাভাবিকভাবে নিন। দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "calcium_vitamin_d3.side_effects",
+          "en": "Too much calcium can cause stomach pain and diarrhoea.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/calcium/",
+          "checked": "2026-12-13",
+          "hi": "बहुत अधिक कैल्शियम पेट दर्द और दस्त का कारण बन सकता है।",
+          "mr": "खूप जास्त कॅल्शियममुळे पोटदुखी आणि अतिसार होऊ शकतो.",
+          "bn": "অতিরিক্ত ক্যালসিয়াম পেটে ব্যথা এবং ডায়রিয়া সৃষ্টি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "calcium_vitamin_d3.urgent_warnings",
+          "en": "See a doctor if you take large amounts for long, as it can harm bones and kidneys.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/",
+          "checked": "2026-12-13",
+          "hi": "यदि आप लंबे समय तक बड़ी मात्रा में लेते हैं तो डॉक्टर को दिखाएँ, क्योंकि इससे हड्डियों और गुर्दे को नुकसान हो सकता है।",
+          "mr": "जर तुम्ही मोठ्या प्रमाणात आणि दीर्घकाळ घेत असाल तर डॉक्टरला भेटा, कारण त्यामुळे हाडे आणि मूत्रपिंड यांना हानी पोहोचू शकते.",
+          "bn": "আপনি যদি দীর্ঘ সময়ের জন্য প্রচুর পরিমাণে গ্রহণ করেন তবে একজন ডাক্তারকে দেখান, কারণ এটি হাড় এবং কিডনির ক্ষতি করতে পারে।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "calcium_vitamin_d3.avoid",
+          "en": "Ask your pharmacist before taking it with other medicines.",
+          "source_url": "https://www.nhs.uk/conditions/vitamins-and-minerals/calcium/",
+          "checked": "2026-12-13",
+          "hi": "अन्य दवाओं के साथ इसे लेने से पहले अपनी फार्मासिस्ट से पूछें।",
+          "mr": "इतर औषधांसह घेण्यापूर्वी तुमच्या फार्मासिस्टला विचारा.",
+          "bn": "অন্যান্য ওষুধের সঙ্গে এটি গ্রহণ করার আগে আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Cough syrup (combination; check label)": {
+      "slug": "cough_syrup",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "cough_syrup.uses",
+          "en": "Eases a cough for a while but does not cure it.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "यह कुछ समय के लिए खांसी को कम करता है लेकिन इसे ठीक नहीं करता है।",
+          "mr": "काही काळासाठी खोकला कमी होतो पण तो बरा होत नाही.",
+          "bn": "কিছুক্ষণের জন্য কাশি উপশম করে কিন্তু নিরাময় করে না।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "cough_syrup.how_to_take",
+          "en": "Read the label and follow it, or ask your pharmacist how to take it.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "लेबल को पढ़ें और उसका पालन करें, या अपने फार्मासिस्ट से पूछें कि इसे कैसे लेना है।",
+          "mr": "लेबल वाचा आणि त्याचे पालन करा किंवा ते कसे घ्यावे हे तुमच्या औषध विक्रेत्याला विचारा.",
+          "bn": "লেবেলটি পড়ুন এবং তা অনুসরণ করুন, অথবা আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন যে কীভাবে এটি গ্রহণ করতে হবে।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "cough_syrup.missed_dose",
+          "en": "Check the label or ask your pharmacist. Do not double up.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "लेबल की जाँच करें या अपने फार्मासिस्ट से पूछें। दोहराकर न लें।",
+          "mr": "लेबल तपासा किंवा तुमच्या फार्मासिस्टला विचारा. दुप्पट करू नका.",
+          "bn": "লেবেলটি দেখুন বা আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন। দ্বিগুণ করবেন না।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "cough_syrup.side_effects",
+          "en": "Check the label for side effects, or ask your pharmacist.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "दुष्प्रभावों के लिए लेबल की जाँच करें या अपने फार्मासिस्ट से पूछें।",
+          "mr": "दुष्परिणामांसाठी लेबल तपासा किंवा तुमच्या औषध विक्रेत्याला विचारा.",
+          "bn": "পার্শ্বপ্রতিক্রিয়ার জন্য লেবেলটি দেখুন, অথবা আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "cough_syrup.urgent_warnings",
+          "en": "Get help now for chest pain, trouble breathing or coughing up blood.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "सीने में दर्द, सांस लेने में परेशानी या खून की खांसी के लिए अभी मदद प्राप्त करें।",
+          "mr": "छातीत दुखणे, श्वास घेण्यास त्रास होणे किंवा रक्त पडणे यासाठी आता मदत मिळवा.",
+          "bn": "বুকে ব্যথা, শ্বাসকষ্ট বা রক্ত ​​কাশি হলে এখনই সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "cough_syrup.avoid",
+          "en": "Some are not for children under twelve. Check the label.",
+          "source_url": "https://www.nhs.uk/conditions/cough/",
+          "checked": "2026-12-13",
+          "hi": "कुछ बारह साल से कम उम्र के बच्चों के लिए नहीं हैं। लेबल की जाँच करें।",
+          "mr": "काही बारा वर्षांखालील मुलांसाठी नाहीत. लेबल तपासा.",
+          "bn": "কিছু কিছু বারো বছরের কম বয়সী শিশুদের জন্য নয়। লেবেলটি দেখুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    },
+    "Antacid (magnesium and aluminium hydroxide, simethicone)": {
+      "slug": "antacid",
+      "parts": [],
+      "facts": {
+        "uses": {
+          "id": "antacid.uses",
+          "en": "Eases the burning pain of indigestion and heartburn.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "अपच और सीने में जलन के जलने वाले दर्द को कम करता है।",
+          "mr": "अपचन आणि छातीत जळजळ होण्याचे जळजळणारे दुखणे कमी करते.",
+          "bn": "বদহজম এবং বুকজ্বালার জ্বালা ব্যথা কমায়।",
+          "review": "machine translated, not reviewed"
+        },
+        "how_to_take": {
+          "id": "antacid.how_to_take",
+          "en": "Follow the label, and ask your pharmacist if you are unsure.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "लेबल का पालन करें और यदि आप अनिश्चित हैं तो अपने फार्मासिस्ट से पूछें।",
+          "mr": "लेबलचे अनुसरण करा आणि तुम्हाला खात्री नसल्यास तुमच्या औषध विक्रेत्याला विचारा.",
+          "bn": "লেবেলটি অনুসরণ করুন এবং আপনি যদি নিশ্চিত না হন তবে আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "missed_dose": {
+          "id": "antacid.missed_dose",
+          "en": "Take it only when needed; check the label if unsure.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "इसे केवल आवश्यकता होने पर ही लें; यदि अनिश्चित हैं तो लेबल की जाँच करें।",
+          "mr": "आवश्यक असेल तेव्हाच ते घ्या; खात्री नसल्यास लेबल तपासा.",
+          "bn": "প্রয়োজন হলেই এটি গ্রহণ করুন; যদি নিশ্চিত না হন তবে লেবেলটি দেখে নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "side_effects": {
+          "id": "antacid.side_effects",
+          "en": "Check the label for side effects, or ask your pharmacist.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "दुष्प्रभावों के लिए लेबल देखें या अपने फार्मासिस्ट से पूछें।",
+          "mr": "दुष्परिणामांसाठी लेबल तपासा किंवा तुमच्या औषध विक्रेत्याला विचारा.",
+          "bn": "পার্শ্বপ্রতিক্রিয়ার জন্য লেবেলটি দেখুন, অথবা আপনার ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        },
+        "urgent_warnings": {
+          "id": "antacid.urgent_warnings",
+          "en": "Get help for severe pain, bloody vomit or stools, trouble swallowing or weight loss.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "गंभीर दर्द, खून की उल्टी या मल, निगलने में परेशानी या वजन घटने के लिए मदद लें।",
+          "mr": "तीव्र वेदना, रक्तमिश्रित उलट्या किंवा मल, गिळण्यास त्रास होणे किंवा वजन कमी होणे यासाठी मदत मिळवा.",
+          "bn": "তীব্র ব্যথা, রক্তমিশ্রিত বমি বা মল, গিলতে অসুবিধা বা ওজন হ্রাসের জন্য সাহায্য নিন।",
+          "review": "machine translated, not reviewed"
+        },
+        "avoid": {
+          "id": "antacid.avoid",
+          "en": "Limit tea, coffee, cola and alcohol, and ask before taking ibuprofen.",
+          "source_url": "https://www.nhs.uk/conditions/indigestion/",
+          "checked": "2026-12-13",
+          "hi": "चाय, कॉफी, कोला और शराब को सीमित करें, और आइबुप्रोफेन लेने से पहले पूछें।",
+          "mr": "चहा, कॉफी, कोला आणि मद्यपान मर्यादित करा आणि आयबुप्रोफेन घेण्यापूर्वी विचारा.",
+          "bn": "চা, কফি, কোলা এবং অ্যালকোহল সীমিত করুন এবং আইবুপ্রোফেন খাওয়ার আগে জিজ্ঞাসা করুন।",
+          "review": "machine translated, not reviewed"
+        }
+      }
+    }
+  }
+}

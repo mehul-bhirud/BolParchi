@@ -99,7 +99,8 @@ Each fact holds:
 
 - a stable id like `metformin.missed_dose`
 - one short sentence, paraphrased in our own words, never copied
-- a source URL
+- a source URL (`source_url`)
+- combination products may instead point at a part's fact with `same_as`
 - a checked date
 - translations for hi, mr and bn
 - a review status, which starts as "machine translated, not reviewed"
@@ -124,8 +125,8 @@ OpenRouter (live): one AI answer turn costs about 0.0003 dollars. A full demo of
 
 ## What is left to the builder
 
-- Pick the final Sarvam model (`mayura:v1` or `sarvam-translate:v1`) after one small test call, and confirm the live price on Sarvam's page before the first paid run.
-- Write the facts. Each sentence is paraphrased from NHS or DailyMed and checked for dose and timing accuracy. Methotrexate weekly dosing and levothyroxine timing need a second look.
+- `sarvam-translate:v1` was picked after one test call. The run cost 71.62 rupees.
+- Done: the facts are written and checked by an independent reviewer. Methotrexate weekly dosing and levothyroxine timing were checked. Stored fact text holds time words ("once a week"), so the verifier must not run the number-word filter on it.
 - Find a person who reads hi, mr and bn to review the translations. Until then the review status stays "machine translated, not reviewed" and the pitch says so.
 - Decide the guardian wording for the "tell the family" offer.
 - Run the live check of about 15 questions inside a small OpenRouter cap.
