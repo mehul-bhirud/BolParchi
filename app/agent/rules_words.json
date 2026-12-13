@@ -512,7 +512,45 @@
   "did not take",
   "नहीं ली",
   "नाही घेतली",
-  "খাইনি"
+  "খাইনি",
+  "খাই নি",
+  "haven t taken",
+  "havent taken",
+  "have not taken"
+ ],
+ "negation": [
+  "not",
+  "haven t",
+  "havent",
+  "have not",
+  "didn t",
+  "did not",
+  "yet",
+  "nahi",
+  "nahin",
+  "nahee",
+  "नहीं",
+  "नही",
+  "नाही",
+  "नाहीत",
+  "না",
+  "নেই"
+ ],
+ "negation_suffix": [
+  "নি"
+ ],
+ "correction": [
+  "no wait",
+  "sorry",
+  "i mean",
+  "actually",
+  "nahi nahi",
+  "matlab",
+  "galti se",
+  "म्हणजे",
+  "चुकलं",
+  "মানে",
+  "না না"
  ],
  "messages": {
   "well": [

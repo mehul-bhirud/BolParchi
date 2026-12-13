@@ -56,9 +56,22 @@ def test_route_tool(text, tool, role):
     assert route(text, "hi", role, MEDS)["tool"] == tool
 
 
-def test_dose_not_taken_flag():
-    out = route("goli nahi li", "hi", "patient", MEDS)
-    assert out == {"tool": "log_dose", "args": {"taken": False}}
+@pytest.mark.parametrize("text,lang,tool,taken,slot", [
+    ("goli nahi li", "hi", "log_dose", False, None),
+    ("mene goli abhi tak nahi li", "hi", "log_dose", False, None),
+    ("मी गोळी अजून घेतली नाही", "mr", "log_dose", False, None),
+    ("আমি এখনো ওষুধ খাইনি", "bn", "log_dose", False, None),
+    ("not yet, I haven't taken my pill", "en", "log_dose", False, None),
+    ("I haven't taken the tablet yet", "en", "log_dose", False, None),
+    ("I took the morning one, no wait, I took the night one", "en", "log_dose", True, "night"),
+    ("मैंने सुबह की ले ली, matlab रात की ले ली", "hi", "log_dose", True, "night"),
+    ("subah ki nahi, raat ki le li", "hi", "not_understood", None, None),
+    ("I took it, sorry", "en", "not_understood", None, None),
+])
+def test_negated_and_corrected_dose(text, lang, tool, taken, slot):
+    out = route(text, lang, "patient", MEDS)
+    assert out["tool"] == tool
+    assert out["args"].get("taken") == taken and out["args"].get("slot") == slot
 
 
 @pytest.mark.parametrize("role", ["patient", "guardian"])
