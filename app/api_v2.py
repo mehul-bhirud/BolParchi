@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from app import stt as speech
 from app import sweeper
+from app.agent import language
 from app.agent.turn import handle_turn
 from app.domain import doses as dose_rules
 from app.domain import schedule
@@ -220,19 +221,24 @@ def install(app, *, fail, rate_limiter, client_key):
         return data or None
 
     def transcript_of(device, patient, audio, typed):
-        """The transcript and its source: Sarvam when it works, else the device text."""
+        """The transcript, its source, a failure flag and Sarvam's (language, probability) if detected."""
         text = (typed or "").strip()
         failed = False
         if audio and state.settings.stt_mode == "sarvam":
             names = [m["brand"] for m in store().list_medicines(patient["id"]) if m["brand"]]
-            try:
-                heard = speech.transcribe(state.settings, audio, device["language"], names,
-                                          client=state.ctx.stt_client)
-                if heard:
-                    return heard, "sarvam", False
-            except speech.SttFailed:
-                failed = True
-        return text, ("device" if text else "none"), failed
+            # Try with language detection first; a failure retries once with the set language.
+            for detect in ((True, False) if state.settings.auto_language else (False,)):
+                try:
+                    heard, code, prob = speech.transcribe_detect(
+                        state.settings, audio, device["language"], names,
+                        client=state.ctx.stt_client, detect=detect)
+                    failed = False
+                    if heard:
+                        return heard, "sarvam", False, language.from_sarvam(code, prob)
+                    break
+                except speech.SttFailed:
+                    failed = True
+        return text, ("device" if text else "none"), failed, None
 
     @router.post("/turn", max_body_size=MAX_TURN_BODY_BYTES, form_limits={"max_files": MAX_TURN_FILES})
     def turn(background: BackgroundTasks, device: dict = Depends(auth), audio: UploadFile | None = File(default=None),
@@ -256,13 +262,19 @@ def install(app, *, fail, rate_limiter, client_key):
         quiet = ctx_in.event in ("app_open", "notification")
         if not (audio_bytes or image_bytes or (transcript or "").strip() or quiet):
             fail(422, "invalid_request", "send audio, a transcript or an image")
-        text, source, stt_failed = transcript_of(device, patient, audio_bytes, transcript)
+        text, source, stt_failed, detected = transcript_of(device, patient, audio_bytes, transcript)
         if stt_failed and not text and not image_bytes:
             fail(502, "provider_failed", "speech to text failed and no transcript was sent")
+        switch = language.decide(state.settings, device, patient, text, detected,
+                                 answering=bool(ctx_in.pending_id))
+        if switch:
+            store().update_device(device["id"], language=switch)
+            device = {**device, "language": switch}
         inputs = {"transcript": text, "event": ctx_in.event, "pending_id": ctx_in.pending_id,
                   "audio": audio_bytes, "image": image_bytes,
                   "mime": image.content_type if image_bytes else None, "stt": source}
-        return handle_turn(state.ctx, device, patient, inputs, defer=background.add_task)
+        result = handle_turn(state.ctx, device, patient, inputs, defer=background.add_task)
+        return {**result, "language": device.get("language") or patient.get("language")}
 
     @router.get("/audio/{key}")
     def audio_line(key: str, device: dict = Depends(auth)):

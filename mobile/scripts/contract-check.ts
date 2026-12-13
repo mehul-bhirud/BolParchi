@@ -69,7 +69,7 @@ function checkToday(t: Today): void {
 }
 
 function checkTurn(r: TurnResponse): void {
-  if (!keysExactly(r, ["lines", "action", "state_version", "debug"], "turn")) return;
+  if (!keysExactly(r, ["lines", "action", "state_version", "debug", "language"], "turn")) return;
   check(Array.isArray(r.lines) && r.lines.length > 0, "turn.lines non-empty");
   for (const l of r.lines) {
     if (!isObj(l)) continue;

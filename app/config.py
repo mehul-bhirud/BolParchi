@@ -47,6 +47,8 @@ class Settings:
     low_stock_days: int = 3
     # On Vercel nothing may run after the response, so the urgent push stays inline.
     on_vercel: bool = False
+    # Reply in the language the patient speaks, switching only past a stability guard.
+    auto_language: bool = True
 
     @property
     def hosted_tts(self) -> bool:
@@ -125,4 +127,5 @@ def load_settings() -> Settings:
         missed_alert_threshold=_int("MISSED_ALERT_THRESHOLD", 2, 1),
         low_stock_days=_int("LOW_STOCK_DAYS", 3, 1),
         on_vercel=on_vercel,
+        auto_language=_env("AUTO_LANGUAGE").lower() not in ("0", "false", "no"),
     )

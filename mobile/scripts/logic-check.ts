@@ -21,7 +21,7 @@ function fail(msg: string): never {
 import { resizeTarget } from "../src/camera/resize.ts";
 import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
 import type { Alert, TurnResponse } from "../src/api/types.ts";
-import { alertLine, daysLeftText, isLowStock, isUrgentAlert, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
+import { alertLine, daysLeftText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
 import { audioForUpload, prefetchIndices } from "../src/voice/prefetch.ts";
@@ -256,3 +256,8 @@ assert.deepEqual(prefetchIndices([{ audio_url: null }], 0), []);
 assert.equal(audioForUpload("file:///a.wav", "sarvam"), "file:///a.wav");
 assert.equal(audioForUpload("file:///a.wav", "device"), undefined);
 console.log("logic check passed");
+
+// The app follows a server language switch, and only a real one.
+assert.equal(languageChanged("en", "hi"), true);
+assert.equal(languageChanged("hi", "hi"), false);
+assert.equal(languageChanged("en", undefined), false);
