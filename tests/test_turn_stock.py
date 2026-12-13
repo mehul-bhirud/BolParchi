@@ -240,3 +240,22 @@ def test_several_photos_in_one_turn_are_counted_per_medicine_with_expiry(tmp_pat
     assert body["action"]["type"] == "confirm"
     api.turn("patient", "yes")
     assert (api.store.stock_get(meds["Pan"]["id"]), api.store.stock_get(meds["Dolo"]["id"])) == (30, 10)
+
+
+def test_saying_a_count_sets_the_stock_to_what_is_at_home_not_adds_to_it(rig):
+    pan = rig.seed(pill("Pan"), stock=10)
+    assert rig.ids(rig.turn("stock add karna hai")) == ["stock.ask_home"]
+    assert "stock.confirm_prompt" in rig.ids(rig.turn("Pan 25"))
+    assert rig.ids(rig.turn("haan")) == ["stock.saved"]
+    assert rig.store.stock_get(pan["id"]) == 25
+
+
+def test_a_dictation_turn_that_also_routes_to_an_intent_asks_the_dictation_model_once(tmp_path):
+    items = {"english": "Pan", "medicines": [{"name": "Pan", "strength": "40", "amount": 1, "unit": "tablet",
+                                              "slots": ["morning"], "food": None, "duration_days": 5,
+                                              "notes": None, "times_per_day": None}]}
+    model = Model(items)
+    rig = keyed(tmp_path, model)
+    open_flow(rig, "dictation", {}, [["regimen.speak_now", {}]])
+    rig.turn("Pan 40 one tablet morning for 5 days, which medicine now")
+    assert len(model.names) == 1

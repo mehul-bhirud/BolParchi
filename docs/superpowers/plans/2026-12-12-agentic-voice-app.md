@@ -46,7 +46,7 @@
 | `LOW_STOCK_DAYS` | `3` | escalation |
 | `DATA_DIR` | `./data` (existing) | store, recordings |
 
-Fixed values: OpenRouter requests set `provider.require_parameters` so they only reach providers that honour the schema and tool parameters; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB, turn request body 16 MB, at most 3 files per turn; what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
+Fixed values: OpenRouter requests set `provider.require_parameters` so they only reach providers that honour the schema and tool parameters; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB, turn request body 40 MB, at most 8 files per turn (audio plus up to 6 images); what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
 
 ## Review Focus
 

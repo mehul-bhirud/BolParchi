@@ -95,6 +95,7 @@ class _Turn:
         self.ocr_used = None
         # Set when the patient said yes to having a photo, so the phone opens the camera now.
         self.launch_camera = False
+        self._dictation_read = {}
         self.meds = {m["id"]: m for m in self.store.list_medicines(self.pid, active_only=False)}
 
     # ------------------------------------------------------------ plumbing
@@ -688,6 +689,12 @@ class _Turn:
         self.say("regimen.speak_now")
 
     def _read_dictation(self, ai_only=False):
+        """Medicine items from the speech, read once per turn however many steps ask."""
+        if ai_only not in self._dictation_read:
+            self._dictation_read[ai_only] = self._read_dictation_once(ai_only)
+        return self._dictation_read[ai_only]
+
+    def _read_dictation_once(self, ai_only):
         """Medicine items from the speech: the agent model when keyed, else the rules reader."""
         items = dictation_ai.read(self.ctx.settings, self.text, self.ctx.drugs, client=self.ctx.llm_client)
         if items:
@@ -850,10 +857,15 @@ class _Turn:
         self.say("stock.readback", **fields)
 
     def _save_stock(self, payload):
+        # The stock step counts what is at home, so it sets the stock; a single pack photo adds a pack.
+        sets = bool(payload.get("entries"))
         for entry in payload.get("entries") or [payload]:
-            if entry["medicine_id"] in self.meds:
-                self.store.stock_change(entry["medicine_id"], float(entry["count"]), "pack", self.now)
-                self.say("stock.saved", item=self.item(entry["medicine_id"]))
+            mid = entry["medicine_id"]
+            if mid in self.meds:
+                count = float(entry["count"])
+                self.store.stock_change(mid, count - (self.store.stock_get(mid) or 0) if sets else count,
+                                        "pack", self.now)
+                self.say("stock.saved", item=self.item(mid))
 
     # ------------------------------------------------------------ stock step
 

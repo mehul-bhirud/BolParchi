@@ -145,7 +145,9 @@ async function main(): Promise<void> {
   seeded = await step("skip", seeded.action.pending_id);
   check(seeded.action.type === "confirm", `seed: skip should ask for a yes, got ${seeded.action.type}`);
   seeded = await step("haan", seeded.action.pending_id);
-  check(seeded.action.type === "none", `seed: yes should close the question, got ${seeded.action.type}`);
+  check(seeded.action.type === "ask_stock", `seed: yes should ask for stock, got ${seeded.action.type}`);
+  seeded = await step("skip", seeded.action.pending_id);
+  check(seeded.action.type === "none", `seed: skip should close the flow, got ${seeded.action.type}`);
   const seededMe = await api.me();
   checkMe(seededMe, "me after regimen");
   const active = seededMe.patient?.active_slots ?? [];
@@ -208,7 +210,9 @@ async function endToEnd(): Promise<void> {
   r = await photo("prescription_two_meds", r.action.pending_id);
   check(nextStep(r).kind === "listen", `e2e: photo should ask for a yes, got ${r.action.type}`);
   r = await say("haan", r.action.pending_id);
-  check(r.action.type === "none" || r.action.type === "start_dictation", `e2e: yes should close the question, got ${r.action.type}`);
+  check(r.action.type === "ask_stock", `e2e: yes should ask for stock, got ${r.action.type}`);
+  r = await say("skip", r.action.pending_id);
+  check(r.action.type === "none", `e2e: skip should close the flow, got ${r.action.type}`);
 
   const strip = await api.today();
   checkToday(strip);

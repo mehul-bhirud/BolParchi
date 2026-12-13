@@ -118,7 +118,7 @@ def test_saving_after_the_slot_passed_creates_no_dose_for_it(rig):
     assert rig.store.ensure_doses(rig.pid, rig.clock.now().date()) == []
 
 
-def test_pack_with_count_adds_stock_after_yes_only(rig):
+def test_pack_with_count_sets_stock_after_yes_only(rig):
     med = rig.seed(pill("Pan"), stock=2)
     result = rig.turn("stock add karna hai")
     assert rig.ids(result) == ["stock.ask_home"] and result["action"]["type"] == "ask_stock"
@@ -127,8 +127,8 @@ def test_pack_with_count_adds_stock_after_yes_only(rig):
     assert rig.ids(result) == ["stock.readback_line", "stock.confirm_prompt"]
     assert rig.store.stock_get(med["id"]) == 2
     assert rig.ids(rig.turn("haan")) == ["stock.saved"]
-    assert rig.store.stock_get(med["id"]) == 32
-    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 30
+    assert rig.store.stock_get(med["id"]) == 30
+    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 28
 
 
 def test_pack_without_count_asks_then_reads_the_number(rig):
