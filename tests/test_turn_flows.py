@@ -1,6 +1,7 @@
 """Prescription and pack flows through the real turn code, fusion and the fixture OCR reader."""
 import pytest
 
+from app import ocr
 from app.ocr import OcrFailed, fusion
 from tests.turn_support import Rig, pill
 
@@ -102,9 +103,9 @@ def test_conflicting_food_reads_in_lower_case_mid_sentence(rig):
     assert "food: you said after food, the photo says before food." in [t["text"] for t in result["lines"]]
 
 
-def test_no_to_readback_saves_nothing(rig):
+def test_cancel_at_readback_saves_nothing(rig):
     to_readback(rig)
-    assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
+    assert rig.ids(rig.turn("cancel")) == ["regimen.cancelled"]
     assert medicines(rig) == []
 
 
@@ -210,3 +211,106 @@ def test_pack_strength_picks_the_right_one_of_two_pans(rig):
     assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback_line", "stock.confirm_prompt"]
     rig.turn("haan")
     assert rig.store.stock_get(big["id"]) == 30
+
+
+# ---------------------------------------------------------------- spoken corrections at the confirm step
+
+def dictated(**kw):
+    return {"name": "Pan", "strength": "40", "amount": 1, "unit": "tablet", "slots": ["morning"], "food": "before",
+            "duration_days": 5, "notes": None, "times_per_day": None, **kw}
+
+
+def fake_model(dictation, revision):
+    """Answers the revise call (its user message carries the current list) or the dictation call."""
+    import json
+    import httpx
+
+    def handler(request):
+        user = json.loads(request.content)["messages"][-1]["content"]
+        meds = revision if "current_medicines" in user else (dictation if "Pan" in user else [])
+        body = {"english": "x", "medicines": meds}
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": json.dumps(body)},
+                                                      "finish_reason": "stop"}]})
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def to_confirm(tmp_path, revision):
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    rig.ctx.llm_client = fake_model([dictated()], revision)
+    rig.turn(RX)
+    rig.turn("Pan 40 morning before food 5 days")
+    assert "regimen.confirm_prompt" in rig.ids(rig.turn("skip"))
+    return rig
+
+
+def test_spoken_correction_at_confirm_is_applied_and_read_back_again(tmp_path):
+    rig = to_confirm(tmp_path, [dictated(strength="80", duration_days=7)])
+    result = rig.turn("Pan 80 hai aur saat din ke liye")
+    assert rig.ids(result)[-1] == "regimen.confirm_prompt" and result["action"]["type"] == "confirm"
+    assert "For 7 days." in [line["text"] for line in result["lines"]]
+    assert medicines(rig) == []
+    assert rig.ids(rig.turn("haan")) == ["regimen.saved", "stock.ask_home"]
+    saved = medicines(rig)[0]
+    assert saved["item"]["strength"] == "80" and saved["item"]["duration_days"] == 7
+    assert saved["source"] == "voice"
+
+
+def test_speech_that_changes_nothing_falls_through_to_ask_again(tmp_path):
+    rig = to_confirm(tmp_path, [dictated()])
+    assert rig.ids(rig.turn("hmm")) == ["confirm.ask_again"]
+    assert medicines(rig) == []
+
+
+def test_no_at_confirm_keeps_the_list_and_cancel_still_cancels(tmp_path):
+    rig = to_confirm(tmp_path, [dictated()])
+    result = rig.turn("nahi")
+    assert rig.ids(result) == ["regimen.what_to_change"] and result["action"]["type"] == "confirm"
+    assert rig.ids(rig.turn("cancel")) == ["regimen.cancelled"] and medicines(rig) == []
+    rig = to_confirm(tmp_path / "b", [dictated()])
+    rig.turn("no")
+    assert rig.ids(rig.turn("yes")) == ["regimen.saved", "stock.ask_home"] and len(medicines(rig)) == 1
+
+
+def test_no_or_yes_with_a_correction_applies_it_instead_of_asking_or_saving(tmp_path):
+    rig = to_confirm(tmp_path, [dictated(strength="80")])
+    result = rig.turn("nahi, Pan 80 hai")
+    assert rig.ids(result)[-1] == "regimen.confirm_prompt" and "regimen.what_to_change" not in rig.ids(result)
+    rig = to_confirm(tmp_path / "b", [dictated(strength="80")])
+    assert rig.ids(rig.turn("haan, Pan 80 hai"))[-1] == "regimen.confirm_prompt" and medicines(rig) == []
+    rig.turn("haan")
+    assert medicines(rig)[0]["item"]["strength"] == "80"
+
+
+def test_no_without_a_model_key_cancels_as_before(rig):
+    rig.turn(RX)
+    rig.turn(DICTATION)
+    rig.turn("skip")
+    assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
+
+
+def test_correction_keeps_conflicts_photo_only_and_untouched_medicines(tmp_path):
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    two = [dictated(), dictated(name="Dolo", strength="650", slots=["night"], food=None)]
+    rig.ctx.llm_client = fake_model(two, [dictated(strength=None, food=None),
+                                    dictated(name="Dolo", strength="500", slots=["night"], food=None)])
+    rig.ctx.reader = ocr.get_reader()
+    rig.turn(RX)
+    rig.turn("Pan 40 morning after food 5 days")
+    result = rig.turn(None, event="image", image=CONFLICT_PHOTO, mime="image/jpeg")
+    assert "regimen.conflict" in rig.ids(result)
+    result = rig.turn("Dolo 500 hai")
+    assert "regimen.conflict" in rig.ids(result)
+    rig.turn("haan")
+    pan, dolo = sorted(medicines(rig), key=lambda m: m["item"]["name_core"] != "Pan")
+    assert pan["item"]["conflicts"] and not pan["schedulable"]
+    assert dolo["item"]["strength"] == "500" and dolo["item"]["provenance"]["strength"] == "voice"
+
+
+def test_a_reply_that_drops_a_medicine_is_not_applied(tmp_path):
+    rig = Rig(tmp_path, openrouter_api_key="k")
+    rig.ctx.llm_client = fake_model([dictated(), dictated(name="Dolo", strength="650")],
+                                    [dictated(strength="80")])
+    rig.turn(RX)
+    rig.turn("Pan 40 and Dolo 650")
+    rig.turn("skip")
+    assert rig.ids(rig.turn("Pan 80 hai")) == ["confirm.ask_again"]

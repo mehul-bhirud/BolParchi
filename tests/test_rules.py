@@ -1,7 +1,7 @@
 """Rules router: yes/no, numbers, cancel and keyword routing in four languages."""
 import pytest
 
-from app.agent.rules import is_cancel, parse_number, route, rules_only, signals, yes_no
+from app.agent.rules import bare_answer, is_cancel, parse_number, route, rules_only, signals, yes_no
 
 MEDS = [{"id": 7, "brand": "Pan", "item": {"name_heard": "Pan 40", "name_core": "Pan"}},
         {"id": 8, "brand": "Dolo", "item": {"name_heard": "Dolo 650", "name_core": "Dolo"}}]
@@ -258,3 +258,10 @@ def test_urgent_words_make_the_patient_speech_rules_only(text, lang):
 def test_follow_up_lead_word_is_flagged():
     assert _sig("aur kal ki dawai", "hi")["weak"]["follow_up"]
     assert not _sig("kal ki dawai", "hi")["weak"]["follow_up"]
+
+
+@pytest.mark.parametrize("text,lang,bare", [
+    ("nahi", "hi", True), ("ji haan", "hi", True), ("nahi, Pan 80 hai", "hi", False),
+    ("haan, Pan 80 hai", "hi", False), ("না, ৭ দিন", "bn", False), ("नाही, सात दिवस", "mr", False)])
+def test_bare_answer_is_only_yes_or_no_words(text, lang, bare):
+    assert bare_answer(text, lang) is bare

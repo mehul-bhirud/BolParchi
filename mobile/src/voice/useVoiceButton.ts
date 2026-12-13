@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { capture, captureMany } from "../camera/capture";
-import { createPressSession, createSingleFlight, shouldProceedWithStart } from "./flow";
+import { createPressSession, createSingleFlight, shouldProceedWithStart, shouldRunNextStep, tapIntent } from "./flow";
 import { audioForUpload } from "./prefetch";
 import { isSpeaking, markAudioModeStale, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
 import { nextStep, sendTurn, shouldSubmit } from "./sendTurn";
@@ -98,7 +98,9 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     async (said: string, response: TurnResponse) => {
       pendingId.current = response.action.pending_id;
       onExchange?.({ said, response });
-      await speak(response.lines);
+      const completed = await speak(response.lines);
+      // A tap that cut the voice off already started listening; do not cancel or restart it.
+      if (!shouldRunNextStep(completed)) return;
       const step = nextStep(response);
       if (step.kind === "listen") await startRef.current(true);
       else if (step.kind === "camera") {
@@ -215,10 +217,11 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     if (session.release() === "stop") ExpoSpeechRecognitionModule.stop();
   }, [session]);
 
-  // One tap starts listening; the next tap stops and sends.
+  // One tap starts listening; the next tap stops and sends. A tap while speaking cuts in and listens.
   const toggle = useCallback(async () => {
-    if (isSpeaking()) {
+    if (tapIntent(isSpeaking()) === "barge-in") {
       stopSpeaking();
+      await start(false);
       return;
     }
     const r = session.release();

@@ -299,7 +299,14 @@ class _Turn:
             return self._hold(pending)
         if kind in YES_NO_KINDS:
             answer = rules.yes_no(self.text, self.lang)
+            if (kind == "confirm_regimen" and answer in ("yes", "no")
+                    and not rules.bare_answer(self.text, self.lang) and self._revise(payload)):
+                return
+            if kind == "confirm_regimen" and answer == "no" and self.ctx.settings.openrouter_api_key:
+                return self._ask_change(payload)
             if answer == "unclear":
+                if kind == "confirm_regimen" and self._revise(payload):
+                    return
                 if _in_flow(pending):
                     return self._hold(pending)
                 if self._interrupt(payload):
@@ -310,6 +317,27 @@ class _Turn:
                    "photo_pack": self._photo_pack, "units": self._units,
                    "stock_entry": self._stock_entry, "stock_units": self._stock_units}[kind]
         handler(payload)
+
+    def _ask_change(self, payload):
+        """With a model key, a plain no keeps the list and asks what to change; cancel is the way out."""
+        if self.claim():
+            self.open_pending("confirm_regimen", {"items": payload["items"]},
+                              ask=[("regimen.what_to_change", {})])
+            self.say("regimen.what_to_change")
+
+    def _revise(self, payload):
+        """Apply a spoken correction to the list and read it back; False when it was not a correction."""
+        if not (self.text and self.ctx.settings.openrouter_api_key):
+            return False
+        items = dictation_ai.revise(self.ctx.settings, payload["items"], self.text, self.ctx.drugs,
+                                     client=self.ctx.llm_client)
+        if not items:
+            return False
+        mark = (len(self.lines), len(self.reply_ids))
+        self._readback_lines(items)
+        if self.claim(mark):
+            self.open_pending("confirm_regimen", {"items": items}, ask=[("regimen.confirm_prompt", {})])
+        return True
 
     def _interrupt(self, payload):
         """Answer a question or request put in the way of a yes/no, then ask the open question again."""

@@ -31,6 +31,7 @@ _REQUIRED = {
     "regimen.confirm_prompt": (),
     "regimen.saved": (),
     "regimen.cancelled": (),
+    "regimen.what_to_change": (),
     "stock.take_pack_photo": (),
     "stock.ask_count": (),
     "stock.readback": ("item", "count"),

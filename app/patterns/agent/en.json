@@ -53,6 +53,7 @@
     "regimen.ask_doctor": "{name} cannot be set for reminders. Please ask your doctor.",
     "regimen.confirm_prompt": "Shall I save these medicines? Say yes or no.",
     "regimen.saved": "Saved. I will remind you.",
+    "regimen.what_to_change": "What should I change? Tell me the medicine and the change, or say cancel.",
     "regimen.cancelled": "Nothing was saved.",
     "stock.take_pack_photo": "Please take a photo of the medicine pack.",
     "stock.ask_count": "How many are in the pack? Say the number.",
