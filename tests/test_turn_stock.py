@@ -119,6 +119,11 @@ def test_a_request_during_dictation_is_held_but_a_dictated_medicine_is_kept(rig)
 # ------------------------------------------------------------ stock by voice
 
 def test_add_stock_intent_opens_the_stock_step_for_every_counted_medicine(rig, two):
+    # Ways patients say it, the medicine name in between included; a "how much is left" stays a status question.
+    for said in ("मुझे Pan Fatti का stock डालना है।", "मेरे पास Pan 40 का stock है।"):
+        assert rig.ids(rig.turn(said)) == ["stock.ask_home"], said
+        rig.store.pending_clear(rig.pid)
+    assert "stock.ask_home" not in rig.ids(rig.turn("Pan ka stock kitna bacha hai?"))
     result = rig.turn("stock add karna hai")
     assert rig.ids(result) == ["stock.ask_home"]
     assert result["action"]["type"] == "ask_stock" and result["action"]["camera_kind"] == "pack"
