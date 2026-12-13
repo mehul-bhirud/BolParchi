@@ -191,8 +191,8 @@ export default function Home() {
                 opacity: voice.busy ? 0.5 : 1,
               }}
             >
-              <Text style={{ color: colors.primaryInk, fontSize: 24, fontWeight: "800" }}>
-                {voice.busy ? "..." : voice.listening ? "Tap to send" : "Speak"}
+              <Text style={{ color: colors.primaryInk, fontSize: voice.listening ? 20 : 24, fontWeight: "800", textAlign: "center", paddingHorizontal: 10 }}>
+                {voice.busy ? "..." : voice.listening ? "Tap to\nsend" : "Speak"}
               </Text>
             </Pressable>
           </View>
