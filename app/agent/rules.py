@@ -112,12 +112,17 @@ def urgent_kind(toks):
     return next((k for k in _URGENT_ORDER if _has(toks, _KIND_WORDS[k])), None)
 
 
+def says_well(toks):
+    """True when the tokens hold a well phrase such as 'main theek hoon'."""
+    return _has(toks, _WELL)
+
+
 def message_kind(toks, language=None):
     """Patient message kind in the tokens: an urgent one, else doing_well (well and family phrase), else None."""
     urgent = urgent_kind(toks)
     if urgent:
         return urgent
-    if _has(toks, _WELL) and _has(toks, _INTENTS["notify_guardian"]):
+    if says_well(toks) and _has(toks, _INTENTS["notify_guardian"]):
         return "doing_well"
     return None
 

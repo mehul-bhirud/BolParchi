@@ -187,3 +187,16 @@ def test_notify_tool_has_a_strict_required_kind_enum():
 def test_urgent_words_in_the_transcript_beat_the_models_kind(said, model_kind, final):
     result, _ = choose(call("notify_guardian", {"kind": model_kind, "chat_line": "Sure, done"}), text=said)
     assert result == {"tool": "notify_guardian", "args": {"kind": final}, "chat_line": None}
+
+
+@pytest.mark.parametrize("model,said,role,final", [
+    (call("what_now", {"chat_line": "Sure"}), "I feel dizzy, which medicine now", "patient",
+     {"tool": "notify_guardian", "args": {"kind": "unwell"}, "chat_line": None}),
+    (call("what_now", {"chat_line": None}), "I feel dizzy, which medicine now", "guardian",
+     {"tool": "what_now", "args": {}, "chat_line": None}),
+    (call("notify_guardian", {"kind": "doing_well", "chat_line": None}), "tell my family something", "patient",
+     {"tool": "notify_guardian", "args": {}, "chat_line": None}),
+])
+def test_urgent_words_override_the_models_tool_and_doing_well_needs_well_words(model, said, role, final):
+    result, _ = choose(model, text=said, role=role)
+    assert result == final

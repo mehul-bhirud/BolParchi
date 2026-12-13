@@ -46,6 +46,7 @@ for (const kind of ["missed_doses", "low_stock", "patient_request", "doing_well"
   const t = alertText(kind);
   assert.ok(t.body.length > 0 && !/\d/.test(t.body), `alert text for ${kind}`);
 }
+assert.ok(!alertText("doing_well").body.includes("needs you"), "a check-in does not read as a call for help");
 
 // The cursor moves to the newest alert regardless of time zone spelling.
 const alert = (id: number, created_at: string): Alert => ({

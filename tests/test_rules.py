@@ -162,6 +162,8 @@ def test_verb_particle_do_is_not_a_clock_hour(text, expected):
     ("main theek hoon, family ko bata do", "doing_well"), ("tell my family I am fine", "doing_well"),
     ("tell my family I'm doing well", "doing_well"), ("sab badhiya hai parivar ko batao", "doing_well"),
     ("I am fine but I feel sick, tell my family", "unwell"),
+    ("tell my family I am not fine", "unwell"), ("मी बरा नाही", "unwell"), ("আমি ভালো নেই", "unwell"),
+    ("कुटुंबाला सांगा मी ठीक नाही", "unwell"), ("tell my family I don't feel well", "unwell"),
 ])
 def test_patient_message_kind(text, kind):
     assert route(text, "en", "patient", MEDS) == {"tool": "notify_guardian", "args": {"kind": kind}}

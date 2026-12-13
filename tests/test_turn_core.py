@@ -1,9 +1,10 @@
 """Turn core: pending answers, dose handlers and the retro question, through the real turn code."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
-from tests.turn_support import Rig, pill
+from tests.api_support import FakePush
+from tests.turn_support import IST, Rig, pill
 
 
 @pytest.fixture
@@ -246,11 +247,6 @@ def test_logging_a_slot_ignores_doses_older_than_a_day(rig):
 
 # ------------------------------------------------------------ patient messages to the guardian
 
-from datetime import datetime  # noqa: E402
-
-from tests.api_support import FakePush  # noqa: E402
-from tests.turn_support import IST  # noqa: E402
-
 TOKEN = "ExponentPushToken[family]"
 
 
@@ -282,6 +278,20 @@ def test_third_doing_well_in_a_local_day_is_refused_and_the_next_day_is_allowed(
     rig.clock.current = datetime(2026, 12, 6, 0, 10, tzinfo=IST)
     assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
     assert kinds(rig) == ["doing_well"] * 3
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_limit"]
+    assert rig.ids(rig.turn("I feel sick")) == ["notify.urgent_sent"]
+
+
+def test_urgent_words_go_out_over_a_due_retro_and_an_open_question(rig):
+    rig.seed()
+    rig.clock.at(12, 30)
+    assert rig.ids(rig.turn("help me")) == ["notify.urgent_sent"]
+    assert rig.ids(rig.turn(None, event="app_open")) == ["dose.ask_retro"]
+    assert rig.ids(rig.turn("tabiyat theek nahi hai")) == ["notify.urgent_sent"]
+    assert rig.statuses() == ["pending"]
+    assert rig.ids(rig.turn("nahi")) == ["dose.not_taken"]
+    assert kinds(rig) == ["need_help", "unwell"]
 
 
 def test_same_urgent_kind_within_ten_minutes_is_not_sent_again(pushrig):

@@ -131,7 +131,12 @@ class _Turn:
         if self.event == "app_open":
             self.ctx.retro_snooze.discard(self.pid)
         foreign = bool(pending) and not self._owns(pending)
-        if pending and not foreign and self._stale(pending):
+        urgent = rules.urgent_kind(rules.tokens(self.text)) if self.role == "patient" and self.text else None
+        if urgent and pending and (foreign or pending["kind"] != "dictation"):
+            # Urgent words go out at once, even over an open question; the question stays open.
+            self.intent = "notify_guardian"
+            self._notify_guardian({"kind": urgent}, "notify_guardian")
+        elif pending and not foreign and self._stale(pending):
             self.intent = "stale_pending"
             self.say("confirm.expired")
         elif foreign and self.text and self._answering():
@@ -140,7 +145,7 @@ class _Turn:
         elif pending and not foreign:
             self.intent = "resolve_" + pending["kind"]
             self._resolve(pending)
-        elif self._ask_retro():
+        elif not urgent and self._ask_retro():
             self.intent = "retro_ask"
         elif self._bare_yes():
             self.intent = "stale_yes"

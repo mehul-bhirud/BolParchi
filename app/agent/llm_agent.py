@@ -132,16 +132,18 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
     if choice is None:
         log.warning("agent reply had no usable tool call")
         return _fallback(transcript, language, role, medicines)
-    return _grounded(choice, transcript, medicines)
+    return _grounded(choice, transcript, medicines, role)
 
 
-def _grounded(choice, transcript, medicines):
-    """Keep a medicine only when the rules find it in the transcript; an urgent kind from the rules beats the model's."""
+def _grounded(choice, transcript, medicines, role):
+    """Keep only what the rules find in the transcript; urgent words from a patient always send that urgent kind."""
     toks = rules.tokens(transcript)
+    urgent = rules.urgent_kind(toks) if role == "patient" else None
+    if urgent:
+        return {"tool": "notify_guardian", "args": {"kind": urgent}, "chat_line": None}
     if choice["tool"] == "notify_guardian":
-        urgent = rules.urgent_kind(toks)
-        if urgent:
-            choice["args"]["kind"] = urgent
+        if choice["args"].get("kind") == "doing_well" and not rules.says_well(toks):
+            del choice["args"]["kind"]
     elif choice["tool"] == "stop_medicine":
         named = rules._named_medicine(toks, medicines)
         if named is None:
