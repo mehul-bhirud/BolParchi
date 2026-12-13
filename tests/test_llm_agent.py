@@ -11,6 +11,8 @@ from tests.conftest import make_item
 MEDS = [{"id": "m-pan-1", "brand": "Pan", "item": make_item(name_heard="Pan", name_core="Pan", name_matched="Pan")},
         {"id": "m-dolo-2", "brand": "Dolo", "item": make_item(name_heard="Dolo", name_core="Dolo", name_matched="Dolo")}]
 
+LONG = "please look at my medicines and pick the right tool for me"
+
 
 def settings(**kw):
     return Settings(data_dir=".", public_base_url="", clinic_name="", openrouter_api_key="k", **kw)
@@ -35,7 +37,7 @@ def client_for(body=None, status=200, raises=None):
     return httpx.Client(transport=httpx.MockTransport(handler)), seen
 
 
-def choose(body, text="which medicine now", role="patient", **kw):
+def choose(body, text=LONG, role="patient", **kw):
     client, seen = client_for(body, **kw)
     return llm_agent.choose_tool(settings(), text, role, MEDS, "en", client=client), seen
 
@@ -73,7 +75,7 @@ def test_request_is_strict_and_forces_one_tool():
         params = tool["function"]["parameters"]
         assert set(params["required"]) == set(params["properties"])
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
-    assert body["messages"][1]["content"] == "which medicine now"
+    assert body["messages"][1]["content"] == LONG
 
 
 def test_request_carries_no_medicine_name():
@@ -174,7 +176,7 @@ def test_llm_invented_slot_time_is_not_applied(tmp_path):
 
 def test_notify_tool_has_a_strict_required_kind_enum():
     client, seen = client_for(call("notify_guardian", {"kind": "need_help", "chat_line": None}))
-    llm_agent.choose_tool(settings(), "help", "patient", MEDS, "en", client=client)
+    llm_agent.choose_tool(settings(), LONG, "patient", MEDS, "en", client=client)
     tool = next(t for t in seen[0]["tools"] if t["function"]["name"] == "notify_guardian")["function"]
     assert tool["strict"] and "kind" in tool["parameters"]["required"]
     assert tool["parameters"]["properties"]["kind"]["enum"] == ["doing_well", "medicine_out", "unwell", "need_help"]
@@ -204,7 +206,7 @@ def test_urgent_words_override_the_models_tool_and_doing_well_needs_well_words(m
 
 def test_urgent_patient_words_skip_the_model_but_a_guardian_still_calls_it():
     client, seen = client_for(call("what_now", {"chat_line": None}))
-    said = "I feel dizzy, which medicine now"
+    said = "I feel dizzy today so tell me which medicine is due now"
     result = llm_agent.choose_tool(settings(), said, "patient", MEDS, "en", client=client)
     assert result == {"tool": "notify_guardian", "args": {"kind": "unwell"}, "chat_line": None}
     assert seen == []
@@ -221,3 +223,20 @@ def test_request_turns_reasoning_off_and_bounds_output():
 def test_slow_model_times_out_to_the_rules_answer():
     result, _ = choose(None, text="abhi kaun si dawai", raises=httpx.ReadTimeout("slow"))
     assert result["tool"] == "what_now" and result["chat_line"] is None
+
+
+@pytest.mark.parametrize("text,lang,role,tool,calls", [
+    ("which medicine now", "en", "patient", "what_now", 0),
+    ("अभी कौन सी दवाई", "hi", "patient", "what_now", 0),
+    ("stock add karna hai", "hi", "patient", "start_add_stock", 0),
+    ("adherence summary", "en", "guardian", "adherence_summary", 0),
+    ("I took it", "en", "patient", "log_dose", 1),
+    ("which medicine now, no wait, show my schedule", "en", "patient", "day_schedule", 1),
+    ("मुझे आज की दवाई का पूरा हाल बताओ कृपया जल्दी से अभी", "hi", "patient", "day_schedule", 1),
+    ("adherence summary", "en", "patient", "not_allowed", 1),
+])
+def test_rules_answer_simple_requests_before_the_model(text, lang, role, tool, calls):
+    client, seen = client_for(call(tool, {"chat_line": None, **({"taken": True} if tool == "log_dose" else {})}))
+    result = llm_agent.choose_tool(settings(), text, role, MEDS, lang, client=client)
+    assert len(seen) == calls
+    assert result["tool"] == tool and result["chat_line"] is None

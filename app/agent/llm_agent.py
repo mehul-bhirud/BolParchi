@@ -14,6 +14,10 @@ log = logging.getLogger(__name__)
 # Fail over to the rules router when the model has not replied in about 4 s.
 AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 MAX_TOKENS = 400
+# Plain requests the rules answer without a model call, when the sentence is short and has no negation.
+_RULES_FIRST = {"start_prescription", "start_add_stock", "stock_status", "day_schedule", "help",
+                "adherence_summary", "what_now"}
+_RULES_FIRST_MAX_TOKENS = 8
 
 _CHAT = {"type": ["string", "null"], "description": "Optional short friendly sentence with no numbers and no medicine names."}
 _SLOT = {"type": "string", "enum": list(SLOTS)}
@@ -121,6 +125,11 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
         urgent = rules.urgent_kind(rules.tokens(transcript))
         if urgent:
             return {"tool": "notify_guardian", "args": {"kind": urgent}, "chat_line": None}
+    toks = rules.tokens(transcript)
+    if len(toks) <= _RULES_FIRST_MAX_TOKENS and not rules.has_negation_or_correction(toks):
+        quick = rules.route(transcript, language, role, medicines)
+        if quick["tool"] in _RULES_FIRST:
+            return {"tool": quick["tool"], "args": quick.get("args") or {}, "chat_line": None}
     ids = {m["id"] for m in medicines}
     payload = {
         "model": settings.agent_model,
