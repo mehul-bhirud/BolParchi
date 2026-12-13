@@ -40,7 +40,7 @@ def test_full_prescription_saves_only_after_yes(rig):
     result = to_readback(rig)
     assert "regimen.confirm_prompt" in rig.ids(result) and "regimen.photo_only" in rig.ids(result)
     assert result["debug"]["ocr"] == "fixture" and medicines(rig) == []
-    assert rig.ids(rig.turn("haan")) == ["regimen.saved"]
+    assert rig.ids(rig.turn("haan")) == ["regimen.saved", "stock.ask_home"]
     saved = medicines(rig)
     assert len(saved) == 2 and all(m["schedulable"] for m in saved)
     assert {m["source"] for m in saved} == {"both", "photo"}
@@ -118,22 +118,24 @@ def test_saving_after_the_slot_passed_creates_no_dose_for_it(rig):
     assert rig.store.ensure_doses(rig.pid, rig.clock.now().date()) == []
 
 
-def test_pack_with_count_adds_stock_after_yes_only(rig):
+def test_pack_with_count_sets_stock_after_yes_only(rig):
     med = rig.seed(pill("Pan"), stock=2)
     result = rig.turn("stock add karna hai")
-    assert rig.ids(result) == ["stock.take_pack_photo"] and result["action"]["camera_kind"] == "pack"
+    assert rig.ids(result) == ["stock.ask_home"] and result["action"]["type"] == "ask_stock"
+    assert result["action"]["camera_kind"] == "pack"
     result = rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")
-    assert rig.ids(result) == ["stock.readback"] and rig.store.stock_get(med["id"]) == 2
+    assert rig.ids(result) == ["stock.readback_line", "stock.confirm_prompt"]
+    assert rig.store.stock_get(med["id"]) == 2
     assert rig.ids(rig.turn("haan")) == ["stock.saved"]
-    assert rig.store.stock_get(med["id"]) == 32
-    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 30
+    assert rig.store.stock_get(med["id"]) == 30
+    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 28
 
 
 def test_pack_without_count_asks_then_reads_the_number(rig):
     med = rig.seed(pill("Crocin"), stock=0)
     rig.turn("stock add karna hai")
-    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_no_count\n")) == ["stock.ask_count"]
-    assert rig.ids(rig.turn("tees")) == ["stock.readback"]
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_no_count\n")) == ["stock.ask_strip_size"]
+    assert rig.ids(rig.turn("tees")) == ["stock.readback_line", "stock.confirm_prompt"]
     rig.turn("haan")
     assert rig.store.stock_get(med["id"]) == 30
 
@@ -151,7 +153,8 @@ def test_ocr_failure_keeps_the_pending_action(rig):
     rig.turn("stock add karna hai")
     result = rig.turn(None, event="image", image=b"FIXTURE:missing\n")
     assert rig.ids(result) == ["ocr.failed"] and result["action"]["camera_kind"] == "pack"
-    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback"]
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == [
+        "stock.readback_line", "stock.confirm_prompt"]
 
 
 def test_provider_error_in_a_prescription_photo_keeps_pending(rig):
@@ -205,7 +208,7 @@ def test_pack_strength_picks_the_right_one_of_two_pans(rig):
     rig.seed(pill("Pan", strength="20 mg"))
     big = rig.seed(pill("Pan", strength="40 mg", slots=("night",)), stock=0)
     rig.turn("stock add karna hai")
-    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback"]
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback_line", "stock.confirm_prompt"]
     rig.turn("haan")
     assert rig.store.stock_get(big["id"]) == 30
 
@@ -246,7 +249,7 @@ def test_spoken_correction_at_confirm_is_applied_and_read_back_again(tmp_path):
     assert rig.ids(result)[-1] == "regimen.confirm_prompt" and result["action"]["type"] == "confirm"
     assert "For 7 days." in [line["text"] for line in result["lines"]]
     assert medicines(rig) == []
-    assert rig.ids(rig.turn("haan")) == ["regimen.saved"]
+    assert rig.ids(rig.turn("haan")) == ["regimen.saved", "stock.ask_home"]
     saved = medicines(rig)[0]
     assert saved["item"]["strength"] == "80" and saved["item"]["duration_days"] == 7
     assert saved["source"] == "voice"
@@ -265,7 +268,7 @@ def test_no_at_confirm_keeps_the_list_and_cancel_still_cancels(tmp_path):
     assert rig.ids(rig.turn("cancel")) == ["regimen.cancelled"] and medicines(rig) == []
     rig = to_confirm(tmp_path / "b", [dictated()])
     rig.turn("no")
-    assert rig.ids(rig.turn("yes")) == ["regimen.saved"] and len(medicines(rig)) == 1
+    assert rig.ids(rig.turn("yes")) == ["regimen.saved", "stock.ask_home"] and len(medicines(rig)) == 1
 
 
 def test_no_or_yes_with_a_correction_applies_it_instead_of_asking_or_saving(tmp_path):

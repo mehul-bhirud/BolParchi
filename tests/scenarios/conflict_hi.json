@@ -9,8 +9,10 @@
     {"do": "turn", "device": "me", "event": "image", "image": "prescription_conflict",
      "expect": {"reply_ids_include": ["regimen.conflict", "regimen.confirm_prompt"]}},
     {"do": "turn", "device": "me", "say": "हाँ",
-     "expect": {"reply_ids": ["regimen.saved"]},
+     "expect": {"reply_ids": ["regimen.saved", "stock.ask_home"], "action": "ask_stock"},
      "facts": {"pan_schedulable": false, "medicines_total": 2}},
+    {"do": "turn", "device": "me", "say": "छोड़ो",
+     "expect": {"reply_ids": ["stock.skipped"], "action": "none"}},
     {"do": "turn", "device": "me", "at": "08:10", "say": "अभी कौन सी दवाई",
      "expect": {"reply_ids_exclude": ["what_now.due"]}, "facts": {"pan_morning_today": "none"}},
     {"do": "call", "device": "me", "method": "GET", "path": "/medicines"}

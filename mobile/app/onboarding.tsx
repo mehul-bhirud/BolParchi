@@ -1,23 +1,22 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ApiError, LANGUAGES, type Language, type Role } from "../src/api";
+import { ApiError, LANGUAGES, type Language } from "../src/api";
 import { Button, Choice, LANGUAGE_NAMES, Screen, styles } from "../src/components/ui";
 import { useSession } from "../src/state/session";
 
 export default function Onboarding() {
   const { register, refresh } = useSession();
-  const [role, setRole] = useState<Role | null>(null);
   const [language, setLanguage] = useState<Language | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    if (!role || !language) return;
+    if (!language) return;
     setBusy(true);
     setError(null);
     try {
-      await register(role, language);
+      await register("patient", language);
     } catch (e) {
       if (e instanceof ApiError && e.code === "network_error") {
         await refresh();
@@ -32,11 +31,6 @@ export default function Onboarding() {
   return (
     <Screen>
       <Text style={styles.title}>Welcome to BolParchi</Text>
-      <Text style={styles.heading}>Who is using this phone?</Text>
-      <View style={styles.row}>
-        <Choice label="Patient" selected={role === "patient"} onPress={() => setRole("patient")} />
-        <Choice label="Guardian" selected={role === "guardian"} onPress={() => setRole("guardian")} />
-      </View>
       <Text style={styles.heading}>Language</Text>
       <View style={styles.row}>
         {LANGUAGES.map((l) => (
@@ -44,7 +38,7 @@ export default function Onboarding() {
         ))}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button label="Continue" onPress={submit} disabled={!role || !language || busy} />
+      <Button label="Continue" onPress={submit} disabled={!language || busy} />
     </Screen>
   );
 }

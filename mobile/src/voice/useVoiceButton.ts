@@ -4,7 +4,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-spe
 import { useCallback, useRef, useState } from "react";
 
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
-import { capture } from "../camera/capture";
+import { capture, captureMany } from "../camera/capture";
 import { createPressSession, createSingleFlight, shouldProceedWithStart, shouldRunNextStep, tapIntent } from "./flow";
 import { audioForUpload } from "./prefetch";
 import { isSpeaking, markAudioModeStale, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
@@ -241,6 +241,36 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     [sendPhoto, onError],
   );
 
+  // Takes or picks photos for the stock queue and returns their file uris (empty on cancel).
+  const capturePhotos = useCallback(
+    async (source: "camera" | "gallery", limit: number): Promise<string[]> => {
+      cancelListening();
+      try {
+        return (await captureMany(source, limit)).map((p) => p.uri);
+      } catch (e) {
+        onError?.(e instanceof Error ? e.message : "Camera not available");
+        return [];
+      }
+    },
+    [cancelListening, onError],
+  );
+
+  // Sends all queued photos in one image turn; true only when the server answered.
+  const sendPhotos = useCallback(
+    async (uris: string[]): Promise<boolean> => {
+      if (uris.length === 0) return false;
+      cancelListening();
+      let answered = false;
+      await runTurn("", async () => {
+        const r = await sendTurn(api, { imageUris: uris, event: "image", pendingId: pendingId.current });
+        answered = true;
+        return r;
+      });
+      return answered;
+    },
+    [runTurn, cancelListening],
+  );
+
   // Returns false when the text was empty or another turn is still in flight.
   const sendTyped = useCallback(
     async (text: string): Promise<boolean> => {
@@ -260,5 +290,5 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     [runTurn, cancelListening],
   );
 
-  return { listening, busy, interim, press, release, toggle, takePhoto, sendTyped, sendEvent };
+  return { listening, busy, interim, press, release, toggle, takePhoto, capturePhotos, sendPhotos, sendTyped, sendEvent };
 }

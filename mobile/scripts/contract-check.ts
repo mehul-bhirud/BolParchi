@@ -82,7 +82,7 @@ function checkTurn(r: TurnResponse): void {
     if (l.kind === "chat") check(l.text.length <= 120, "turn.line chat length");
   }
   keysExactly(r.action, ["type", "camera_kind", "pending_id"], "turn.action");
-  check(["none", "confirm", "start_dictation", "open_camera", "ask_photo"].includes(r.action.type), "turn.action.type");
+  check(["none", "confirm", "start_dictation", "open_camera", "ask_photo", "ask_stock"].includes(r.action.type), "turn.action.type");
   check(r.action.camera_kind === null || ["prescription", "pack"].includes(r.action.camera_kind), "turn.action.camera_kind");
   check(r.action.pending_id === null || typeof r.action.pending_id === "string", "turn.action.pending_id");
   keysExactly(r.debug, ["intent", "router", "stt", "ocr", "reply_ids"], "turn.debug");
@@ -129,8 +129,8 @@ async function main(): Promise<void> {
     check(e instanceof ApiError && e.code === "forbidden", `pair as patient: expected forbidden, got ${String(e)}`);
   }
 
-  const alerts = await api.alerts().catch((e: unknown) => e);
-  check(alerts instanceof ApiError && alerts.code === "forbidden", "alerts as patient: expected forbidden");
+  const ownAlerts = await api.alerts().catch((e: unknown) => e);
+  check(Array.isArray(ownAlerts), `alerts as patient: expected the patient's own list, got ${String(ownAlerts)}`);
 
   // Seed a regimen through the real flow: start, dictate, prescription photo, spoken yes.
   const step = async (transcript: string, pending: string | null = null): Promise<TurnResponse> => {
@@ -145,7 +145,9 @@ async function main(): Promise<void> {
   seeded = await step("skip", seeded.action.pending_id);
   check(seeded.action.type === "confirm", `seed: skip should ask for a yes, got ${seeded.action.type}`);
   seeded = await step("haan", seeded.action.pending_id);
-  check(seeded.action.type === "none", `seed: yes should close the question, got ${seeded.action.type}`);
+  check(seeded.action.type === "ask_stock", `seed: yes should ask for stock, got ${seeded.action.type}`);
+  seeded = await step("skip", seeded.action.pending_id);
+  check(seeded.action.type === "none", `seed: skip should close the flow, got ${seeded.action.type}`);
   const seededMe = await api.me();
   checkMe(seededMe, "me after regimen");
   const active = seededMe.patient?.active_slots ?? [];
@@ -208,7 +210,9 @@ async function endToEnd(): Promise<void> {
   r = await photo("prescription_two_meds", r.action.pending_id);
   check(nextStep(r).kind === "listen", `e2e: photo should ask for a yes, got ${r.action.type}`);
   r = await say("haan", r.action.pending_id);
-  check(r.action.type === "none" || r.action.type === "start_dictation", `e2e: yes should close the question, got ${r.action.type}`);
+  check(r.action.type === "ask_stock", `e2e: yes should ask for stock, got ${r.action.type}`);
+  r = await say("skip", r.action.pending_id);
+  check(r.action.type === "none", `e2e: skip should close the flow, got ${r.action.type}`);
 
   const strip = await api.today();
   checkToday(strip);
@@ -224,8 +228,8 @@ async function endToEnd(): Promise<void> {
   r = await say("maine subah ki goli le li");
 
   r = await say("stock add karna hai");
-  const pack = nextStep(r);
-  check(pack.kind === "camera" && pack.camera === "pack", `e2e: add stock should open the pack camera, got ${r.action.type}`);
+  check(r.action.type === "ask_stock" && r.action.camera_kind === "pack", `e2e: add stock should ask for pack photos, got ${r.action.type}`);
+  check(nextStep(r).kind === "listen", "e2e: the stock step listens for speech");
   r = await photo("pack_pan_30", r.action.pending_id);
   check(nextStep(r).kind === "listen", `e2e: pack photo should ask for a yes, got ${r.action.type}`);
   r = await say("haan", r.action.pending_id);
@@ -238,8 +242,39 @@ async function endToEnd(): Promise<void> {
   check(Array.isArray(await api.alerts()), "e2e: guardian alert list");
 }
 
+// Tiny valid files for the several-photo checks.
+const PNG_2X2 = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPg4joBRAwQCgAVJgNxc2QHNAAAAABJRU5ErkJggg=="),
+  (c) => c.charCodeAt(0),
+);
+const pngBlob = () => new Blob([PNG_2X2], { type: "image/png" });
+const jpegBlob = (marker: string) => new Blob([`FIXTURE:${marker}\n`], { type: "image/jpeg" });
+
+// Several photos go out as repeated `images` parts; more than six is refused with 422.
+async function severalPhotos(): Promise<void> {
+  let token: string | null = null;
+  const api = createApi({ baseUrl: () => baseUrl, getToken: () => token });
+  token = (await api.register("patient", "en")).token;
+
+  checkTurn(
+    await api.turn({ imageBlobs: [jpegBlob("pack_pan_30"), pngBlob()], context: { event: "image" } }),
+  );
+
+  const seven = Array.from({ length: 7 }, () => pngBlob());
+  try {
+    await api.turn({ imageBlobs: seven, context: { event: "image" } });
+    problems.push("seven images should be refused");
+  } catch (e) {
+    check(e instanceof ApiError && e.status === 422 && e.code === "invalid_request", `seven images: expected 422 invalid_request, got ${String(e)}`);
+  }
+
+  const six = Array.from({ length: 6 }, () => pngBlob());
+  checkTurn(await api.turn({ imageBlobs: six, context: { event: "image" } }));
+}
+
 main()
   .then(endToEnd)
+  .then(severalPhotos)
   .then(() => {
     if (problems.length > 0) {
       console.error(`contract check FAILED:\n- ${problems.join("\n- ")}`);

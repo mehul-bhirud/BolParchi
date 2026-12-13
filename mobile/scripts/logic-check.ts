@@ -274,7 +274,6 @@ assert.equal(tapIntent(true), "barge-in");
 assert.equal(tapIntent(false), "toggle");
 assert.equal(shouldRunNextStep(true), true);
 assert.equal(shouldRunNextStep(false), false);
-console.log("logic check passed");
 
 // The app follows a server language switch, and only a real one.
 assert.equal(languageChanged("en", "hi"), true);
@@ -284,3 +283,58 @@ assert.equal(languageChanged("en", undefined), false);
 // Camera and Upload buttons show only while a prescription photo is wanted.
 assert.equal(asksPhoto("ask_photo"), true);
 assert.equal(asksPhoto("confirm"), false);
+
+// Stock photos: the queue stops at six, extra picks are counted as dropped, and it only lives while ask_stock is open.
+import { addPhotos, asksStock, photoCountText, queueForAction, roomLeft } from "../src/home/photoQueue.ts";
+assert.equal(asksStock("ask_stock"), true);
+assert.equal(asksStock("ask_photo"), false);
+assert.equal(asksPhoto("ask_stock"), false);
+assert.deepEqual(addPhotos([], ["a", "b"]), { queue: ["a", "b"], dropped: 0 });
+assert.deepEqual(addPhotos(["a", "b", "c", "d"], ["e", "f", "g"]), { queue: ["a", "b", "c", "d", "e", "f"], dropped: 1 });
+assert.deepEqual(addPhotos(["1", "2", "3", "4", "5", "6"], ["x"]), { queue: ["1", "2", "3", "4", "5", "6"], dropped: 1 });
+assert.equal(roomLeft(["a", "b"]), 4);
+assert.equal(roomLeft(["1", "2", "3", "4", "5", "6"]), 0);
+assert.deepEqual(queueForAction(["a"], "ask_stock"), ["a"]);
+assert.deepEqual(queueForAction(["a"], "confirm"), []);
+assert.deepEqual(queueForAction(["a"], undefined), []);
+assert.equal(photoCountText(1), "1 photo");
+assert.equal(photoCountText(3), "3 photos");
+// The stock step listens for speech like the prescription photo step.
+assert.deepEqual(nextStep(withAction("ask_stock", "pack", "p5")), { kind: "listen" });
+
+// Alert banner: only alerts missing from the previous list are new, and the first load shows none.
+import { bannerText, newAlerts } from "../src/home/alertBanner.ts";
+const mkAlert = (id: number, kind: Alert["kind"], payload: Alert["payload"] = {}): Alert => ({
+  id,
+  kind,
+  payload,
+  created_at: "2026-01-01T10:00:00Z",
+  delivered_at: null,
+});
+const listA = [mkAlert(2, "unwell"), mkAlert(1, "low_stock")];
+assert.deepEqual(newAlerts(null, listA), []);
+assert.deepEqual(newAlerts([1, 2], listA), []);
+assert.deepEqual(newAlerts([1], listA).map((a) => a.id), [2]);
+assert.deepEqual(newAlerts([], listA).map((a) => a.id), [2, 1]);
+assert.equal(bannerText([], () => null), null);
+assert.equal(bannerText([mkAlert(3, "doing_well")], () => null), "The person you look after says they are doing well.");
+assert.ok(bannerText(listA, () => null)?.endsWith("(+1 more)") === true, "banner counts the other new alerts");
+assert.ok(bannerText([mkAlert(4, "medicine_out")], () => "Pan 40")?.includes("Pan 40") === true, "banner names the medicine");
+
+// Several photos are sent as repeated `images` parts in one request.
+import { createApi } from "../src/api/client.ts";
+let sentForm: FormData | null = null;
+const spyApi = createApi({
+  baseUrl: () => "http://x",
+  getToken: () => "t",
+  filePart: (uri) => new Blob([uri]),
+  fetchImpl: (async (_url: unknown, init?: { body?: unknown }) => {
+    sentForm = init?.body as FormData;
+    return new Response("{}", { status: 200 });
+  }) as unknown as typeof fetch,
+});
+await spyApi.turn({ imageUris: ["file:///1.jpg", "file:///2.jpg", "file:///3.jpg"], context: { event: "image" } });
+assert.equal((sentForm as FormData | null)?.getAll("images").length, 3);
+assert.equal((sentForm as FormData | null)?.getAll("image").length, 0);
+
+console.log("logic check passed");

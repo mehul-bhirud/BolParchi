@@ -72,6 +72,16 @@
     },
     "stock.not_counted": "{name} আমি গুনি না।",
     "stock.no_match": "আমি এই প্যাকেটটি একটি ওষুধের সাথে মেলাতে পারিনি।",
+    "flow.hold": "আগে আপনার ওষুধ যোগ করা শেষ করি।",
+    "stock.ask_home": "এগুলোর কতটা বাড়িতে আছে? বলুন, যেমন Pan এর 2 পাতা, অথবা প্যাকেটের ছবি তুলে পাঠান চাপুন। জানা না থাকলে বাদ দিন বলুন।",
+    "stock.skipped": "ঠিক আছে, আমি মজুত যোগ করিনি। আপনি পরে যোগ করতে পারেন।",
+    "stock.ask_strip_size": "{name} এর এক পাতায় কতগুলো ট্যাবলেট আছে? সংখ্যাটি বলুন।",
+    "stock.not_caught": "আপনার কাছে কতগুলো আছে আমি বুঝতে পারিনি।",
+    "stock.readback_line": {
+      "line": "{name} এ {count} যোগ করছি।",
+      "expiry": "প্যাকেটের শেষ তারিখ {expiry}।"
+    },
+    "stock.confirm_prompt": "এই মজুত কি সেভ করব? হ্যাঁ বা না বলুন।",
     "adherence.summary": "গত {days} দিনে: {taken} খাওয়া হয়েছে, {missed} বাদ গেছে, {not_confirmed} নিশ্চিত নয়।",
     "slot.time_changed": "{slot} এর সময় এখন {time}।",
     "slot.confirm_prompt": "{slot} এর সময় {time} করব? হ্যাঁ বা না বলুন।",

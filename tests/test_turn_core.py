@@ -286,6 +286,11 @@ def test_urgent_words_go_out_over_a_due_retro_and_an_open_question(rig):
     assert kinds(rig) == ["need_help", "unwell"]
 
 
+def test_an_urgent_turn_bumps_the_state_version_so_the_phone_reloads(rig):
+    before = rig.store.state_version(rig.pid)
+    assert rig.turn("I feel sick")["state_version"] > before
+
+
 def test_same_urgent_kind_within_ten_minutes_is_not_sent_again(pushrig):
     assert pushrig.ids(pushrig.turn("I feel sick")) == ["notify.urgent_sent"]
     pushrig.clock.current += timedelta(minutes=9)

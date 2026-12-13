@@ -143,6 +143,8 @@ export function createApi(options: ApiOptions) {
       if (input.transcript !== undefined) form.append("transcript", input.transcript);
       if (input.imageBlob) form.append("image", input.imageBlob, "photo.jpg");
       else if (input.imageUri) form.append("image", await filePart(input.imageUri));
+      for (const blob of input.imageBlobs ?? []) form.append("images", blob, "photo.jpg");
+      for (const uri of input.imageUris ?? []) form.append("images", await filePart(uri));
       form.append("context", JSON.stringify(input.context));
       return request<TurnResponse>("/turn", { method: "POST", form, timeoutMs: 60000 });
     },

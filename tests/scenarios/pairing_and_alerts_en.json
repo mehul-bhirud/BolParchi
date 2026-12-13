@@ -23,6 +23,7 @@
     {"do": "sweep", "at": "08:05", "expect": {"pushes_sent": 0, "alerts_created": 0}},
     {"do": "call", "device": "family", "method": "GET", "path": "/alerts",
      "expect": {"alerts.0.kind": "need_help"}},
-    {"do": "call", "device": "me", "method": "GET", "path": "/alerts", "status": 403}
+    {"do": "call", "device": "me", "method": "GET", "path": "/alerts",
+     "expect": {"alerts.0.kind": "need_help"}}
   ]
 }

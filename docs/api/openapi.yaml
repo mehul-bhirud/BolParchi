@@ -182,7 +182,7 @@ paths:
         Pipeline: speech to text (Sarvam when a key and audio exist, else the device transcript),
         resolve a pending action if one is open, else pick an intent (one structured model answer,
         checked by the server, or the rules router), run the deterministic handler, and build fact
-        lines from fixed patterns and stored drug facts plus an optional filtered chat line. At least one of `audio`, `transcript` or `image` is required,
+        lines from fixed patterns and stored drug facts plus an optional filtered chat line. At least one of `audio`, `transcript`, `image` or `images` is required,
         except when `context.event` is `app_open` or `notification`.
       requestBody:
         required: true
@@ -194,6 +194,8 @@ paths:
               audio:
                 contentType: audio/wav
               image:
+                contentType: image/jpeg, image/png
+              images:
                 contentType: image/jpeg, image/png
               context:
                 contentType: application/json
@@ -209,9 +211,9 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "400":
-          description: More than 3 file parts in the form. The form parser answers with a `detail` field, not the error envelope.
+          description: More than 8 file parts in the form. The form parser answers with a `detail` field, not the error envelope.
         "413":
-          description: Audio over 6 MB, image over 8 MB or the whole request over 16 MB (error code `too_large`).
+          description: Audio over 6 MB, an image over 8 MB or the whole request over 40 MB (error code `too_large`).
           content:
             application/json:
               schema:
@@ -322,8 +324,8 @@ paths:
     get:
       tags: [guardian]
       operationId: listAlerts
-      summary: Alerts created after a time (guardian device only)
-      description: Polling fallback for push. Alert payloads hold ids and counts, never names.
+      summary: Alerts created after a time (guardian device, or a patient device for its own alerts)
+      description: Polling fallback for push. A patient device gets its own alerts. Alert payloads hold ids and counts, never names.
       parameters:
         - name: since
           in: query
@@ -348,8 +350,6 @@ paths:
                       $ref: "#/components/schemas/Alert"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
   /internal/sweep:
     post:
       tags: [internal]
@@ -609,7 +609,14 @@ components:
         image:
           type: string
           format: binary
-          description: JPEG or PNG, long edge about 1600 px. Up to 8 MB. Sent only when the last action was `open_camera` or `ask_photo`.
+          description: JPEG or PNG, long edge about 1600 px. Up to 8 MB. Sent only when the last action was `open_camera`, `ask_photo` or `ask_stock`. Counts as one of the images.
+        images:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            format: binary
+          description: Repeated field of JPEG or PNG photos, each up to 8 MB, at most 6 together with `image`. The `ask_stock` step reads one pack per photo. More than 6, or another type, is a 422.
         context:
           $ref: "#/components/schemas/TurnContext"
       required: [context]
@@ -639,11 +646,11 @@ components:
       properties:
         type:
           type: string
-          enum: [none, confirm, start_dictation, open_camera, ask_photo]
+          enum: [none, confirm, start_dictation, open_camera, ask_photo, ask_stock]
         camera_kind:
           type: [string, "null"]
           enum: [prescription, pack, null]
-          description: Set only when `type` is `open_camera` or `ask_photo`. `ask_photo` means listen for a yes or no and show Camera and Upload buttons; `open_camera` means open the camera now.
+          description: Set only when `type` is `open_camera`, `ask_photo` or `ask_stock`. `ask_photo` means listen for a yes or no and show Camera and Upload buttons; `open_camera` means open the camera now; `ask_stock` (with `pack`) means listen for how much stock they have and show Camera and Upload buttons that queue several photos, sent together in one turn as `images`.
         pending_id:
           type: [string, "null"]
           description: Set when a pending action is open.

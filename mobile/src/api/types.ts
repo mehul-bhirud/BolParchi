@@ -83,7 +83,7 @@ export interface TurnLine {
 }
 
 export interface TurnAction {
-  type: "none" | "confirm" | "start_dictation" | "open_camera" | "ask_photo";
+  type: "none" | "confirm" | "start_dictation" | "open_camera" | "ask_photo" | "ask_stock";
   camera_kind: "prescription" | "pack" | null;
   pending_id: string | null;
 }
@@ -109,8 +109,12 @@ export interface TurnInput {
   audioUri?: string;
   transcript?: string;
   imageUri?: string;
+  // Several photos sent together as repeated `images` parts.
+  imageUris?: string[];
   // A ready file part, for scripts that run outside React Native.
   imageBlob?: Blob;
+  // Ready file parts for several photos, for scripts that run outside React Native.
+  imageBlobs?: Blob[];
   context: TurnContext;
 }
 

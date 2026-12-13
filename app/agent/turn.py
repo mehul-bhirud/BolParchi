@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app import ocr, pipeline, sweeper
-from app.agent import answer, dictation_ai, facts as fact_store, memory, replies, rules, verify
+from app.agent import answer, dictation_ai, facts as fact_store, memory, replies, rules, stock_ai, verify
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
@@ -18,6 +18,12 @@ from app.reader import new_item
 log = logging.getLogger(__name__)
 
 PENDING_SECONDS = 300
+FLOW_SECONDS = 900
+# Questions that belong to adding medicines and their stock; nothing else is answered while one is open.
+FLOW_KINDS = ("dictation", "photo_prescription", "confirm_regimen", "stock_entry", "stock_units", "confirm_stock")
+STOCK_KINDS = ("stock_entry", "stock_units", "confirm_stock")
+_DEFAULT_ASK = {"dictation": [("regimen.speak_now", {})], "photo_prescription": [("regimen.take_photo", {})],
+                "stock_entry": [("stock.ask_home", {})]}
 YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
                 "confirm_slot_time", "offer_family")
 DOSE_KINDS = ("retro", "confirm_dose")
@@ -57,6 +63,10 @@ def _clean_words(text):
     return " ".join(kept.split())[:WORDS_MAX].strip()
 
 
+def _in_flow(pending):
+    return bool(pending) and pending["kind"] in FLOW_KINDS
+
+
 def _pending_id(patient_id, pending):
     raw = f"{patient_id}|{pending['kind']}|{pending['expires_at']}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
@@ -84,6 +94,7 @@ class _Turn:
         self.ocr_used = None
         # Set when the patient said yes to having a photo, so the phone opens the camera now.
         self.launch_camera = False
+        self._dictation_read = {}
         self.meds = {m["id"]: m for m in self.store.list_medicines(self.pid, active_only=False)}
 
     # ------------------------------------------------------------ plumbing
@@ -107,10 +118,12 @@ class _Turn:
     def open_pending(self, kind, payload, ask=None):
         """Store the question. `ask` is [(reply_id, fields)], kept so the question can be asked again."""
         extra = {"device_id": self.device["id"]}
+        ask = ask or _DEFAULT_ASK.get(kind)
         if ask:
             extra["ask"] = [[rid, fields] for rid, fields in ask]
         self.opened = True
-        self.store.pending_put(self.pid, kind, {**payload, **extra}, self.now + timedelta(seconds=PENDING_SECONDS))
+        seconds = FLOW_SECONDS if kind in FLOW_KINDS else PENDING_SECONDS
+        self.store.pending_put(self.pid, kind, {**payload, **extra}, self.now + timedelta(seconds=seconds))
 
     def _owns(self, pending):
         """True when this device opened the pending action (older rows count as the patient's)."""
@@ -144,10 +157,12 @@ class _Turn:
             self.ctx.retro_snooze.discard(self.pid)
         foreign = bool(pending) and not self._owns(pending)
         urgent = rules.urgent_kind(rules.tokens(self.text)) if self.role == "patient" and self.text else None
-        if urgent and pending and (foreign or pending["kind"] != "dictation"):
+        if urgent and pending and (foreign or self._urgent_over(pending)):
             # Urgent words go out at once, even over an open question; the question stays open.
             self.intent = "notify_guardian"
             self._notify_guardian({"kind": urgent}, "notify_guardian")
+            if not foreign and _in_flow(pending):
+                self._reask(pending)
         elif pending and not foreign and self._stale(pending):
             self.intent = "stale_pending"
             self.say("confirm.expired")
@@ -195,6 +210,49 @@ class _Turn:
     def _foreign_pending_open(self):
         return bool(self.pending and not self._owns(self.pending))
 
+    def _urgent_over(self, pending):
+        """Urgent words beat any open question, except a dictation that names a medicine."""
+        return pending["kind"] != "dictation" or not self._read_dictation()
+
+    def _signals(self):
+        medicines = [m for m in self.meds.values() if m["active"]]
+        return rules.signals(self.text, self.lang, self.role, medicines)
+
+    def _off_topic(self):
+        """True when the speech is a question or another request rather than an answer."""
+        if not self.text:
+            return False
+        sig = self._signals()
+        return bool(sig["weak"]["question"] or sig["route"]["tool"] != "not_understood")
+
+    def _is_question(self):
+        """True when the speech is a question, so its numbers are not a count."""
+        return bool(self.text and self._signals()["weak"]["question"])
+
+    def _reask(self, pending):
+        """Say the open step's question again."""
+        asks = pending["payload"].get("ask") or _DEFAULT_ASK.get(pending["kind"]) or [["confirm.ask_again", {}]]
+        for reply_id, fields in asks:
+            self.say(reply_id, **fields)
+
+    def _hold(self, pending):
+        """Keep the patient in the flow: a question or request gets a short hold line and the question again."""
+        if not self._off_topic():
+            return self.say("confirm.ask_again")
+        self.say("flow.hold")
+        self._reask(pending)
+
+    def _holds_step(self, pending):
+        """True when speech that is no answer to a dictation or photo step should be held."""
+        if not self.text or not self._off_topic():
+            return False
+        if pending["kind"] == "dictation":
+            return not self._read_dictation()
+        if pending["kind"] == "photo_prescription":
+            return (not self.inputs.get("image") and rules.yes_no(self.text, self.lang) == "unclear"
+                    and not rules.is_skip(self.text, self.lang))
+        return False
+
     def _response(self):
         out_lines = []
         for kind, text in self.lines:
@@ -214,6 +272,9 @@ class _Turn:
                 # Ask first; the phone listens and shows Camera and Upload buttons.
                 action["type"] = "ask_photo"
                 action["camera_kind"] = "prescription"
+            elif kind == "stock_entry":
+                action["type"] = "ask_stock"
+                action["camera_kind"] = "pack"
             elif kind in ("photo_prescription", "photo_pack"):
                 action["type"] = "open_camera"
                 action["camera_kind"] = "prescription" if kind == "photo_prescription" else "pack"
@@ -241,6 +302,8 @@ class _Turn:
         kind, payload = pending["kind"], pending["payload"]
         if self.text and rules.is_cancel(self.text, self.lang):
             return self._cancel(kind)
+        if self._holds_step(pending):
+            return self._hold(pending)
         if kind in YES_NO_KINDS:
             answer = rules.yes_no(self.text, self.lang)
             if (kind == "confirm_regimen" and answer in ("yes", "no")
@@ -251,12 +314,15 @@ class _Turn:
             if answer == "unclear":
                 if kind == "confirm_regimen" and self._revise(payload):
                     return
+                if _in_flow(pending):
+                    return self._hold(pending)
                 if self._interrupt(payload):
                     return
                 return self.say("confirm.ask_again")
             return self._answer(kind, payload, answer == "yes")
         handler = {"dictation": self._dictation, "photo_prescription": self._photo_prescription,
-                   "photo_pack": self._photo_pack, "units": self._units}[kind]
+                   "photo_pack": self._photo_pack, "units": self._units,
+                   "stock_entry": self._stock_entry, "stock_units": self._stock_units}[kind]
         handler(payload)
 
     def _ask_change(self, payload):
@@ -307,13 +373,15 @@ class _Turn:
         if kind == "retro":
             self.ctx.retro_snooze.add(self.pid)
             return self.say("dose.nothing_pending")
-        self.say("regimen.cancelled")
+        self.say("stock.skipped" if kind in STOCK_KINDS else "regimen.cancelled")
 
     def _answer(self, kind, payload, yes):
         if not self.claim():
             return
         if kind in DOSE_KINDS:
             return self._apply_dose_answer(payload, yes)
+        if kind == "confirm_stock" and not yes:
+            return self._ask_home_again(payload)
         if not yes:
             return self.say("regimen.cancelled")
         if kind == "confirm_regimen":
@@ -627,6 +695,12 @@ class _Turn:
         self.say("regimen.speak_now")
 
     def _read_dictation(self, ai_only=False):
+        """Medicine items from the speech, read once per turn however many steps ask."""
+        if ai_only not in self._dictation_read:
+            self._dictation_read[ai_only] = self._read_dictation_once(ai_only)
+        return self._dictation_read[ai_only]
+
+    def _read_dictation_once(self, ai_only):
         """Medicine items from the speech: the agent model when keyed, else the rules reader."""
         items = dictation_ai.read(self.ctx.settings, self.text, self.ctx.drugs, client=self.ctx.llm_client)
         if items:
@@ -637,8 +711,10 @@ class _Turn:
         return pipeline.read_text(self.text, self.ctx.drugs)["items"]
 
     def _start_add_stock(self, args, tool):
-        self.open_pending("photo_pack", {})
-        self.say("stock.take_pack_photo")
+        ids = [m["id"] for m in self.meds.values() if m["active"] and stock_rules.is_countable(m["item"])]
+        if not ids:
+            return self.say("stock.status", entries=[])
+        self._open_stock_entry(ids)
 
     # ------------------------------------------------------------ prescription flow
 
@@ -717,8 +793,14 @@ class _Turn:
         entries = [{"item": item, "schedulable": schedule.is_schedulable(item),
                     "source": (item.get("provenance") or {}).get("item", "voice")}
                    for item in payload["items"]]
-        self.store.save_medicines(self.pid, entries, self.today, now=self.now)
+        saved = self.store.save_medicines(self.pid, entries, self.today, now=self.now)
         self.say("regimen.saved")
+        ids = [m["id"] for m in saved if stock_rules.is_countable(m["item"])]
+        for med in saved:
+            if med["id"] not in ids:
+                self.say("stock.not_counted", item=med["item"])
+        if ids:
+            self._open_stock_entry(ids)
 
     # ------------------------------------------------------------ pack flow
 
@@ -781,8 +863,153 @@ class _Turn:
         self.say("stock.readback", **fields)
 
     def _save_stock(self, payload):
-        self.store.stock_change(payload["medicine_id"], float(payload["count"]), "pack", self.now)
-        self.say("stock.saved", item=self.item(payload["medicine_id"]))
+        # The stock step counts what is at home, so it sets the stock; a single pack photo adds a pack.
+        sets = bool(payload.get("entries"))
+        saved = False
+        for entry in payload.get("entries") or [payload]:
+            mid = entry["medicine_id"]
+            if mid in self.meds:
+                count = float(entry["count"])
+                self.store.stock_change(mid, count - (self.store.stock_get(mid) or 0) if sets else count,
+                                        "pack", self.now)
+                self.say("stock.saved", item=self.item(mid))
+                saved = True
+        if not saved:
+            self.say("stock.skipped")
+
+    # ------------------------------------------------------------ stock step
+
+    def _open_stock_entry(self, ids):
+        self.open_pending("stock_entry", {"medicine_ids": ids}, ask=[("stock.ask_home", {})])
+        self.say("stock.ask_home")
+
+    def _ask_home_again(self, payload):
+        """A no to the stock read-back: ask what they have again instead of dropping it."""
+        ids = payload.get("medicine_ids") or [e["medicine_id"] for e in payload.get("entries") or [payload]]
+        self._open_stock_entry(ids)
+
+    def _images(self):
+        """The (bytes, mime) photos of this turn."""
+        if self.inputs.get("images"):
+            return list(self.inputs["images"])
+        if self.inputs.get("image"):
+            return [(self.inputs["image"], self.inputs.get("mime") or "image/jpeg")]
+        return []
+
+    def _open_ids(self, payload):
+        return [i for i in payload.get("medicine_ids") or [] if i in self.meds and self.meds[i]["active"]]
+
+    @staticmethod
+    def _stock_add(found, mid, units=0.0, strips=0.0, per_strip=None, expiry=None):
+        e = found.setdefault(mid, {"medicine_id": mid, "units": 0.0, "strips": 0.0, "per_strip": None,
+                                   "expiry": None})
+        e["units"] += units
+        e["strips"] += strips
+        e["per_strip"] = e["per_strip"] or per_strip
+        e["expiry"] = e["expiry"] or expiry
+
+    def _stock_entry(self, payload):
+        ids = self._open_ids(payload)
+        images = self._images()
+        if not ids or (self.text and not images and rules.is_skip(self.text, self.lang)):
+            if self.claim():
+                self.say("stock.skipped")
+            return
+        if not images and not self.text:
+            return self._reask(self.pending)
+        if not images and self._is_question():
+            return self._hold(self.pending)
+        mark = (len(self.lines), len(self.reply_ids))
+        found, missed, failed = self._stock_from_photos(ids, images) if images else ({}, 0, False)
+        said_skip = False
+        if self.text:
+            rows = [self.meds[i] for i in ids]
+            parsed = stock_ai.read(self.ctx.settings, self.text, rows, client=self.ctx.llm_client)
+            parsed = parsed if parsed is not None else stock_ai.fallback(self.text, rows, self.lang)
+            said_skip = parsed["skip"]
+            for e in parsed["entries"]:
+                by_strip = e["unit"] in ("strip", "pack")
+                self._stock_add(found, e["medicine_id"], units=0.0 if by_strip else e["count"],
+                                strips=e["count"] if by_strip else 0.0, per_strip=e["units_per_strip"])
+        if missed:
+            self.say("stock.no_match")
+        if failed:
+            self.say("ocr.failed")
+        if not found:
+            if images:
+                return
+            if said_skip:
+                if self.claim(mark):
+                    self.say("stock.skipped")
+                return
+            if self._off_topic():
+                return self._hold(self.pending)
+            self.say("stock.not_caught")
+            return self._reask(self.pending)
+        if self.claim(mark):
+            self._stock_proceed(found, ids)
+
+    def _stock_from_photos(self, ids, images):
+        """Count one pack per matched photo. Returns (found, unmatched photos, any reader failure)."""
+        reader = self.ctx.reader or ocr.get_reader(self.ctx.settings, client=self.ctx.ocr_client)
+        self.ocr_used = self.ctx.settings.ocr_provider
+        found, missed, failed = {}, 0, False
+        for data, mime in images:
+            try:
+                pack = ocr.read_image("pack", data, mime or "image/jpeg", reader)
+            except ocr.OcrFailed:
+                failed = True
+                continue
+            hit = self._match_pack(pack)
+            if hit is None or hit["id"] not in ids:
+                missed += 1
+                continue
+            per = pack.get("units_per_pack")
+            self._stock_add(found, hit["id"], strips=1.0, per_strip=float(per) if per else None,
+                            expiry=pack.get("expiry"))
+        return found, missed, failed
+
+    def _stock_proceed(self, found, ids):
+        """Ask the strip size of the next medicine that needs it, else read everything back."""
+        entries = list(found.values())
+        for e in entries:
+            if e["strips"] and e["per_strip"]:
+                e["units"] += e["strips"] * e["per_strip"]
+                e["strips"] = 0.0
+        need = next((e for e in entries if e["strips"]), None)
+        if need:
+            fields = {"item": self.item(need["medicine_id"])}
+            self.open_pending("stock_units", {"medicine_ids": ids, "entries": entries},
+                              ask=[("stock.ask_strip_size", fields)])
+            return self.say("stock.ask_strip_size", **fields)
+        ask = [("stock.readback_line", {"item": self.item(e["medicine_id"]), "count": e["units"],
+                                        "expiry": e["expiry"]}) for e in entries]
+        ask.append(("stock.confirm_prompt", {}))
+        self.open_pending("confirm_stock", {"medicine_ids": ids, "entries": [
+            {"medicine_id": e["medicine_id"], "count": e["units"], "expiry": e["expiry"]} for e in entries]},
+            ask=ask)
+        for reply_id, fields in ask:
+            self.say(reply_id, **fields)
+
+    def _stock_units(self, payload):
+        entries, ids = payload["entries"], self._open_ids(payload)
+        need = next((e for e in entries if e["strips"]), None)
+        if need is not None and self.text and rules.is_skip(self.text, self.lang):
+            entries.remove(need)
+        elif need is not None:
+            if not self._images() and self._is_question():
+                return self._hold(self.pending)
+            size = rules.parse_number(self.text, self.lang)
+            if not size or not 0 < size <= stock_ai.MAX_STRIP:
+                if self._off_topic():
+                    return self._hold(self.pending)
+                return self._reask(self.pending)
+            need["per_strip"] = size
+        if not self.claim():
+            return
+        if not entries:
+            return self.say("stock.skipped")
+        self._stock_proceed({e["medicine_id"]: e for e in entries}, ids)
 
 
 _NOTHING = {"not_understood", "dose.nothing_pending"}
