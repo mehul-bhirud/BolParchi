@@ -200,3 +200,24 @@ def test_urgent_words_in_the_transcript_beat_the_models_kind(said, model_kind, f
 def test_urgent_words_override_the_models_tool_and_doing_well_needs_well_words(model, said, role, final):
     result, _ = choose(model, text=said, role=role)
     assert result == final
+
+
+def test_urgent_patient_words_skip_the_model_but_a_guardian_still_calls_it():
+    client, seen = client_for(call("what_now", {"chat_line": None}))
+    said = "I feel dizzy, which medicine now"
+    result = llm_agent.choose_tool(settings(), said, "patient", MEDS, "en", client=client)
+    assert result == {"tool": "notify_guardian", "args": {"kind": "unwell"}, "chat_line": None}
+    assert seen == []
+    llm_agent.choose_tool(settings(), said, "guardian", MEDS, "en", client=client)
+    assert len(seen) == 1
+
+
+def test_request_turns_reasoning_off_and_bounds_output():
+    _, seen = choose(call("what_now", {"chat_line": None}))
+    assert seen[0]["reasoning"] == {"enabled": False}
+    assert seen[0]["max_tokens"] == 400
+
+
+def test_slow_model_times_out_to_the_rules_answer():
+    result, _ = choose(None, text="abhi kaun si dawai", raises=httpx.ReadTimeout("slow"))
+    assert result["tool"] == "what_now" and result["chat_line"] is None

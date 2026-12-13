@@ -3,11 +3,17 @@ import json
 import logging
 import re
 
+import httpx
+
 from app import openrouter
 from app.agent import rules
 from app.domain.schedule import SLOTS
 
 log = logging.getLogger(__name__)
+
+# Fail over to the rules router when the model has not replied in about 4 s.
+AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
+MAX_TOKENS = 400
 
 _CHAT = {"type": ["string", "null"], "description": "Optional short friendly sentence with no numbers and no medicine names."}
 _SLOT = {"type": "string", "enum": list(SLOTS)}
@@ -111,6 +117,10 @@ def _parse(message, role, ids):
 
 def choose_tool(settings, transcript, role, medicines, language, client=None) -> dict:
     """Return {"tool", "args", "chat_line"}. `medicines` are active medicine rows; only their ids are sent."""
+    if role == "patient":
+        urgent = rules.urgent_kind(rules.tokens(transcript))
+        if urgent:
+            return {"tool": "notify_guardian", "args": {"kind": urgent}, "chat_line": None}
     ids = {m["id"] for m in medicines}
     payload = {
         "model": settings.agent_model,
@@ -121,10 +131,12 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
         "tools": _tool_defs(role),
         "tool_choice": "auto",
         "provider": {"require_parameters": True},
+        "reasoning": {"enabled": False},
+        "max_tokens": MAX_TOKENS,
     }
     try:
         message = openrouter.chat(settings.openrouter_api_key, settings.openrouter_base_url, payload,
-                                  client=client)
+                                  client=client, timeout=AGENT_TIMEOUT)
     except openrouter.OpenRouterError as e:
         log.warning("agent model call failed: %s", e)
         return _fallback(transcript, language, role, medicines)
