@@ -17,7 +17,7 @@ from app.agent.turn import handle_turn
 from app.domain import doses as dose_rules
 from app.domain import schedule
 from app.domain import stock as stock_rules
-from app.sentences import LANGUAGES
+from app.sentences import LANGUAGES, display_name
 from app.tts import VoiceUnavailable
 
 API_VERSION = "2.0.0"
@@ -303,7 +303,7 @@ def install(app, *, fail, rate_limiter, client_key):
     # ---------------------------------------------------------------- patient data
 
     def name_of(med: dict) -> str:
-        return med["brand"] or med["item"].get("name_heard") or ""
+        return display_name({**med["item"], "name_heard": med["brand"] or med["item"].get("name_heard")})
 
     @router.get("/today")
     def today(on: date_type | None = Query(default=None, alias="date"), device: dict = Depends(auth)):

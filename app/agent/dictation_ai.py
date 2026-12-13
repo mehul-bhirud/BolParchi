@@ -46,11 +46,14 @@ PROMPT = (
     "the times of day that were said (morning, afternoon, evening, night, bedtime); before, after or with "
     "food; the number of days; and a short note for anything else (for example \"twice a day\" or "
     "\"when needed\"). The strength said with a name belongs in `strength` (\"Pan 40\" is name Pan, "
-    "strength 40). Only use what was said. Never guess or add a medicine, dose, time or day count. "
+    "strength 40). When a brand and its generic are both said (\"Paracetamol Dolo 650\"), put the brand in "
+    "`name` and the number in `strength`. Only use what was said. Never guess or add a medicine, dose, time or day count. "
     "A dose pattern such as 1-0-1 or 0-0-1 is morning, afternoon, night in that order: put the times it "
     "marks in `slots`, never in `times_per_day`. When a plain count per day is said (\"2 baar\", "
     "\"twice a day\", \"din mein 3 time\"), put it in `times_per_day` as a whole number; a count said for "
-    "\"both\" or \"all\" applies to each medicine. Leave `times_per_day` null when no count was said, and "
+    "\"both\" or \"all\" applies to each medicine, and so does a count said once at the end of a list "
+    "(\"Pan 40 before food and Dolo 650 after food, and it is 2 times a day\") unless it is clearly tied to "
+    "one medicine. Leave `times_per_day` null when no count was said, and "
     "also for \"when needed\", \"if required\" or \"up to N times\" (put those words in the note). "
     "Skip anything that is not a medicine. "
     "Return JSON that matches the schema."
@@ -64,6 +67,12 @@ REVISE_PROMPT = (
     "The patient may fix a name or strength, the amount, unit, times of day, food, days or a note, "
     "or add a medicine. A count per day goes in `times_per_day` and applies to every medicine the "
     "patient names or says \"both\" or \"all\" for. Never guess. Return JSON that matches the schema."
+)
+
+ASKED_NOTE = (
+    " The patient is answering `question_asked`, a question about one medicine, so a short answer such as "
+    "\"one\", \"two times\", \"5 days\" or \"Dolo\" belongs to the medicine and field asked about. "
+    "One answer may also fill other fields or other medicines when the patient says so."
 )
 
 _NO_FILL = re.compile(r"\b(when needed|as needed|if needed|if required|when required|up to|upto|sos|prn)\b"
@@ -178,13 +187,17 @@ def _patch(old: dict, new: dict, changed: list) -> dict:
     return out
 
 
-def revise(settings, items: list, correction: str, drugs: list, client=None) -> list | None:
-    """The list with the patient's spoken correction applied, or None when nothing changed or it failed."""
+def revise(settings, items: list, correction: str, drugs: list, client=None, asked: str | None = None) -> list | None:
+    """The list with the patient's spoken correction applied, or None when nothing changed or it failed.
+
+    `asked` is the question the patient is answering, so a short answer is read for that medicine."""
     if not settings.openrouter_api_key or not (correction or "").strip() or not items:
         return None
-    user = json.dumps({"current_medicines": [_compact(i) for i in items],
-                       "patient_said": correction.strip()[:2000]}, ensure_ascii=False)
-    meds = _ask(settings, REVISE_PROMPT, user, client)
+    body = {"current_medicines": [_compact(i) for i in items], "patient_said": correction.strip()[:2000]}
+    if asked:
+        body["question_asked"] = asked
+    user = json.dumps(body, ensure_ascii=False)
+    meds = _ask(settings, REVISE_PROMPT + (ASKED_NOTE if asked else ""), user, client)
     if not meds or len(meds) < len(items):
         return None
     new_items = _items(meds, drugs)

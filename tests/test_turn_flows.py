@@ -6,7 +6,7 @@ from app.ocr import OcrFailed, fusion
 from tests.turn_support import Rig, pill
 
 RX = "prescription record karna hai"
-DICTATION = "Pan 40 one tablet morning for 5 days"
+DICTATION = "Pan 40 one tablet morning before food for 5 days"
 PHOTO = b"FIXTURE:prescription_two_meds\n"
 CONFLICT_PHOTO = b"FIXTURE:prescription_conflict\n"
 
@@ -20,12 +20,19 @@ def medicines(rig):
     return rig.store.list_medicines(rig.pid)
 
 
+def skip_questions(rig, result):
+    """Say skip to every guided question until the read-back comes."""
+    while result["action"]["type"] == "confirm" and rig.store.pending_get(rig.pid, rig.clock.now())["kind"] == "rx_missing":
+        result = rig.turn("skip")
+    return result
+
+
 def to_readback(rig, photo=PHOTO):
     assert rig.ids(rig.turn(RX)) == ["regimen.speak_now"]
     result = rig.turn(DICTATION, audio=b"RIFFxxxx")
     assert rig.ids(result) == ["regimen.take_photo"]
     assert result["action"]["type"] == "ask_photo" and result["action"]["camera_kind"] == "prescription"
-    return rig.turn(None, event="image", image=photo, mime="image/jpeg")
+    return skip_questions(rig, rig.turn(None, event="image", image=photo, mime="image/jpeg"))
 
 
 def test_yes_to_having_a_photo_opens_the_camera_and_no_saves_from_voice(rig):
@@ -65,6 +72,7 @@ def test_skip_photo_reads_back_voice_only(rig):
 def test_missing_duration_is_saved_ongoing_with_a_note(rig):
     rig.turn(RX)
     rig.turn("Pan 40 one tablet in the morning before food")
+    assert rig.ids(rig.turn("skip")) == ["rx.ask_days"]
     result = rig.turn("skip")
     assert "rx.duration_not_said" in rig.ids(result)
     rig.turn("haan")
@@ -91,9 +99,9 @@ def test_conflicted_days_is_not_also_reported_as_not_said(rig):
 def test_readback_numbers_medicines_continuously(rig):
     rig.turn(RX)
     rig.turn("Pan 40 one tablet morning for 10 days", audio=b"RIFFxxxx")
-    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    result = skip_questions(rig, rig.turn(None, event="image", image=PHOTO, mime="image/jpeg"))
     numbered = [t["text"] for t in result["lines"] if t["text"].startswith("Medicine number")]
-    assert numbered == ["Medicine number one: Pan 40.", "Medicine number two: Calpol."]
+    assert [t.split(".")[0] for t in numbered] == ["Medicine number one: Pan 40", "Medicine number two: Calpol 500 mg"]
 
 
 def test_conflicting_food_reads_in_lower_case_mid_sentence(rig):
@@ -192,7 +200,7 @@ def test_photo_with_only_a_blank_name_reads_back_the_dictated_medicine(rig):
                             "food": None, "duration_days": 3, "notes": None}]}
     rig.ctx.reader = lambda kind, image, mime: blank
     rig.turn(RX)
-    rig.turn("Pan 40 ek goli subah 5 din", audio=b"RIFFxxxx")
+    rig.turn("Pan 40 ek goli subah khane se pehle 5 din", audio=b"RIFFxxxx")
     result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
     assert "regimen.confirm_prompt" in rig.ids(result)
     assert rig.ids(result).count("regimen.readback") == 1
@@ -247,7 +255,7 @@ def test_spoken_correction_at_confirm_is_applied_and_read_back_again(tmp_path):
     rig = to_confirm(tmp_path, [dictated(strength="80", duration_days=7)])
     result = rig.turn("Pan 80 hai aur saat din ke liye")
     assert rig.ids(result)[-1] == "regimen.confirm_prompt" and result["action"]["type"] == "confirm"
-    assert "For 7 days." in [line["text"] for line in result["lines"]]
+    assert "For 7 days." in result["lines"][0]["text"]
     assert medicines(rig) == []
     assert rig.ids(rig.turn("haan")) == ["regimen.saved", "stock.ask_home"]
     saved = medicines(rig)[0]
@@ -314,3 +322,11 @@ def test_a_reply_that_drops_a_medicine_is_not_applied(tmp_path):
     rig.turn("Pan 40 and Dolo 650")
     rig.turn("skip")
     assert rig.ids(rig.turn("Pan 80 hai")) == ["confirm.ask_again"]
+
+
+def test_a_photo_that_fills_every_gap_goes_straight_to_the_save_question(rig):
+    rig.turn(RX)
+    rig.turn("Pan 40 aur Dolo 650")
+    result = rig.turn(None, event="image", image=PHOTO, mime="image/jpeg")
+    assert not [i for i in rig.ids(result) if i.startswith("rx.ask_")]
+    assert rig.ids(result)[-1] == "regimen.confirm_prompt"

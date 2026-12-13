@@ -28,7 +28,7 @@ class Settings:
     # Hosted Indian voices (Sarvam). Empty key = phone voices only, exactly as before.
     sarvam_api_key: str = ""
     tts_speaker: str = "priya"
-    tts_pace: float = 0.95
+    tts_pace: float = 1.1
     # Most characters sent for new audio per day, to protect the free credit. Cached lines cost nothing.
     tts_daily_chars: int = 20000
     reader_model: bool = False
@@ -113,7 +113,7 @@ def load_settings() -> Settings:
         database_url=_env("DATABASE_URL") or _env("POSTGRES_URL"),
         sarvam_api_key=_env("SARVAM_API_KEY"),
         tts_speaker=_env("TTS_SPEAKER") or "priya",
-        tts_pace=min(1.2, max(0.6, _float("TTS_PACE", 0.95))),
+        tts_pace=min(1.2, max(0.6, _float("TTS_PACE", 1.1))),
         tts_daily_chars=int(_float("TTS_DAILY_CHARS", 20000)),
         openrouter_api_key=_env("OPENROUTER_API_KEY"),
         openrouter_base_url=_env("OPENROUTER_BASE_URL") or DEFAULT_BASE_URL,

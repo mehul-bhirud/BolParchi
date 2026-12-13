@@ -22,6 +22,8 @@ def _phrases(words):
 
 _YES = {lang: _phrases(words) for lang, words in _W["yes"].items()}
 _NO = {lang: _phrases(words) for lang, words in _W["no"].items()}
+# Extra yes phrases, counted only where the app is asking whether to save.
+_SAVE = _phrases(_W["save"])
 _NEGATIVE = _phrases(_W["wrong"])
 _QUESTION = {lang: set(tokens(" ".join(_W["question"] + (_W["question_mr"] if lang == "mr" else []))))
              for lang in _YES}
@@ -119,27 +121,30 @@ def _short_yes(toks, phrases):
     return any(ph and len(ph) <= 2 and tuple(toks[:len(ph)]) == ph for ph in phrases)
 
 
-def yes_no(text, lang):
-    """'yes' only for a short plain answer in the language; questions and mixed answers are 'unclear'."""
+def yes_no(text, lang, save=False):
+    """'yes' only for a short plain answer in the language; questions and mixed answers are 'unclear'.
+
+    With `save`, words such as "save it" also count as yes (for the save confirms only)."""
     lang = lang if lang in _YES else "en"
     raw = text or ""
     toks = [t for t in tokens(raw) if t not in _FILLERS]
-    yes, no = _has(toks, _YES[lang]), _has(toks, _NO[lang])
+    yes_words = _YES[lang] + (_SAVE if save else [])
+    yes, no = _has(toks, yes_words), _has(toks, _NO[lang])
     asking = _asking(raw, toks, lang)
     if no and not yes:
         return "no"
     if not yes or no or asking or len(toks) > _MAX_ANSWER or _has(toks, _NEGATIVE):
         return "unclear"
-    if _only_yes(toks, _YES[lang]) or _short_yes(toks, _YES[lang]):
+    if _only_yes(toks, yes_words) or _short_yes(toks, yes_words):
         return "yes"
     return "unclear"
 
 
-def bare_answer(text, lang):
+def bare_answer(text, lang, save=False):
     """True when the whole utterance is yes or no words, with no correction or request after them."""
     lang = lang if lang in _YES else "en"
     toks = [t for t in tokens(text or "") if t not in _FILLERS]
-    return not toks or _only_yes(toks, _YES[lang] + _NO[lang])
+    return not toks or _only_yes(toks, _YES[lang] + _NO[lang] + (_SAVE if save else []))
 
 
 def is_cancel(text, lang):
@@ -183,6 +188,11 @@ def message_kind(toks, language=None):
     if says_well(toks) and _has(toks, _INTENTS["notify_guardian"]):
         return "doing_well"
     return None
+
+
+def slots_in(toks):
+    """Every slot named in the tokens, in day order."""
+    return [slot for slot, phrases in _SLOTS.items() if _has(toks, phrases)]
 
 
 def _slot_in(toks):

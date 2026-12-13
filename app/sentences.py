@@ -1,7 +1,10 @@
 """Sentence assembly. All patient-facing text comes from app/patterns/{lang}.json."""
 import json
 import pathlib
+import re
 import unicodedata
+
+from app.vocab import fold
 
 LANGUAGES = ("hi", "mr", "en", "bn")
 
@@ -85,12 +88,29 @@ def _cap(line):
     return line[:1].upper() + line[1:]
 
 
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def display_name(item):
+    """The medicine's name with its strength when known, for example "Pan 40"; the strength is said once."""
+    name = item.get("name_heard") or item.get("name_matched") or item.get("name_core") or ""
+    strength = (item.get("strength") or "").strip()
+    if not name or not strength:
+        return name
+    number = _NUMBER.search(strength)
+    if number and number.group() in _NUMBER.findall(name):
+        return name
+    if not number and fold(strength) in fold(name):
+        return name
+    return f"{name} {strength}"
+
+
 def medicine_lines(item, lang):
     p = _pat(lang)
     L = p["lines"]
     not_said = set(item.get("not_said") or [])
     n_word = _count_word(p, item.get("n", 1))
-    name = item.get("name_heard") or ""
+    name = display_name(item)
     out = [L["name"].format(n=n_word, name=name) if name else L["number_only"].format(n=n_word)]
 
     if item.get("special"):

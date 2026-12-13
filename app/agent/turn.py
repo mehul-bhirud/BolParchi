@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app import ocr, pipeline, sweeper
-from app.agent import answer, dictation_ai, facts as fact_store, memory, replies, rules, stock_ai, verify
+from app.agent import answer, dictation_ai, facts as fact_store, memory, replies, rules, rx_questions, stock_ai, verify
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
@@ -20,7 +20,9 @@ log = logging.getLogger(__name__)
 PENDING_SECONDS = 300
 FLOW_SECONDS = 900
 # Questions that belong to adding medicines and their stock; nothing else is answered while one is open.
-FLOW_KINDS = ("dictation", "photo_prescription", "confirm_regimen", "stock_entry", "stock_units", "confirm_stock")
+FLOW_KINDS = ("dictation", "photo_prescription", "rx_missing", "confirm_regimen", "stock_entry", "stock_units",
+              "confirm_stock")
+SAVE_KINDS = ("confirm_regimen", "confirm_stock")
 STOCK_KINDS = ("stock_entry", "stock_units", "confirm_stock")
 _DEFAULT_ASK = {"dictation": [("regimen.speak_now", {})], "photo_prescription": [("regimen.take_photo", {})],
                 "stock_entry": [("stock.ask_home", {})]}
@@ -305,9 +307,10 @@ class _Turn:
         if self._holds_step(pending):
             return self._hold(pending)
         if kind in YES_NO_KINDS:
-            answer = rules.yes_no(self.text, self.lang)
+            save = kind in SAVE_KINDS
+            answer = rules.yes_no(self.text, self.lang, save=save)
             if (kind == "confirm_regimen" and answer in ("yes", "no")
-                    and not rules.bare_answer(self.text, self.lang) and self._revise(payload)):
+                    and not rules.bare_answer(self.text, self.lang, save=save) and self._revise(payload)):
                 return
             if kind == "confirm_regimen" and answer == "no" and self.ctx.settings.openrouter_api_key:
                 return self._ask_change(payload)
@@ -321,7 +324,7 @@ class _Turn:
                 return self.say("confirm.ask_again")
             return self._answer(kind, payload, answer == "yes")
         handler = {"dictation": self._dictation, "photo_prescription": self._photo_prescription,
-                   "photo_pack": self._photo_pack, "units": self._units,
+                   "rx_missing": self._rx_missing, "photo_pack": self._photo_pack, "units": self._units,
                    "stock_entry": self._stock_entry, "stock_units": self._stock_units}[kind]
         handler(payload)
 
@@ -754,16 +757,54 @@ class _Turn:
             return self.say("regimen.opening_camera")
         else:
             return self.say("regimen.take_photo")
-        mark = (len(self.lines), len(self.reply_ids))
         try:
-            items = fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]
-            self._readback_lines(items)
+            items = [rx_questions.refresh(i) for i in fusion.fuse(voice_items, medicines, self.ctx.drugs)["items"]]
         except Exception as e:
             log.warning("prescription photo fusion failed: %s", type(e).__name__)
-            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
             return self.say("ocr.failed")
-        if self.claim(mark):
-            self.open_pending("confirm_regimen", {"items": items}, ask=[("regimen.confirm_prompt", {})])
+        if self.claim():
+            self._ask_or_readback(items, [])
+
+    def _ask_or_readback(self, items, asked):
+        """Ask the next missing piece, or read the list back and ask to save when nothing is left."""
+        step = rx_questions.next_question(items, asked)
+        if step is None:
+            self._readback_lines(items)
+            return self.open_pending("confirm_regimen", {"items": items}, ask=[("regimen.confirm_prompt", {})])
+        index, field = step
+        reply_id, fields = rx_questions.question(items[index], field)
+        self.open_pending("rx_missing", {"items": items, "asked": [*asked, rx_questions.key(index, field)],
+                                         "cur": [index, field]}, ask=[(reply_id, fields)])
+        self.say(reply_id, **fields)
+
+    def _rx_missing(self, payload):
+        """Read the answer to the open question, then ask the next gap or read the list back."""
+        items, asked = payload["items"], payload["asked"]
+        index, field = payload["cur"]
+        if not self.text:
+            return self._reask(self.pending)
+        skipped = rules.is_skip(self.text, self.lang) or (
+            rules.yes_no(self.text, self.lang) == "no" and rules.bare_answer(self.text, self.lang))
+        new = items if skipped else self._apply_answer(items, index, field)
+        if new is None:
+            # A question or request is held; an answer with nothing usable leaves the field missing.
+            if self._off_topic():
+                return self._hold(self.pending)
+            new = items
+        if self.claim():
+            self._ask_or_readback(new, asked)
+
+    def _apply_answer(self, items, index, field):
+        """The items with the answer applied: the agent model first when keyed, then rules; None if nothing."""
+        if self.ctx.settings.openrouter_api_key:
+            asked = rx_questions.english(items[index], field)
+            revised = dictation_ai.revise(self.ctx.settings, items, self.text, self.ctx.drugs,
+                                          client=self.ctx.llm_client, asked=asked)
+            filled = rx_questions.fill_gaps(items, [rx_questions.refresh(i) for i in revised or []])
+            if filled:
+                return filled
+        found = rx_questions.apply_rules(items, index, field, self.text, self.lang, self.ctx.drugs)
+        return rx_questions.fill_gaps(items, found) if found else None
 
     def _read(self, kind):
         reader = self.ctx.reader or ocr.get_reader(self.ctx.settings, client=self.ctx.ocr_client)
@@ -782,10 +823,15 @@ class _Turn:
                 self.say("regimen.conflict", item=item)
             if "photo_only" in flags:
                 self.say("regimen.photo_only", item=item)
+            gaps = []
             if not schedule.is_schedulable(item) and not item.get("conflicts"):
-                self.say("regimen.ask_doctor", item=item)
+                gaps = rx_questions.blocking(item)
+                if gaps:
+                    self.say("regimen.still_missing", item=item, missing=gaps)
+                else:
+                    self.say("regimen.ask_doctor", item=item)
             said_days = any(c["field"] == "duration_days" for c in item.get("conflicts") or [])
-            if "duration_missing" in flags and not said_days:
+            if "duration_missing" in flags and not said_days and not gaps:
                 self.say("rx.duration_not_said", item=item)
         self.say("regimen.confirm_prompt")
 

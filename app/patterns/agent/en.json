@@ -91,7 +91,7 @@
     "not_allowed": "Sorry, this is not available for you.",
     "ocr.failed": "I could not read the photo. Try again or say cancel.",
     "pair.code_shown": "Your pairing code is {code}.",
-    "rx.duration_not_said": "{name}: the number of days was not said. Please ask your doctor how long to take it.",
+    "rx.duration_not_said": "For {name} I do not know how many days, so the reminders will keep going.",
     "stop.confirm_prompt": "Stop {name}? Say yes or no.",
     "stop.done": "{name} is stopped.",
     "alert.missed_doses": "{missed} doses missed and {not_confirmed} not confirmed in the last two days.",
@@ -109,6 +109,24 @@
     "notify.ask_what": "What should I tell them? Say: I am well, I feel unwell, my medicine ran out, or I need help.",
     "answer.ask_doctor": "I do not have a safe answer for that. Please ask your doctor or pharmacist.",
     "answer.offer_family": "Shall I tell your family you have a question? Say yes or no.",
-    "answer.which_medicine": "Which medicine do you mean? Please say its name."
+    "answer.which_medicine": "Which medicine do you mean? Please say its name.",
+    "rx.ask_name": "Which medicine is {name}? Say the name on the strip.",
+    "rx.ask_name_options": {
+      "line": "Is it {options}?",
+      "join": "or"
+    },
+    "rx.ask_amount": "How much {name} each time? For example one tablet.",
+    "rx.ask_times": "When do you take {name}? Morning, afternoon, evening, night, or how many times a day?",
+    "rx.ask_days": "For how many days do you take {name}? Or say keep going.",
+    "rx.ask_food": "Do you take {name} before food or after food? Or say it doesn't matter.",
+    "regimen.still_missing": {
+      "line": "For {name} I still need {what}, so no reminder yet.",
+      "what": {
+        "name": "which medicine it is",
+        "amount": "how much to take",
+        "times": "when to take it"
+      },
+      "join": "and"
+    }
   }
 }

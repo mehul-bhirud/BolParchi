@@ -5,8 +5,10 @@
   "steps": [
     {"do": "turn", "device": "me", "say": "प्रिस्क्रिप्शन",
      "expect": {"reply_ids": ["regimen.speak_now"]}},
-    {"do": "turn", "device": "me", "say": "Pan 40 एक गोली सुबह और रात",
+    {"do": "turn", "device": "me", "say": "Pan 40 एक गोली सुबह और रात खाने से पहले",
      "expect": {"reply_ids": ["regimen.take_photo"]}},
+    {"do": "turn", "device": "me", "say": "छोड़ो",
+     "expect": {"reply_ids": ["rx.ask_days"]}},
     {"do": "turn", "device": "me", "say": "छोड़ो",
      "expect": {"reply_ids_include": ["regimen.readback", "rx.duration_not_said", "regimen.confirm_prompt"]}},
     {"do": "turn", "device": "me", "say": "हाँ",

@@ -32,6 +32,13 @@ _REQUIRED = {
     "regimen.saved": (),
     "regimen.cancelled": (),
     "regimen.what_to_change": (),
+    "regimen.still_missing": ("item", "missing"),
+    "rx.ask_name": ("item",),
+    "rx.ask_name_options": ("item", "options"),
+    "rx.ask_amount": ("item",),
+    "rx.ask_times": ("item",),
+    "rx.ask_days": ("item",),
+    "rx.ask_food": ("item",),
     "stock.take_pack_photo": (),
     "stock.ask_count": (),
     "stock.readback": ("item", "count"),
@@ -104,7 +111,7 @@ def _agent(lang):
 
 
 def _name(item):
-    name = item.get("name_heard") or item.get("name_matched") or item.get("name_core")
+    name = sentences.display_name(item)
     if not name:
         raise ValueError("item has no name")
     return name
@@ -171,6 +178,11 @@ def _stock_status(a, lang, f):
     return out or [a["empty"]]
 
 
+def _join(parts, word):
+    """"a, b or c" with the language's own joining word."""
+    return parts[0] if len(parts) < 2 else f"{', '.join(parts[:-1])} {word} {parts[-1]}"
+
+
 def _with_items(head, items, lang, tail=None):
     out = [head]
     for item in items:
@@ -196,7 +208,12 @@ def _compose(rid, a, lang, f):
         head = a["head"].format(slot=_slot(_agent(lang), f["slot"]))
         return _with_items(head, f["items"], lang, a["tail"])
     if rid == "regimen.readback":
-        return sentences.medicine_lines(f["item"], lang)
+        return [" ".join(sentences.medicine_lines(f["item"], lang))]
+    if rid == "regimen.still_missing":
+        what = _join([a["what"][m] for m in f["missing"]], a["join"])
+        return [a["line"].format(name=_name(f["item"]), what=what)]
+    if rid == "rx.ask_name_options":
+        return [a["line"].format(options=_join(f["options"], a["join"]))]
     if rid == "regimen.conflict":
         return _conflict(a, lang, f)
     if rid == "stock.readback":

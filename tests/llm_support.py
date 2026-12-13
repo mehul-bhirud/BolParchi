@@ -24,3 +24,29 @@ def client_for(body=None, status=200, raises=None):
         return httpx.Response(status, json=body)
 
     return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+def chat_body(obj):
+    """An OpenRouter chat reply whose content is `obj` as JSON."""
+    return {"choices": [{"message": {"role": "assistant", "content": json.dumps(obj)}, "finish_reason": "stop"}]}
+
+
+_START_RX = {"action": {"tool": "start_prescription", "medicine_ids": [], "slot": None, "time": None,
+                        "taken": None, "kind": None},
+             "free_text": None, "fact_ids": [], "medicine_refs": [], "clinical": False}
+
+
+def client_script(*objs):
+    """A fake OpenRouter that answers its dictation and revise calls in order with each object.
+
+    The router call that picks the prescription tool is answered apart, and every request is recorded."""
+    seen, queue = [], list(objs)
+
+    def handler(request):
+        body = json.loads(request.content)
+        if body["response_format"]["json_schema"]["name"] == "answer":
+            return httpx.Response(200, json=chat_body(_START_RX))
+        seen.append(body)
+        return httpx.Response(200, json=chat_body(queue.pop(0)))
+
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen

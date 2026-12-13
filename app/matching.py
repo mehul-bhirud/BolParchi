@@ -3,6 +3,7 @@
 import copy
 import csv
 import difflib
+import re
 
 from app.vocab import fold
 
@@ -102,9 +103,59 @@ def _match(out, drugs):
         _add_flag(out, "name_unmatched")
 
 
+_NUMBER = re.compile(r"^\d+(?:\.\d+)?(?:mg|mcg|ml|g)?$", re.I)
+_STRENGTH_UNITS = ("mg", "mcg", "ml", "g")
+
+
+def _generic_words(drug):
+    return {_norm(w) for w in re.split(r"[^\w]+", drug["generic"] or "") if w}
+
+
+def _combined(out, drugs):
+    """A several-word unmatched name such as "Paracetamol Dolo 650": take the one brand among its words
+    when the rest is that brand's generic or a strength. Two different brands stay ambiguous."""
+    words = (out["name_core"] or "").split()
+    if out["match_status"] != "unmatched" or len(words) < 2:
+        return
+    found = []
+    for size in (1, 2):
+        for start in range(len(words) - size + 1):
+            if _NUMBER.match(words[start]):
+                continue
+            probe = copy.deepcopy(out)
+            probe["name_core"] = " ".join(words[start:start + size])
+            probe["flags"] = []
+            _match(probe, drugs)
+            if probe["match_status"] == "matched":
+                found.append((start, start + size, probe["name_matched"]))
+    found = [f for f in found if not any(o is not f and o[0] <= f[0] and f[1] <= o[1] and o != f for o in found)]
+    brands = list(dict.fromkeys(f[2] for f in found))
+    if len(brands) >= 2:
+        _set_unmatched(out, "ambiguous", brands[:MAX_OPTIONS])
+        out["flags"] = [f for f in out["flags"] if f != "name_unmatched"]
+        _add_flag(out, "name_ambiguous")
+        return
+    if len(brands) != 1:
+        return
+    start, end, brand = found[0]
+    drug = next(d for d in drugs if d["brand"] == brand)
+    rest = words[:start] + words[end:]
+    if not all(_NUMBER.match(w) or w.lower() in _STRENGTH_UNITS or _norm(w) in _generic_words(drug) for w in rest):
+        return
+    number = next((w for w in rest if _NUMBER.match(w)), None)
+    unit = next((w for w in rest[rest.index(number) + 1:][:1] if w.lower() in _STRENGTH_UNITS), None) if number else None
+    number = f"{number} {unit}" if unit else number
+    _set_matched(out, drug)
+    out["flags"] = [f for f in out["flags"] if f != "name_unmatched"]
+    out["name_heard"] = out["name_core"] = brand
+    if number and not out.get("strength"):
+        out["strength"] = number
+
+
 def match_item(item, drugs):
     out = copy.deepcopy(item)
     _match(out, drugs)
+    _combined(out, drugs)
     if out["amount"] is not None and out["unit"] is None:
         _add_flag(out, "unit_missing")
     return out
