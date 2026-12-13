@@ -180,7 +180,9 @@
   "कशासाठी",
   "कशाला"
  ],
- "question_mr": ["का"],
+ "question_mr": [
+  "का"
+ ],
  "question_lead": [
   "is",
   "are",
@@ -357,7 +359,19 @@
    "नवीन प्रिस्क्रिप्शन",
    "পর্চি",
    "প্রেসক্রিপশন রেকর্ড",
-   "নতুন প্রেসক্রিপশন"
+   "নতুন প্রেসক্রিপশন",
+   "doctor ne dawai di",
+   "doctor ne dawai likhi",
+   "doctor ne dawaai di",
+   "doctor ne goli di",
+   "doctor ने दवाई",
+   "डॉक्टर ने दवाई",
+   "doctor ने दवा",
+   "डॉक्टर ने दवा",
+   "doctor gave me medicine",
+   "doctor gave me medicines",
+   "डॉक्टरांनी औषध",
+   "ডাক্তার ওষুধ দিয়েছে"
   ],
   "stock_status": [
    "stock",
@@ -478,10 +492,28 @@
   ]
  },
  "rules_only": {
-  "intents": ["start_prescription", "start_add_stock", "stock_status", "day_schedule", "help", "adherence_summary", "what_now"],
+  "intents": [
+   "start_prescription",
+   "start_add_stock",
+   "stock_status",
+   "day_schedule",
+   "help",
+   "adherence_summary",
+   "what_now"
+  ],
   "max_tokens": 8
  },
- "follow_up": ["and", "also", "aur", "और", "ani", "आणि", "ar", "আর", "আরও"],
+ "follow_up": [
+  "and",
+  "also",
+  "aur",
+  "और",
+  "ani",
+  "आणि",
+  "ar",
+  "আর",
+  "আরও"
+ ],
  "day_shift": [
   "tomorrow",
   "yesterday",

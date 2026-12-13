@@ -117,6 +117,8 @@ def test_set_slot_time_reads_hour_against_slot(text, slot, time):
     ("parchi record karni hai", "start_prescription"),
     ("nayi parchi record karo", "start_prescription"),
     ("doctor ki parchi", "start_prescription"),
+    ("mere ko doctor ne dawai di hai", "start_prescription"),
+    ("मेरे को doctor ने दवाई दी है Pan 40", "start_prescription"),
     ("record kar lo", "start_prescription"),
     ("new prescription", "start_prescription"),
     ("मुझे पर्ची रिकॉर्ड करनी है", "start_prescription"),

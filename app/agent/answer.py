@@ -140,6 +140,18 @@ def valid(obj, role, medicine_ids, fact_ids):
             and isinstance(obj["clinical"], bool))
 
 
+def _drop_unknown_refs(obj, medicine_ids, fact_ids):
+    """Keep a good answer when the model also listed names or ids we do not hold; references are never spoken."""
+    if not isinstance(obj, dict):
+        return
+    for key, allowed in (("medicine_refs", medicine_ids), ("fact_ids", fact_ids)):
+        if isinstance(obj.get(key), list):
+            obj[key] = [v for v in obj[key] if isinstance(v, str) and v in allowed]
+    action = obj.get("action")
+    if isinstance(action, dict) and isinstance(action.get("medicine_ids"), list):
+        action["medicine_ids"] = [v for v in action["medicine_ids"] if isinstance(v, str) and v in medicine_ids]
+
+
 def fallback(transcript, lang, role, medicines):
     """The rules router's choice shaped like a model answer: an action, no text, no facts."""
     choice = rules.route(transcript, lang, role, medicines)
@@ -182,6 +194,7 @@ def answer(settings, transcript, role, lang, medicines, signals, memory, facts, 
     except (TypeError, ValueError):
         log.warning("answer reply was not JSON")
         return fallback(transcript, lang, role, medicines)
+    _drop_unknown_refs(obj, set(ids), set(fact_ids))
     if not valid(obj, role, set(ids), set(fact_ids)):
         log.warning("answer reply missed the schema")
         return fallback(transcript, lang, role, medicines)

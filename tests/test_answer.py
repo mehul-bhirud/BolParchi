@@ -53,8 +53,6 @@ def test_guardian_schema_omits_tools_the_role_may_not_use():
 @pytest.mark.parametrize("bad", [
     {**GOOD, "extra": 1},
     {**GOOD, "clinical": "yes"},
-    {**GOOD, "fact_ids": ["metformin.uses"]},
-    {**GOOD, "medicine_refs": ["m-unknown"]},
     {**GOOD, "free_text": 5},
     {**GOOD, "action": {"tool": "log_dose", "medicine_ids": [], "slot": "dawn", "time": None,
                         "taken": True, "kind": None}},
@@ -66,6 +64,21 @@ def test_schema_misses_fall_back_to_the_rules(bad):
     result, _ = run(reply(bad))
     assert result["free_text"] is None and result["fact_ids"] == [] and result["clinical"] is False
     assert result["action"]["tool"] == rules.route(ASK, "en", "patient", MEDS)["tool"]
+
+
+@pytest.mark.parametrize("extra", [
+    {"fact_ids": ["pantoprazole.uses", "metformin.uses"]},
+    {"medicine_refs": ["m-pan-1", "Pan 40", "Paracetamol"]},
+    {"action": {"tool": "start_prescription", "medicine_ids": ["Pan 40"], "slot": None, "time": None,
+                "taken": None, "kind": None}},
+])
+def test_unknown_references_are_dropped_and_the_answer_kept(extra):
+    result, _ = run(reply({**GOOD, **extra}))
+    assert result["fact_ids"] == [f for f in result["fact_ids"] if f in FACTS["m-pan-1"]]
+    assert result["medicine_refs"] in (["m-pan-1"], [])
+    assert result["free_text"] == "Happy to help."
+    if "action" in extra:
+        assert result["action"]["tool"] == "start_prescription" and result["action"]["medicine_ids"] == []
 
 
 @pytest.mark.parametrize("body,kwargs", [
