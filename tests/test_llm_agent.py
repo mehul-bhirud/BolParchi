@@ -64,7 +64,7 @@ def test_request_is_strict_and_forces_one_tool():
     _, seen = choose(call("what_now", {"chat_line": None}))
     body = seen[0]
     assert body["model"] == "anthropic/claude-haiku-5.5"
-    assert body["tool_choice"] == "required" and body["parallel_tool_calls"] is False
+    assert body["tool_choice"] == "auto" and "parallel_tool_calls" not in body
     assert body["provider"] == {"require_parameters": True}
     assert body["tools"] and all(t["type"] == "function" and t["function"]["strict"] is True
                                  and t["function"]["parameters"]["additionalProperties"] is False

@@ -144,7 +144,7 @@ When audio and `SARVAM_API_KEY` are both present, the server calls Sarvam `saara
 
 ### 6.3 Understanding the request
 
-With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `required` with `parallel_tool_calls` false and `provider.require_parameters` true, so exactly one tool call comes back. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
+With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `auto` and `provider.require_parameters` true, the prompt asks for exactly one tool call, and a reply with no call or several calls falls back to the rules router. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
 
 | Tool | Who may use it | What it does |
 |---|---|---|

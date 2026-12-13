@@ -1,10 +1,13 @@
 """Picks one tool for a transcript with OpenRouter tool calling; any doubt falls back to the rules router."""
 import json
+import logging
 import re
 
 from app import openrouter
 from app.agent import rules
 from app.domain.schedule import SLOTS
+
+log = logging.getLogger(__name__)
 
 _CHAT = {"type": ["string", "null"], "description": "Optional short friendly sentence with no numbers and no medicine names."}
 _SLOT = {"type": "string", "enum": list(SLOTS)}
@@ -31,7 +34,7 @@ _TOOLS = {
 }
 
 _SYSTEM = (
-    "You route a spoken request about medicines to exactly one tool. Never answer in text. "
+    "You route a spoken request about medicines to exactly one tool. Always call exactly one tool and never answer in text. "
     "Never put a medicine name, a number, a dose or a time in chat_line. "
     "Caller role: {role}. Spoken language code: {language}. Medicine ids on file: {ids}.")
 
@@ -109,17 +112,18 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
                                                          ids=", ".join(sorted(ids)) or "none")},
             {"role": "user", "content": transcript}],
         "tools": _tool_defs(role),
-        "tool_choice": "required",
-        "parallel_tool_calls": False,
+        "tool_choice": "auto",
         "provider": {"require_parameters": True},
     }
     try:
         message = openrouter.chat(settings.openrouter_api_key, settings.openrouter_base_url, payload,
                                   client=client)
-    except openrouter.OpenRouterError:
+    except openrouter.OpenRouterError as e:
+        log.warning("agent model call failed: %s", e)
         return _fallback(transcript, language, role, medicines)
     choice = _parse(message, role, ids)
     if choice is None:
+        log.warning("agent reply had no usable tool call")
         return _fallback(transcript, language, role, medicines)
     return _grounded(choice, transcript, medicines)
 
