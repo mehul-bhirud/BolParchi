@@ -393,7 +393,11 @@ class _Turn:
         said = self.reply_ids[mark[1]:]
         nothing = bool(said) and set(said) <= _NOTHING
         solo = self.opened or self.interrupting or self._foreign_pending_open() or self.role != "patient"
-        if checked["ask_doctor"] and mem["needs_context"]:
+        if bool(said) and not nothing:
+            # The action gave a real answer, so no doctor, family or which-medicine line.
+            checked = {**checked, "ask_doctor": False, "offer_family": False}
+            fixed = []
+        elif checked["ask_doctor"] and mem["needs_context"]:
             checked = {**checked, "ask_doctor": False, "offer_family": False}
             fixed = ["answer.which_medicine"]
         else:
