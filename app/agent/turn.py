@@ -1,5 +1,6 @@
 """One conversational turn: pending answer, unconfirmed dose question, or intent handler."""
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import re
 import unicodedata
@@ -554,11 +555,12 @@ class _Turn:
         self.say("what_now.next", slot=slot, items=items)
 
     def _day_schedule(self, args, tool):
-        rows = self.store.ensure_doses(self.pid, self.today)
         only = args.get("slot")
         if not only:
-            self.say("day.header")
-        for slot in (only,) if only else schedule.SLOTS:
+            # Patients want the next dose, not the whole day read out.
+            return self._what_now(args, tool)
+        rows = self.store.ensure_doses(self.pid, self.today)
+        for slot in (only,):
             mine = [d for d in rows if d["slot"] == slot and d["status"] != "skipped"]
             self.say("day.slot", slot=slot, items=self.items_of(mine))
 
@@ -918,10 +920,17 @@ class _Turn:
                 count = float(entry["count"])
                 self.store.stock_change(mid, count - (self.store.stock_get(mid) or 0) if sets else count,
                                         "pack", self.now)
-                self.say("stock.saved", item=self.item(mid))
+                self.say("stock.saved", item=self.item(mid), count=self.store.stock_get(mid) or 0)
                 saved = True
         if not saved:
-            self.say("stock.skipped")
+            return self.say("stock.skipped")
+        # Medicines of this step that still have no stock are asked for, so none is left unsaid.
+        left = [i for i in self._open_ids(payload) if not self.store.stock_get(i)
+                and stock_rules.is_countable(self.meds[i]["item"])]
+        if left:
+            fields = {"items": [self.item(i) for i in left]}
+            self.open_pending("stock_entry", {"medicine_ids": left}, ask=[("stock.ask_rest", fields)])
+            self.say("stock.ask_rest", **fields)
 
     # ------------------------------------------------------------ stock step
 
@@ -1000,10 +1009,18 @@ class _Turn:
         reader = self.ctx.reader or ocr.get_reader(self.ctx.settings, client=self.ctx.ocr_client)
         self.ocr_used = self.ctx.settings.ocr_provider
         found, missed, failed = {}, 0, False
-        for data, mime in images:
+        unique = list({hashlib.sha256(data).hexdigest(): (data, mime) for data, mime in images}.values())
+
+        def read_one(photo):
             try:
-                pack = ocr.read_image("pack", data, mime or "image/jpeg", reader)
+                return ocr.read_image("pack", photo[0], photo[1] or "image/jpeg", reader)
             except ocr.OcrFailed:
+                return None
+
+        with ThreadPoolExecutor(max_workers=max(1, len(unique))) as pool:
+            packs = list(pool.map(read_one, unique))
+        for pack in packs:
+            if pack is None:
                 failed = True
                 continue
             hit = self._match_pack(pack)

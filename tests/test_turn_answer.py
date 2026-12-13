@@ -156,7 +156,7 @@ def test_day_schedule_with_a_slot_the_caller_said_speaks_only_that_slot(tmp_path
 def test_day_schedule_slot_the_caller_did_not_say_is_ignored(tmp_path):
     model = Model(obj(act("day_schedule", slot="evening")))
     rig, _ = make_rig(tmp_path, "en", model)
-    assert rig.ids(rig.turn("what do I take today?"))[0] == "day.header"
+    assert rig.ids(rig.turn("what do I take today?"))[0].startswith("what_now.")
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)

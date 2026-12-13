@@ -226,6 +226,7 @@ def test_several_photos_in_one_turn_are_counted_per_medicine_with_expiry(tmp_pat
     packs = {b"pan": {"brand": "Pan", "strength": None, "units_per_pack": 15, "expiry": "2027-03"},
              b"dolo": {"brand": "Dolo", "strength": None, "units_per_pack": 10, "expiry": None},
              b"other": {"brand": "Zzzq", "strength": None, "units_per_pack": 10, "expiry": None}}
+    packs[b"pan2"] = packs[b"pan"]
 
     def reader(kind, image, mime):
         if image not in packs:
@@ -240,7 +241,7 @@ def test_several_photos_in_one_turn_are_counted_per_medicine_with_expiry(tmp_pat
                                                "source": "voice"}], api.clock.now().date())[0]
             for n in ("Pan", "Dolo")}
     assert api.turn("patient", "stock add karna hai").json()["action"]["type"] == "ask_stock"
-    body = api.turn("patient", None, event="image", images=[b"pan", b"pan", b"dolo", b"other", b"broken"]).json()
+    body = api.turn("patient", None, event="image", images=[b"pan", b"pan2", b"pan", b"dolo", b"other", b"broken"]).json()
     assert body["debug"]["reply_ids"] == ["stock.no_match", "ocr.failed", "stock.readback_line",
                                           "stock.readback_line", "stock.confirm_prompt"]
     assert any("2027-03" in line["text"] for line in body["lines"])

@@ -178,7 +178,7 @@ def test_role_limits_and_guardian_tools(rig):
 
 def test_day_and_stock_status(rig):
     rig.seed()
-    assert rig.ids(rig.turn("aaj ka schedule")) == ["day.header"] + ["day.slot"] * 4
+    assert rig.ids(rig.turn("aaj ka schedule"))[0].startswith("what_now.")
     assert rig.ids(rig.turn("dawai ka stock")) == ["stock.status"]
 
 

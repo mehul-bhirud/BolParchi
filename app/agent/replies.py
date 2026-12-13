@@ -42,7 +42,8 @@ _REQUIRED = {
     "stock.take_pack_photo": (),
     "stock.ask_count": (),
     "stock.readback": ("item", "count"),
-    "stock.saved": ("item",),
+    "stock.saved": ("item", "count"),
+    "stock.ask_rest": ("items",),
     "stock.status": ("entries",),
     "stock.not_counted": ("item",),
     "stock.no_match": (),
@@ -227,6 +228,10 @@ def _compose(rid, a, lang, f):
         if f.get("expiry"):
             out.append(a["expiry"].format(expiry=f["expiry"]))
         return out
+    if rid == "stock.saved":
+        return [a.format(name=_name(f["item"]), count=_num(lang, f["count"]))]
+    if rid == "stock.ask_rest":
+        return [a.format(names=_join([_name(i) for i in f["items"]], _agent(lang)["replies"]["regimen.still_missing"]["join"]))]
     if rid == "stock.status":
         return _stock_status(a, lang, f)
     if rid == "adherence.summary":

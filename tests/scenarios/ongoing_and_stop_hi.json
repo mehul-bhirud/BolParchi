@@ -17,7 +17,7 @@
     {"do": "turn", "device": "me", "say": "छोड़ो",
      "expect": {"reply_ids": ["stock.skipped"], "action": "none"}},
     {"do": "turn", "device": "me", "at": "08:05", "say": "आज की दवाई",
-     "expect": {"reply_ids_include": ["day.header", "day.slot"]},
+     "expect": {"intent": "day_schedule"},
      "facts": {"pan_night_today": "pending"}},
     {"do": "turn", "device": "me", "at": "08:10", "say": "Pan बंद करो",
      "expect": {"reply_ids": ["stop.confirm_prompt"], "action": "confirm"},

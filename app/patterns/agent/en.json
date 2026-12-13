@@ -62,7 +62,7 @@
       "expiry": "The pack expires on {expiry}.",
       "tail": "Say yes or no."
     },
-    "stock.saved": "Stock updated for {name}.",
+    "stock.saved": "{name}: {count} at home now.",
     "stock.status": {
       "entry": "{name}: about {days} days left.",
       "unknown": "{name}: no stock added yet.",
@@ -77,7 +77,7 @@
     "stock.ask_strip_size": "How many tablets are in one strip of {name}? Say the number.",
     "stock.not_caught": "I could not tell how much you have.",
     "stock.readback_line": {
-      "line": "Add {count} to {name}.",
+      "line": "{name}: {count} at home.",
       "expiry": "The pack expires on {expiry}."
     },
     "stock.confirm_prompt": "Shall I save this stock? Say yes or no.",
@@ -127,6 +127,7 @@
         "times": "when to take it"
       },
       "join": "and"
-    }
+    },
+    "stock.ask_rest": "{names} has no stock yet. Say how much you have, or send a photo of the pack. Say skip if you do not know."
   }
 }
