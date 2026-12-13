@@ -3,13 +3,18 @@ import json
 import logging
 import re
 
+import httpx
+
 from app import openrouter, sentences
-from app.agent import llm_agent, rules
+from app.agent import rules
 from app.domain.schedule import SLOTS
 
 log = logging.getLogger(__name__)
 
-AGENT_TIMEOUT = llm_agent.AGENT_TIMEOUT
+# Fail over to the rules router when the model has not replied in about 4 s.
+AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
+TOOLS = ("what_now", "day_schedule", "log_dose", "start_prescription", "start_add_stock", "stock_status",
+         "adherence_summary", "notify_guardian", "set_slot_time", "stop_medicine", "help", "not_understood")
 MAX_TOKENS = 400
 MAX_FREE_TEXT = 160
 HISTORY = 6
@@ -38,7 +43,7 @@ def _ids(values):
 
 def build_schema(role, medicine_ids, fact_ids):
     """The strict response schema; tools are those the role may use, ids are enums when any exist."""
-    tools = [t for t in llm_agent._TOOLS if rules.allowed(role, t)]
+    tools = [t for t in TOOLS if rules.allowed(role, t)]
     action = {
         "type": "object",
         "properties": {
@@ -109,7 +114,7 @@ def _is_ids(value, allowed):
 def _action_ok(action, role, ids):
     if not isinstance(action, dict) or set(action) != set(_ACTION_KEYS):
         return False
-    if action["tool"] not in llm_agent._TOOLS or not rules.allowed(role, action["tool"]):
+    if action["tool"] not in TOOLS or not rules.allowed(role, action["tool"]):
         return False
     if not _is_ids(action["medicine_ids"], ids):
         return False

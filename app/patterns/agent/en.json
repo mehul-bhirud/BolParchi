@@ -96,6 +96,7 @@
     "notify.already_sent": "I told your family a few minutes ago.",
     "notify.ask_what": "What should I tell them? Say: I am well, I feel unwell, my medicine ran out, or I need help.",
     "answer.ask_doctor": "I do not have a safe answer for that. Please ask your doctor or pharmacist.",
-    "answer.offer_family": "Shall I tell your family you have a question? Say yes or no."
+    "answer.offer_family": "Shall I tell your family you have a question? Say yes or no.",
+    "answer.which_medicine": "Which medicine do you mean? Please say its name."
   }
 }

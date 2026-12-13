@@ -65,6 +65,7 @@ _REQUIRED = {
     "alert.words": ("words",),
     "answer.ask_doctor": (),
     "answer.offer_family": (),
+    "answer.which_medicine": (),
 }
 
 

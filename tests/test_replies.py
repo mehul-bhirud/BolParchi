@@ -48,5 +48,5 @@ def test_unknown_id_and_missing_field_fail():
 
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_answer_lines_carry_no_digit(lang):
-    for rid in ("answer.ask_doctor", "answer.offer_family"):
+    for rid in ("answer.ask_doctor", "answer.offer_family", "answer.which_medicine"):
         assert not any(unicodedata.category(c) == "Nd" for line in replies.build(rid, lang) for c in line)

@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from app.agent import answer as answer_mod, facts, rules
-from tests.test_llm_agent import MEDS, client_for, settings
+from tests.llm_support import MEDS, client_for, settings
 
 ASK = "what is Pan for"
 FACTS = {"m-pan-1": facts.ids_for(["Pantoprazole"])}
