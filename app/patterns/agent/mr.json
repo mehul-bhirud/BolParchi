@@ -64,6 +64,7 @@
     "stock.saved": "{name} चा साठा वाढला.",
     "stock.status": {
       "entry": "{name}: सुमारे {days} दिवस पुरेल.",
+      "unknown": "{name}: अजून साठा जोडलेला नाही.",
       "not_counted": "{name}: मोजले जात नाही.",
       "empty": "मोजण्यासाठी कोणतेही औषध नाही."
     },

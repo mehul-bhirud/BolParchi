@@ -349,6 +349,9 @@ class _Turn:
             if not m["active"]:
                 continue
             units = self.store.stock_get(m["id"])
+            if units is not None and not any(e["delta"] > 0 for e in self.store.stock_events(m["id"])):
+                entries.append({"item": m["item"], "days": None, "unknown": True})
+                continue
             days = stock_rules.days_left(units, m["item"]) if units is not None else None
             entries.append({"item": m["item"], "days": days})
         self.say("stock.status", entries=entries)

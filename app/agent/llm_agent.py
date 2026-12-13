@@ -34,8 +34,9 @@ _TOOLS = {
 }
 
 _SYSTEM = (
-    "You route a spoken request about medicines to exactly one tool. Always call exactly one tool and never answer in text. "
-    "Never put a medicine name, a number, a dose or a time in chat_line. "
+    "You route a spoken request about medicines. Always call exactly one tool and never answer in text. "
+    "chat_line is only a short friendly acknowledgement, written in the language whose code is {language}; "
+    "it never states what was done, said, sent or found, and never holds a medicine name, a number, a dose or a time. "
     "Caller role: {role}. Spoken language code: {language}. Medicine ids on file: {ids}.")
 
 

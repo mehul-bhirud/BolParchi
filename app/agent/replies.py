@@ -141,7 +141,9 @@ def _stock_status(a, lang, f):
     out = []
     for e in f["entries"]:
         name = _name(e["item"])
-        if e.get("days") is None:
+        if e.get("unknown"):
+            out.append(a["unknown"].format(name=name))
+        elif e.get("days") is None:
             out.append(a["not_counted"].format(name=name))
         else:
             out.append(a["entry"].format(name=name, days=_num(lang, e["days"])))

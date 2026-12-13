@@ -64,6 +64,7 @@
     "stock.saved": "{name} এর মজুত বেড়েছে।",
     "stock.status": {
       "entry": "{name}: প্রায় {days} দিন চলবে।",
+      "unknown": "{name}: এখনও স্টক যোগ করা হয়নি।",
       "not_counted": "{name}: গোনা হয় না।",
       "empty": "গোনার মতো কোনো ওষুধ নেই।"
     },

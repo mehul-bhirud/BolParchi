@@ -63,6 +63,7 @@
     "stock.saved": "Stock updated for {name}.",
     "stock.status": {
       "entry": "{name}: about {days} days left.",
+      "unknown": "{name}: no stock added yet.",
       "not_counted": "{name}: not counted.",
       "empty": "There are no medicines to count."
     },

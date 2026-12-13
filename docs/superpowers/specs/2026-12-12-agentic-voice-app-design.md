@@ -144,7 +144,7 @@ When audio and `SARVAM_API_KEY` are both present, the server calls Sarvam `saara
 
 ### 6.3 Understanding the request
 
-With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `auto` and `provider.require_parameters` true, the prompt asks for exactly one tool call, and a reply with no call or several calls falls back to the rules router. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter.
+With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic/claude-haiku-5.5`) is called through OpenRouter chat completions with tools. Every tool is `strict`, has `additionalProperties` false, and the call sets `tool_choice` to `auto` and `provider.require_parameters` true, the prompt asks for exactly one tool call, and a reply with no call or several calls falls back to the rules router. Any text content in the reply is discarded. Tool inputs use opaque ids (`medicine_id`) and a closed slot enumeration, never medicine names, so a name cannot be smuggled through a tool call. Each tool has an optional `chat_line` input, which is the only free text and goes through the filter. The prompt asks for it in the device language and as a short acknowledgement only, never stating what was done, said, sent or found.
 
 | Tool | Who may use it | What it does |
 |---|---|---|
@@ -153,7 +153,7 @@ With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic
 | `log_dose(slot, medicine_ids optional, taken)` | patient | Starts a confirmed dose log. |
 | `start_prescription` | patient, guardian | Begins the dictation then photo flow. |
 | `start_add_stock` | patient, guardian | Begins the pack photo flow. |
-| `stock_status` | patient, guardian | Days left per medicine. |
+| `stock_status` | patient, guardian | Days left per medicine, or "no stock added yet" until a pack adds stock. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian` | patient | The patient asks to tell family; creates a `patient_request` alert. |
 | `set_slot_time(slot, hh:mm)` | patient, guardian | Reads the new time back (`slot.confirm_prompt`) and holds a `confirm_slot_time` pending action; a spoken yes applies it. Only when the transcript itself says the slot and the time (the model's values are checked against the rules parse); otherwise `not_understood`. |

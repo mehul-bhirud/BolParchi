@@ -189,6 +189,15 @@ def test_day_and_stock_status(rig):
     assert rig.ids(rig.turn("dawai ka stock")) == ["stock.status"]
 
 
+def test_stock_status_says_no_stock_added_until_a_pack_is_added(rig):
+    med = rig.seed(stock=0)
+    texts = [t["text"] for t in rig.turn("dawai ka stock")["lines"]]
+    assert any("no stock added yet" in t for t in texts) and not any("0 days" in t for t in texts)
+    rig.store.stock_change(med["id"], 30, "pack", rig.clock.now())
+    texts = [t["text"] for t in rig.turn("dawai ka stock")["lines"]]
+    assert any("days left" in t for t in texts) and not any("no stock added yet" in t for t in texts)
+
+
 def test_lines_are_stored_and_audio_url_follows_hosted_voice(tmp_path):
     hosted = Rig(tmp_path / "a", sarvam_api_key="k")
     line = hosted.turn("help")["lines"][0]
