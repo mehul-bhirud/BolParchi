@@ -38,6 +38,9 @@ _NEG_SUFFIX = tuple(_W["negation_suffix"])
 _CORRECTION = _phrases(_W["correction"])
 _SKIP = _phrases(_W["skip"])
 _DAY_SHIFT = _phrases(_W["day_shift"])
+_FOLLOW_UP = {fold(w) for w in _W["follow_up"]}
+_RULES_ONLY = set(_W["rules_only"]["intents"])
+_RULES_ONLY_MAX_TOKENS = _W["rules_only"]["max_tokens"]
 _INTENTS["log_dose"] += _NOT_TAKEN
 _WELL = _phrases(_W["messages"]["well"])
 _KIND_WORDS = {kind: _phrases(words) for kind, words in _W["messages"]["kinds"].items()}
@@ -122,8 +125,7 @@ def yes_no(text, lang):
     raw = text or ""
     toks = [t for t in tokens(raw) if t not in _FILLERS]
     yes, no = _has(toks, _YES[lang]), _has(toks, _NO[lang])
-    asking = "?" in raw or bool(toks and toks[0] in _QUESTION_LEAD) \
-        or any(t in _QUESTION[lang] for t in toks)
+    asking = _asking(raw, toks, lang)
     if no and not yes:
         return "no"
     if not yes or no or asking or len(toks) > _MAX_ANSWER or _has(toks, _NEGATIVE):
@@ -244,6 +246,46 @@ def _slot_time_request(toks):
     if not (any(t in _TIME_WORDS for t in toks) or _has(toks, _TIME_VERBS)):
         return False
     return _time_args(toks) is not None
+
+
+def _asking(raw, toks, lang):
+    """True for a question mark, a question lead word or a question word."""
+    lang = lang if lang in _QUESTION else "en"
+    return "?" in raw or bool(toks and toks[0] in _QUESTION_LEAD) or any(t in _QUESTION[lang] for t in toks)
+
+
+def signals(transcript, lang, role, medicines):
+    """Strong and weak cues in the speech plus the rules route, as plain JSON data."""
+    raw = transcript or ""
+    toks = tokens(raw)
+    strong = []
+    urgent = urgent_kind(toks) if role == "patient" else None
+    if urgent:
+        strong.append({"type": "urgent", "value": urgent})
+    strong += [{"type": "intent", "value": tool} for tool in _ORDER if tool in intents_in(toks)]
+    args = _time_args(toks)
+    weak = {
+        "medicine_ids": [row["id"] for row in medicines if any(_has(toks, [n]) for n in _name_tokens(row))],
+        "slot": _slot_in(toks),
+        "time": args["time"] if args else None,
+        "negation": bool(_negations(toks)),
+        "correction": _has(toks, _CORRECTION),
+        "day_shift": has_day_shift(toks),
+        "question": _asking(raw, toks, lang),
+        "follow_up": bool(toks and toks[0] in _FOLLOW_UP),
+        "long": len(toks) > _RULES_ONLY_MAX_TOKENS,
+    }
+    return {"strong": strong, "weak": weak, "route": route(raw, lang, role, medicines)}
+
+
+def rules_only(sig):
+    """True when the rules alone should answer: urgent, or plain simple requests with no doubt cues."""
+    strong, weak = sig["strong"], sig["weak"]
+    if any(s["type"] == "urgent" for s in strong):
+        return True
+    intents = {s["value"] for s in strong if s["type"] == "intent"}
+    return bool(intents) and intents <= _RULES_ONLY and sig["route"]["tool"] in _RULES_ONLY \
+        and not (weak["negation"] or weak["correction"] or weak["day_shift"] or weak["long"])
 
 
 def route(transcript, lang, role, medicines):

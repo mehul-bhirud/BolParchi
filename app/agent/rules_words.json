@@ -172,7 +172,13 @@
   "কে",
   "কোথায়",
   "কোন",
-  "কত"
+  "কত",
+  "kis",
+  "किस",
+  "কীসের",
+  "কিসের",
+  "कशासाठी",
+  "कशाला"
  ],
  "question_mr": ["का"],
  "question_lead": [
@@ -471,6 +477,11 @@
    "সাহায্য"
   ]
  },
+ "rules_only": {
+  "intents": ["start_prescription", "start_add_stock", "stock_status", "day_schedule", "help", "adherence_summary", "what_now"],
+  "max_tokens": 8
+ },
+ "follow_up": ["and", "also", "aur", "और", "ani", "आणि", "ar", "আর", "আরও"],
  "day_shift": [
   "tomorrow",
   "yesterday",
@@ -718,7 +729,13 @@
     "বমি",
     "ব্যথা",
     "ঠিক নেই",
-    "ঠিক নয়"
+    "ঠিক নয়",
+    "hurts",
+    "hurt",
+    "hurting",
+    "दुखतंय",
+    "दुखत आहे",
+    "छातीत दुखतंय"
    ],
    "medicine_out": [
     "dawai khatam",

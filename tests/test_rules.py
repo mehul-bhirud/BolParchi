@@ -1,7 +1,7 @@
 """Rules router: yes/no, numbers, cancel and keyword routing in four languages."""
 import pytest
 
-from app.agent.rules import is_cancel, parse_number, route, yes_no
+from app.agent.rules import is_cancel, parse_number, route, rules_only, signals, yes_no
 
 MEDS = [{"id": 7, "brand": "Pan", "item": {"name_heard": "Pan 40", "name_core": "Pan"}},
         {"id": 8, "brand": "Dolo", "item": {"name_heard": "Dolo 650", "name_core": "Dolo"}}]
@@ -190,3 +190,60 @@ def test_well_words_alone_and_bare_family_phrase_carry_no_kind():
     assert route("I am fine", "en", "patient", MEDS)["tool"] == "not_understood"
     assert route("tell my family", "en", "patient", MEDS) == {"tool": "notify_guardian", "args": {}}
     assert route("I feel sick", "en", "guardian", MEDS)["tool"] == "not_understood"
+
+
+def _sig(text, lang, role="patient"):
+    return signals(text, lang, role, MEDS)
+
+
+def _intents(sig):
+    return [s["value"] for s in sig["strong"] if s["type"] == "intent"]
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("which medicine now", "en"), ("abhi kaun si dawai", "hi"), ("अभी कौन सी दवाई", "hi"),
+    ("कोणती गोळी आता", "mr"), ("এখন কোন ওষুধ", "bn"),
+])
+def test_which_medicine_now_is_a_rules_only_intent(text, lang):
+    sig = _sig(text, lang)
+    assert _intents(sig) == ["what_now"] and rules_only(sig)
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("I did not take Pan yesterday evening", "en"), ("maine kal shaam Pan nahi li", "hi"),
+    ("मैंने कल शाम Pan नहीं ली", "hi"), ("मी काल संध्याकाळी Pan घेतली नाही", "mr"),
+    ("আমি গতকাল সন্ধ্যায় Pan খাইনি", "bn"),
+])
+def test_missed_dose_shows_negation_day_shift_and_the_medicine(text, lang):
+    sig = _sig(text, lang)
+    assert sig["weak"]["negation"] and sig["weak"]["day_shift"] and sig["weak"]["slot"] == "evening"
+    assert sig["weak"]["medicine_ids"] == [7] and not rules_only(sig)
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("what is Pan for", "en"), ("Pan kis liye hai", "hi"), ("Pan क्या है", "hi"),
+    ("Pan कशासाठी आहे", "mr"), ("Pan কীসের জন্য", "bn"),
+])
+def test_question_about_a_medicine_has_no_intent(text, lang):
+    sig = _sig(text, lang)
+    assert sig["weak"]["question"] and sig["weak"]["medicine_ids"] == [7]
+    assert _intents(sig) == [] and not rules_only(sig)
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("my chest hurts, can I take it with milk", "en"),
+    ("mere seene mein dard hai, kya doodh ke saath le sakta hoon", "hi"),
+    ("मेरे सीने में दर्द है, क्या दूध के साथ ले सकता हूँ", "hi"),
+    ("माझ्या छातीत दुखतंय, दुधासोबत घेऊ का", "mr"),
+    ("আমার বুকে ব্যথা করছে, দুধের সাথে খেতে পারি কি", "bn"),
+])
+def test_urgent_words_make_the_patient_speech_rules_only(text, lang):
+    sig = _sig(text, lang)
+    assert {"type": "urgent", "value": "unwell"} in sig["strong"] and rules_only(sig)
+    assert sig["route"] == {"tool": "notify_guardian", "args": {"kind": "unwell"}}
+    assert {"type": "urgent", "value": "unwell"} not in _sig(text, lang, "guardian")["strong"]
+
+
+def test_follow_up_lead_word_is_flagged():
+    assert _sig("aur kal ki dawai", "hi")["weak"]["follow_up"]
+    assert not _sig("kal ki dawai", "hi")["weak"]["follow_up"]
