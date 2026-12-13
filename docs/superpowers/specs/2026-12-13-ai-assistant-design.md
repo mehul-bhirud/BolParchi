@@ -63,6 +63,7 @@ A turn runs the cheap checks first and calls the AI only when needed.
 
 - Signals are small facts the rules layer finds in the transcript. A strong signal is an exact intent phrase or an urgent word. A weak signal is a medicine name, a slot or time word, a negation, a correction, a day shift or a question word.
 - A strong signal on a predefined case with no conflicting weak signal gives a rules-only answer (about 5 ms). This generalises today's rules-first allow-list.
+- Built as `rules.signals` and `rules.rules_only`, with short memory in the `conversation_turns` table (one row per exchange, last 6 per device and patient, 30 minutes). See D57 in `docs/DECISIONS.md`.
 - Everything else goes to the AI, which receives all the signals.
 - The AI answer is one OpenRouter call (Claude Haiku 5.5, reasoning off, strict structured output). Its output is an optional action (tool, medicine ids, slot, time, taken) plus reply parts (short free text, fact ids, medicine references).
 - The verifier then checks and the renderer speaks. Critical fields are checked against system values and replaced where they differ. Medicine names and doses come from the database. Facts are read from the stored translation in the patient's language. The free text may not contain digits, number words, medicine names, dose words or time words (the existing chat filter). Actions run through the existing handlers, and anything that saves still needs a spoken yes.
