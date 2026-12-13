@@ -152,7 +152,7 @@ With `OPENROUTER_API_KEY`, the model chosen by `AGENT_MODEL` (default `anthropic
 | `day_schedule` | patient, guardian | Today's four slots and what is in each. |
 | `log_dose(slot, medicine_ids optional, taken)` | patient | Starts a confirmed dose log. |
 | `start_prescription` | patient, guardian | Begins the dictation then photo flow. |
-| `start_add_stock` | patient, guardian | Begins the pack photo flow. |
+| `start_add_stock` | patient, guardian | Opens the stock step that sets what is at home (see D61 in docs/DECISIONS.md). |
 | `stock_status` | patient, guardian | Days left per medicine, or "no stock added yet" until a pack adds stock. |
 | `adherence_summary` | guardian | Taken, missed and unconfirmed counts for the last days. |
 | `notify_guardian(kind)` | patient | Tells the guardian one of four things: `doing_well`, `medicine_out`, `unwell`, `need_help` (D51). Creates an alert of that kind and pushes it right after the reply (before it on Vercel, D53). A bare "tell my family" asks what to say (`notify.ask_what`). Urgent words are sent even over an open question (not dictation). Limits: 2 `doing_well` per local day, the same urgent kind once per 10 minutes. |
@@ -202,7 +202,7 @@ All new tables live in `app/store.py` and are created the same way the current o
 | `recordings` | `id`, `patient_id`, `path`, `transcript`, `created_at` | Dictation audio kept for review. |
 | `spoken_lines` | `key` (key), `language`, `text` | Written by the server; the only source for the audio route. |
 
-Pending action kinds: `dictation`, `photo_prescription`, `photo_pack`, `units`, `confirm_regimen`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `confirm_slot_time`, `retro`. Only one is open at a time, and it belongs to the device that opened it: only that device can answer it, and other devices never see its `pending_id`; a yes or no from another device gets `not_allowed`, and any other request from it routes normally (but cannot open a new question while one is open). While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
+Pending action kinds: `dictation`, `photo_prescription`, `confirm_regimen`, `stock_entry`, `stock_units`, `confirm_stock`, `confirm_dose`, `confirm_stop`, `confirm_slot_time`, `retro` (`photo_pack` and `units` are no longer opened; see D61 in docs/DECISIONS.md). Only one is open at a time, and it belongs to the device that opened it: only that device can answer it, and other devices never see its `pending_id`; a yes or no from another device gets `not_allowed`, and any other request from it routes normally (but cannot open a new question while one is open). While one is open, only its answer (yes, no, the dictation, the image, a number) or a cancel word is accepted; any other speech gets the same question again. Expired ones are removed when next looked at.
 
 ## 8. Flows
 
@@ -232,7 +232,7 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 
 ### 8.3 Adding stock from a pack photo
 
-`start_add_stock` opens `photo_pack` and the action is `open_camera` with kind `pack`. OCR returns brand, strength, units per pack and expiry. The result is matched to an active medicine by `matching`. If the pack has no unit count, the app asks how many; the answer is parsed from digits or from the number words in `app/vocab.py`. The reply reads back "add N" and opens `confirm_stock`. A yes adds N to the stock and records a stock event. The expiry date is read back if present; no expiry logic is built.
+`start_add_stock` opens the stock step (`stock_entry`) and the action is `ask_stock` with the pack camera. The patient says or photographs what is at home, the app reads the counts back, and a yes sets the stock to that total and records a stock event. OCR returns brand, strength, units per pack and expiry; the expiry is read back, not stored, and no expiry logic is built. See D61 in docs/DECISIONS.md.
 
 ### 8.4 Doses and the day
 

@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 TIMEOUT = httpx.Timeout(5.0, connect=2.0)
 MAX_TOKENS = 300
 MAX_COUNT = 5000
+MAX_STRIP = 500
 UNITS = ["tablet", "capsule", "strip", "pack"]
 _PACK_WORDS = {t for w in ("strip", "strips", "pack", "packs", "packet", "packets", "patta", "patte", "पत्ता",
                            "पत्ते", "पत्ती", "पट्टी", "पट्ट्या", "पैक", "पाकीट", "पाकिट", "स्ट्रिप", "পাতা",
@@ -55,15 +56,15 @@ def name_of(row):
 
 
 def _clean(entries):
-    """Entries with a sane count, one per medicine, units_per_strip kept only when positive."""
+    """Entries with a sane count, one per medicine, units_per_strip kept only up to MAX_STRIP."""
     out, seen = [], set()
     for e in entries:
         count, per = e.get("count"), e.get("units_per_strip")
         if e["medicine_id"] in seen or count is None or not 0 < count <= MAX_COUNT:
             continue
         seen.add(e["medicine_id"])
-        out.append({"medicine_id": e["medicine_id"], "count": float(count),
-                    "unit": e.get("unit"), "units_per_strip": float(per) if per and per > 0 else None})
+        out.append({"medicine_id": e["medicine_id"], "count": float(count), "unit": e.get("unit"),
+                    "units_per_strip": float(per) if per and 0 < per <= MAX_STRIP else None})
     return out
 
 

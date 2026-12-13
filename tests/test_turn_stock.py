@@ -203,6 +203,13 @@ def test_a_no_at_the_read_back_asks_again_what_they_have(rig):
     assert rig.store.stock_events(pan["id"]) == []
 
 
+def test_a_question_with_a_number_is_held_not_read_as_a_count(rig):
+    pan = rig.seed(pill("Pan"), stock=0)
+    open_stock(rig, pan)
+    assert rig.ids(rig.turn("what is the dose of Pan 40")) == ["flow.hold", "stock.ask_home"]
+    assert pending_kind(rig) == "stock_entry"
+
+
 def test_speech_with_no_count_says_what_was_missed_and_asks_again(rig):
     pan = rig.seed(pill("Pan"), stock=0)
     open_stock(rig, pan)

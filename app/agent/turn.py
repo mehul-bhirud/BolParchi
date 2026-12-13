@@ -19,7 +19,6 @@ log = logging.getLogger(__name__)
 
 PENDING_SECONDS = 300
 FLOW_SECONDS = 900
-MAX_STRIP = 500
 # Questions that belong to adding medicines and their stock; nothing else is answered while one is open.
 FLOW_KINDS = ("dictation", "photo_prescription", "confirm_regimen", "stock_entry", "stock_units", "confirm_stock")
 STOCK_KINDS = ("stock_entry", "stock_units", "confirm_stock")
@@ -215,13 +214,20 @@ class _Turn:
         """Urgent words beat any open question, except a dictation that names a medicine."""
         return pending["kind"] != "dictation" or not self._read_dictation()
 
+    def _signals(self):
+        medicines = [m for m in self.meds.values() if m["active"]]
+        return rules.signals(self.text, self.lang, self.role, medicines)
+
     def _off_topic(self):
         """True when the speech is a question or another request rather than an answer."""
         if not self.text:
             return False
-        medicines = [m for m in self.meds.values() if m["active"]]
-        sig = rules.signals(self.text, self.lang, self.role, medicines)
+        sig = self._signals()
         return bool(sig["weak"]["question"] or sig["route"]["tool"] != "not_understood")
+
+    def _is_question(self):
+        """True when the speech is a question, so its numbers are not a count."""
+        return bool(self.text and self._signals()["weak"]["question"])
 
     def _reask(self, pending):
         """Say the open step's question again."""
@@ -790,10 +796,10 @@ class _Turn:
         saved = self.store.save_medicines(self.pid, entries, self.today, now=self.now)
         self.say("regimen.saved")
         ids = [m["id"] for m in saved if stock_rules.is_countable(m["item"])]
+        for med in saved:
+            if med["id"] not in ids:
+                self.say("stock.not_counted", item=med["item"])
         if ids:
-            for med in saved:
-                if med["id"] not in ids:
-                    self.say("stock.not_counted", item=med["item"])
             self._open_stock_entry(ids)
 
     # ------------------------------------------------------------ pack flow
@@ -859,6 +865,7 @@ class _Turn:
     def _save_stock(self, payload):
         # The stock step counts what is at home, so it sets the stock; a single pack photo adds a pack.
         sets = bool(payload.get("entries"))
+        saved = False
         for entry in payload.get("entries") or [payload]:
             mid = entry["medicine_id"]
             if mid in self.meds:
@@ -866,6 +873,9 @@ class _Turn:
                 self.store.stock_change(mid, count - (self.store.stock_get(mid) or 0) if sets else count,
                                         "pack", self.now)
                 self.say("stock.saved", item=self.item(mid))
+                saved = True
+        if not saved:
+            self.say("stock.skipped")
 
     # ------------------------------------------------------------ stock step
 
@@ -907,6 +917,8 @@ class _Turn:
             return
         if not images and not self.text:
             return self._reask(self.pending)
+        if not images and self._is_question():
+            return self._hold(self.pending)
         mark = (len(self.lines), len(self.reply_ids))
         found, missed, failed = self._stock_from_photos(ids, images) if images else ({}, 0, False)
         said_skip = False
@@ -985,8 +997,10 @@ class _Turn:
         if need is not None and self.text and rules.is_skip(self.text, self.lang):
             entries.remove(need)
         elif need is not None:
+            if not self._images() and self._is_question():
+                return self._hold(self.pending)
             size = rules.parse_number(self.text, self.lang)
-            if not size or not 0 < size <= MAX_STRIP:
+            if not size or not 0 < size <= stock_ai.MAX_STRIP:
                 if self._off_topic():
                     return self._hold(self.pending)
                 return self._reask(self.pending)
