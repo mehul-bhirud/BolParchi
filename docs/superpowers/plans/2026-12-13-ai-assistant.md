@@ -83,9 +83,10 @@ Entry dependency: none (runs in parallel with P1). Modules: signal extraction, c
 
 ### Task 2: Conversation memory
 
-- Files: modify `app/store.py` (new table `conversation_turns`: patient_id, device_id, role, text, created_at; index on device and patient); create `app/agent/memory.py`; test `tests/test_memory.py`.
-- Produces: `Store.memory_add(patient_id, device_id, role, text, now)`, `Store.memory_recent(patient_id, device_id, now, limit=6, max_age_minutes=30) -> list[dict]`, `memory.remember(store, patient_id, device_id, user_text, reply_text, now)`, `memory.recall(...)`.
-- Behaviour: stores only what the patient said and what the system spoke, never raw AI output. Returns at most 6 turns, none older than 30 minutes, none from another device or patient. Old rows are deleted when read.
+- Files: modify `app/store.py` (new table `conversation_turns`: patient_id, device_id, role, transcript, reply, intent, created_at; index on device, patient and time); create `app/agent/memory.py`; test `tests/test_memory.py`.
+- Produces: `Store.memory_add(patient_id, device_id, role, transcript, reply, intent, now)`, `Store.memory_recent(patient_id, device_id, now, limit=6, max_age_minutes=30) -> list[dict]`, `memory.remember(store, patient_id, device_id, role, user_text, reply_text, intent, now)`, `memory.recall(store, patient_id, device_id, now, sig=None) -> {"turns", "needs_context"}`.
+- Behaviour: stores only what the patient said and what the system spoke, never raw AI output. Returns at most 6 exchanges, none older than 30 minutes, none from another device or patient. Old rows of that patient are deleted on every write and every read. A failed memory write is logged and never fails the turn.
+- Why one row per exchange: a reply stays tied to the words it answered, and "6 turns" means 6 exchanges. The intent is kept so a follow-up can refer back to it. (Built as D57.)
 - Tests: scenario -> expected: seven turns -> only the last 6 returned; a turn 31 minutes old -> not returned; same patient on another device -> empty; "and the evening one?" with empty memory -> flagged so the AI asks which medicine (pins review item 4).
 - Command: `.venv/bin/python -m pytest -q tests/test_memory.py tests/test_store_v2.py`.
 - Exit check for P2: signal tests pass across 4 languages and memory tests pass.

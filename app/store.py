@@ -128,6 +128,17 @@ CREATE TABLE IF NOT EXISTS recordings (
     transcript TEXT,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS conversation_turns (
+    id {event_id},
+    patient_id TEXT NOT NULL REFERENCES patients(id),
+    device_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    transcript TEXT NOT NULL,
+    reply TEXT NOT NULL,
+    intent TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_conversation_device ON conversation_turns (device_id, patient_id, created_at);
 CREATE TABLE IF NOT EXISTS spoken_lines (
     key TEXT PRIMARY KEY,
     language TEXT NOT NULL,
@@ -262,7 +273,7 @@ class Store:
         return int(row["total"])
 
     def reset_for_tests(self) -> None:
-        for table in ("tts_cache", "events", "cards", "spoken_lines", "recordings", "alerts",
+        for table in ("conversation_turns", "tts_cache", "events", "cards", "spoken_lines", "recordings", "alerts",
                       "pending_actions", "stock_events", "stock", "dose_events", "medicines",
                       "pairing_codes", "devices", "patients"):
             self._run(f"DELETE FROM {table}")
@@ -481,6 +492,29 @@ class Store:
             return None
         row["payload"] = json.loads(row["payload"])
         return row
+
+    # ---- short conversation memory: one row per exchange
+    def _memory_expire(self, patient_id: str, now: datetime, max_age_minutes: int) -> None:
+        """Delete this patient's exchanges older than the age limit."""
+        cutoff = _alert_stamp(now - timedelta(minutes=max_age_minutes))
+        self._run("DELETE FROM conversation_turns WHERE patient_id = ? AND created_at < ?",
+                  (patient_id, cutoff))
+
+    def memory_add(self, patient_id: str, device_id: str, role: str, transcript: str,
+                   reply: str, intent: str | None, now: datetime, max_age_minutes: int = 30) -> None:
+        self._memory_expire(patient_id, now, max_age_minutes)
+        self._run("INSERT INTO conversation_turns (patient_id, device_id, role, transcript, reply,"
+                  " intent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                  (patient_id, device_id, role, transcript, reply, intent, _alert_stamp(now)))
+
+    def memory_recent(self, patient_id: str, device_id: str, now: datetime,
+                      limit: int = 6, max_age_minutes: int = 30) -> list[dict]:
+        """Drop this patient's exchanges past the age limit, then return the latest ones, oldest first."""
+        self._memory_expire(patient_id, now, max_age_minutes)
+        rows = self._run("SELECT role, transcript, reply, intent, created_at FROM conversation_turns"
+                         " WHERE patient_id = ? AND device_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
+                         (patient_id, device_id, limit), "all")
+        return rows[::-1]
 
     def pending_put(self, patient_id: str, kind: str, payload: dict, expires_at: datetime) -> None:
         self._run("INSERT INTO pending_actions (patient_id, kind, payload, expires_at) VALUES (?, ?, ?, ?)"

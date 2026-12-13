@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app import ocr, pipeline, sweeper
-from app.agent import chatfilter, llm_agent, replies, rules
+from app.agent import chatfilter, llm_agent, memory, replies, rules
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
 from app.matching import match_item
@@ -161,6 +161,14 @@ class _Turn:
         else:
             self.intent = "not_understood"
             self.say("not_understood")
+        if self.text and self.lines:
+            reply = " ".join(text for _, text in self.lines)
+            # The action already happened, so a memory failure must not break the reply.
+            try:
+                memory.remember(self.store, self.pid, self.device["id"], self.role, self.text, reply,
+                                self.intent, self.now)
+            except Exception as e:
+                log.warning("memory write failed: %s", e)
         return self._response()
 
     def _stale(self, pending):

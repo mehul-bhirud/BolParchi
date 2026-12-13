@@ -214,6 +214,22 @@ def test_urgent_patient_words_skip_the_model_but_a_guardian_still_calls_it():
     assert len(seen) == 1
 
 
+@pytest.mark.parametrize("text,lang", [
+    ("my chest hurts, can I take it with milk", "en"),
+    ("मेरे सीने में दर्द है, क्या दूध के साथ ले सकता हूँ", "hi"),
+    ("mere seene mein dard hai, kya doodh ke saath le sakta hoon", "hi"),
+    ("माझ्या छातीत दुखतंय, दुधासोबत घेऊ का", "mr"),
+    ("আমার বুকে ব্যথা করছে, দুধের সাথে খেতে পারি কি", "bn"),
+])
+def test_urgent_speech_never_calls_the_model(text, lang):
+    def fail(request):
+        raise AssertionError("model called")
+
+    client = httpx.Client(transport=httpx.MockTransport(fail))
+    result = llm_agent.choose_tool(settings(), text, "patient", MEDS, lang, client=client)
+    assert result == {"tool": "notify_guardian", "args": {"kind": "unwell"}, "chat_line": None}
+
+
 def test_request_turns_reasoning_off_and_bounds_output():
     _, seen = choose(call("what_now", {"chat_line": None}))
     assert seen[0]["reasoning"] == {"enabled": False}
