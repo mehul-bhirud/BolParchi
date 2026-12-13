@@ -50,10 +50,12 @@ _REQUIRED = {
     "stock.not_counted": ("item",),
     "stock.no_match": (),
     "stock.ask_home": (),
+    "stock.ask_add": (),
     "stock.skipped": (),
     "stock.ask_strip_size": ("item",),
     "stock.not_caught": (),
     "stock.readback_line": ("item", "count"),
+    "stock.readback_add_line": ("item", "count"),
     "stock.confirm_prompt": (),
     "flow.hold": (),
     "adherence.summary": ("days", "taken", "missed", "not_confirmed"),
@@ -261,7 +263,7 @@ def _compose(rid, a, lang, f):
             out.append(a["expiry"].format(expiry=f["expiry"]))
         out.append(a["tail"])
         return out
-    if rid == "stock.readback_line":
+    if rid in ("stock.readback_line", "stock.readback_add_line"):
         out = [a["line"].format(name=_name(f["item"]), count=_num(lang, f["count"]))]
         if f.get("expiry"):
             out.append(a["expiry"].format(expiry=f["expiry"]))

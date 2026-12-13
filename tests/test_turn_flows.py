@@ -129,21 +129,21 @@ def test_saving_after_the_slot_passed_creates_no_dose_for_it(rig):
 def test_pack_with_count_sets_stock_after_yes_only(rig):
     med = rig.seed(pill("Pan"), stock=2)
     result = rig.turn("stock add karna hai")
-    assert rig.ids(result) == ["stock.ask_home"] and result["action"]["type"] == "ask_stock"
+    assert rig.ids(result) == ["stock.ask_add"] and result["action"]["type"] == "ask_stock"
     assert result["action"]["camera_kind"] == "pack"
     result = rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")
-    assert rig.ids(result) == ["stock.readback_line", "stock.confirm_prompt"]
+    assert rig.ids(result) == ["stock.readback_add_line", "stock.confirm_prompt"]
     assert rig.store.stock_get(med["id"]) == 2
     assert rig.ids(rig.turn("haan")) == ["stock.saved"]
-    assert rig.store.stock_get(med["id"]) == 30
-    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 28
+    assert rig.store.stock_get(med["id"]) == 32
+    assert [e["delta"] for e in rig.store.stock_events(med["id"])][-1] == 30
 
 
 def test_pack_without_count_asks_then_reads_the_number(rig):
     med = rig.seed(pill("Crocin"), stock=0)
     rig.turn("stock add karna hai")
     assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_no_count\n")) == ["stock.ask_strip_size"]
-    assert rig.ids(rig.turn("tees")) == ["stock.readback_line", "stock.confirm_prompt"]
+    assert rig.ids(rig.turn("tees")) == ["stock.readback_add_line", "stock.confirm_prompt"]
     rig.turn("haan")
     assert rig.store.stock_get(med["id"]) == 30
 
@@ -162,7 +162,7 @@ def test_ocr_failure_keeps_the_pending_action(rig):
     result = rig.turn(None, event="image", image=b"FIXTURE:missing\n")
     assert rig.ids(result) == ["ocr.failed"] and result["action"]["camera_kind"] == "pack"
     assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == [
-        "stock.readback_line", "stock.confirm_prompt"]
+        "stock.readback_add_line", "stock.confirm_prompt"]
 
 
 def test_provider_error_in_a_prescription_photo_keeps_pending(rig):
@@ -216,7 +216,7 @@ def test_pack_strength_picks_the_right_one_of_two_pans(rig):
     rig.seed(pill("Pan", strength="20 mg"))
     big = rig.seed(pill("Pan", strength="40 mg", slots=("night",)), stock=0)
     rig.turn("stock add karna hai")
-    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback_line", "stock.confirm_prompt"]
+    assert rig.ids(rig.turn(None, event="image", image=b"FIXTURE:pack_pan_30\n")) == ["stock.readback_add_line", "stock.confirm_prompt"]
     rig.turn("haan")
     assert rig.store.stock_get(big["id"]) == 30
 

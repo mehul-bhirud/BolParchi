@@ -32,7 +32,7 @@ Beside the web card, BolParchi is now a phone app with one big voice button, for
 - **The guardian** is a family member on another phone. They pair with a 6-digit code from the patient's phone (when the app offers pairing again, D65) and get an alert when doses are missed or a medicine is about to run out.
 - **A prescription** is recorded by speaking it, then photographing the slip. The photo is read by OCR (software that reads text from an image) and the two are checked against each other. A value that differs is left empty and flagged, never guessed.
 - **The add-medicine flow is locked until it is saved.** From the first spoken medicine to the last stock count, a question or another request gets a short "let us finish this first" line and the open step is asked again; cancel leaves the flow, and urgent words ("I feel sick") still go out to the family.
-- **Stock comes next.** After a prescription is saved, the app asks how much of each medicine the patient has at home. They can say it ("Pan 30 tablets, Dolo 2 strips"), or photograph one or several packs at once (one pack per photo, expiry read back but not stored). If a strip size is on neither the pack nor in the answer, the app asks for it and never guesses. The app reads the counts back and a spoken yes sets the stock to that number. "Add stock" works the same way: it sets the total at home, it does not add a pack to what is there.
+- **Stock comes next.** After a prescription is saved, the app asks how much of each medicine the patient has at home. They can say it ("Pan 30 tablets, Dolo 2 strips"), or photograph one or several packs at once (one pack per photo, expiry read back but not stored). If a strip size is on neither the pack nor in the answer, the app asks for it and never guesses. The app reads the counts back and a spoken yes saves them: right after a new prescription the count is what is at home, and when the patient asks to add stock it is added to what is already there. "Add stock" works the same way: it sets the total at home, it does not add a pack to what is there.
 - **A medicine can have its own time.** By default doses follow the patient's morning, afternoon, evening and night times, and reminders say only the period. A patient or family member can give one medicine its own clock time ("Pan 40 subah 8:30 baje", or from the medicine in the app); only then does that medicine show and speak a time. The app never asks for one, and the next pending medicine is highlighted on the day strip.
 - **Every change needs a spoken yes.** The app reads back what it will save and waits.
 
@@ -122,7 +122,7 @@ All numbers are from live runs of the built app.
 | Anything else (AI picks a tool) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a hard 4 second cap.
-- **Tests.** 997 automated tests pass (`.venv/bin/python -m pytest -q`).
+- **Tests.** 998 automated tests pass (`.venv/bin/python -m pytest -q`).
 - **Keyed test spend.** Every live OpenRouter run so far (AI routing, photo reading of a test prescription, and the latency measurements) cost about 3.5 US cents in total. One AI-routed turn costs about $0.0003; one photo read costs under one cent.
 
 ## Where the AI is going next
@@ -155,7 +155,7 @@ All numbers are from live runs of the built app.
 - **Today:** the AI picks, the code speaks. No model says a medicine, dose or time, so it cannot invent one.
 - **Today:** urgent and simple requests are answered in about 5 ms (down from 0.9 to 1.9 s), and the rest in about 1.0 to 1.4 s (down from 1.8 s).
 - **Today:** a guardian on another phone is alerted to missed doses, low stock and urgent words, with the patient's own words attached.
-- **Today:** 997 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
+- **Today:** 998 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
 - **Today:** a talking assistant that answers medicine questions only from vetted NHS and DailyMed facts, translated once with Sarvam and traceable by fact id.
 - **Today:** when the table has no answer, it says "please ask your doctor" and offers to tell the family, instead of guessing.
 - **Today:** answers in whichever of Hindi, Marathi, Bengali or English the patient speaks, detected automatically, with a guard so a stray English word does not flip the language.
@@ -295,7 +295,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 997 automated tests (`pytest`).
+- **Tests:** 998 automated tests (`pytest`).
 
 ## What it depends on
 

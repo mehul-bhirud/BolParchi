@@ -800,7 +800,8 @@ class _Turn:
         ids = [m["id"] for m in self.meds.values() if m["active"] and stock_rules.is_countable(m["item"])]
         if not ids:
             return self.say("stock.status", entries=[])
-        self._open_stock_entry(ids)
+        # Asked for by the patient, so the counts they say are added to what is there.
+        self._open_stock_entry(ids, add=True)
 
     # ------------------------------------------------------------ prescription flow
 
@@ -992,8 +993,8 @@ class _Turn:
         self.say("stock.readback", **fields)
 
     def _save_stock(self, payload):
-        # The stock step counts what is at home, so it sets the stock; a single pack photo adds a pack.
-        sets = bool(payload.get("entries"))
+        # Counting what is at home sets the stock; an add request or a single pack photo adds to it.
+        sets = bool(payload.get("entries")) and not payload.get("add")
         saved = False
         for entry in payload.get("entries") or [payload]:
             mid = entry["medicine_id"]
@@ -1015,14 +1016,19 @@ class _Turn:
 
     # ------------------------------------------------------------ stock step
 
-    def _open_stock_entry(self, ids):
-        self.open_pending("stock_entry", {"medicine_ids": ids}, ask=[("stock.ask_home", {})])
-        self.say("stock.ask_home")
+    def _open_stock_entry(self, ids, add=False):
+        ask = "stock.ask_add" if add else "stock.ask_home"
+        self.open_pending("stock_entry", {"medicine_ids": ids, **({"add": True} if add else {})}, ask=[(ask, {})])
+        self.say(ask)
+
+    def _adding(self):
+        """True while the stock step was opened to add to the stock rather than count what is at home."""
+        return bool(((self.pending or {}).get("payload") or {}).get("add"))
 
     def _ask_home_again(self, payload):
         """A no to the stock read-back: ask what they have again instead of dropping it."""
         ids = payload.get("medicine_ids") or [e["medicine_id"] for e in payload.get("entries") or [payload]]
-        self._open_stock_entry(ids)
+        self._open_stock_entry(ids, add=bool(payload.get("add")))
 
     def _images(self):
         """The (bytes, mime) photos of this turn."""
@@ -1116,6 +1122,7 @@ class _Turn:
     def _stock_proceed(self, found, ids):
         """Ask the strip size of the next medicine that needs it, else read everything back."""
         entries = list(found.values())
+        add = {"add": True} if self._adding() else {}
         for e in entries:
             if e["strips"] and e["per_strip"]:
                 e["units"] += e["strips"] * e["per_strip"]
@@ -1123,14 +1130,15 @@ class _Turn:
         need = next((e for e in entries if e["strips"]), None)
         if need:
             fields = {"item": self.item(need["medicine_id"])}
-            self.open_pending("stock_units", {"medicine_ids": ids, "entries": entries},
+            self.open_pending("stock_units", {"medicine_ids": ids, "entries": entries, **add},
                               ask=[("stock.ask_strip_size", fields)])
             return self.say("stock.ask_strip_size", **fields)
-        ask = [("stock.readback_line", {"item": self.item(e["medicine_id"]), "count": e["units"],
-                                        "expiry": e["expiry"]}) for e in entries]
+        line = "stock.readback_add_line" if add else "stock.readback_line"
+        ask = [(line, {"item": self.item(e["medicine_id"]), "count": e["units"],
+                       "expiry": e["expiry"]}) for e in entries]
         ask.append(("stock.confirm_prompt", {}))
         self.open_pending("confirm_stock", {"medicine_ids": ids, "entries": [
-            {"medicine_id": e["medicine_id"], "count": e["units"], "expiry": e["expiry"]} for e in entries]},
+            {"medicine_id": e["medicine_id"], "count": e["units"], "expiry": e["expiry"]} for e in entries], **add},
             ask=ask)
         for reply_id, fields in ask:
             self.say(reply_id, **fields)

@@ -121,11 +121,11 @@ def test_a_request_during_dictation_is_held_but_a_dictated_medicine_is_kept(rig)
 def test_add_stock_intent_opens_the_stock_step_for_every_counted_medicine(rig, two):
     # Ways patients say it, the medicine name in between included; a "how much is left" stays a status question.
     for said in ("मुझे Pan Fatti का stock डालना है।", "मेरे पास Pan 40 का stock है।"):
-        assert rig.ids(rig.turn(said)) == ["stock.ask_home"], said
+        assert rig.ids(rig.turn(said)) == ["stock.ask_add"], said
         rig.store.pending_clear(rig.pid)
     assert "stock.ask_home" not in rig.ids(rig.turn("Pan ka stock kitna bacha hai?"))
     result = rig.turn("stock add karna hai")
-    assert rig.ids(result) == ["stock.ask_home"]
+    assert rig.ids(result) == ["stock.ask_add"]
     assert result["action"]["type"] == "ask_stock" and result["action"]["camera_kind"] == "pack"
     assert set(rig.store.pending_get(rig.pid, rig.clock.now())["payload"]["medicine_ids"]) == {m["id"] for m in two}
 
@@ -247,20 +247,21 @@ def test_several_photos_in_one_turn_are_counted_per_medicine_with_expiry(tmp_pat
             for n in ("Pan", "Dolo")}
     assert api.turn("patient", "stock add karna hai").json()["action"]["type"] == "ask_stock"
     body = api.turn("patient", None, event="image", images=[b"pan", b"pan2", b"pan", b"dolo", b"other", b"broken"]).json()
-    assert body["debug"]["reply_ids"] == ["stock.no_match", "ocr.failed", "stock.readback_line",
-                                          "stock.readback_line", "stock.confirm_prompt"]
+    assert body["debug"]["reply_ids"] == ["stock.no_match", "ocr.failed", "stock.readback_add_line",
+                                          "stock.readback_add_line", "stock.confirm_prompt"]
     assert any("2027-03" in line["text"] for line in body["lines"])
     assert body["action"]["type"] == "confirm"
     api.turn("patient", "yes")
     assert (api.store.stock_get(meds["Pan"]["id"]), api.store.stock_get(meds["Dolo"]["id"])) == (30, 10)
 
 
-def test_saying_a_count_sets_the_stock_to_what_is_at_home_not_adds_to_it(rig):
+def test_asking_to_add_stock_adds_the_count_to_what_is_there(rig):
     pan = rig.seed(pill("Pan"), stock=10)
-    assert rig.ids(rig.turn("stock add karna hai")) == ["stock.ask_home"]
-    assert "stock.confirm_prompt" in rig.ids(rig.turn("Pan 25"))
+    assert rig.ids(rig.turn("stock add karna hai")) == ["stock.ask_add"]
+    ids = rig.ids(rig.turn("Pan 25"))
+    assert "stock.readback_add_line" in ids and "stock.confirm_prompt" in ids
     assert rig.ids(rig.turn("haan")) == ["stock.saved"]
-    assert rig.store.stock_get(pan["id"]) == 25
+    assert rig.store.stock_get(pan["id"]) == 35
 
 
 def test_a_dictation_turn_that_also_routes_to_an_intent_asks_the_dictation_model_once(tmp_path):
@@ -272,3 +273,11 @@ def test_a_dictation_turn_that_also_routes_to_an_intent_asks_the_dictation_model
     open_flow(rig, "dictation", {}, [["regimen.speak_now", {}]])
     rig.turn("Pan 40 one tablet morning for 5 days, which medicine now")
     assert len(model.names) == 1
+
+
+def test_counting_what_is_at_home_after_a_prescription_sets_the_stock(rig):
+    pan = rig.seed(pill("Pan"), stock=10)
+    open_flow(rig, "stock_entry", {"medicine_ids": [pan["id"]]}, [["stock.ask_home", {}]])
+    assert "stock.readback_line" in rig.ids(rig.turn("Pan 25"))
+    rig.turn("haan")
+    assert rig.store.stock_get(pan["id"]) == 25
