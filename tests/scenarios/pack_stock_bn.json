@@ -5,11 +5,11 @@
   "seed": [{"name": "Crocin", "slots": ["morning"], "duration_days": 30}],
   "steps": [
     {"do": "turn", "device": "me", "say": "মজুত যোগ",
-     "expect": {"reply_ids": ["stock.ask_home"], "action": "ask_stock", "camera_kind": "pack"}},
+     "expect": {"reply_ids": ["stock.ask_add"], "action": "ask_stock", "camera_kind": "pack"}},
     {"do": "turn", "device": "me", "event": "image", "image": "pack_no_count",
      "expect": {"reply_ids": ["stock.ask_strip_size"]}, "facts": {"pending": "stock_units"}},
     {"do": "turn", "device": "me", "say": "৪",
-     "expect": {"reply_ids": ["stock.readback_line", "stock.confirm_prompt"], "action": "confirm"},
+     "expect": {"reply_ids": ["stock.readback_add_line", "stock.confirm_prompt"], "action": "confirm"},
      "facts": {"crocin_stock": 0}},
     {"do": "turn", "device": "me", "say": "হ্যাঁ",
      "expect": {"reply_ids": ["stock.saved"]}, "facts": {"crocin_stock": 4}},

@@ -170,7 +170,7 @@ Beside the web card, BolParchi is a phone app with one big voice button, for the
 
 **For the family (the guardian)**
 
-- The patient's home screen has a **family panel** and an alert banner, so on one phone the family sees every alert the guardian would get.
+- The patient's phone shows each new alert as a banner, and the **Medicines** pop-up lists the family alerts, so on one phone the family sees every alert the guardian would get.
 - A guardian on a second phone pairs with a 6-digit code made on the patient's phone and gets push notifications. Pairing and push are built in the server and were checked on a real phone; the current app build does not offer the pairing screen, to keep the home screen simple.
 - The guardian is alerted when doses are missed or a medicine is about to run out.
 - The patient can message the family by voice, in four kinds: **doing well** (a check-in, at most 2 a day), **medicine ran out**, **feeling unwell** and **need help**. Urgent words ("I feel sick", "help me") are sent at once with high push priority, with the patient's own words attached, even in the middle of another question. When a clinical question has no vetted answer, the app says "please ask your doctor" and offers to tell the family.
@@ -181,7 +181,7 @@ Beside the web card, BolParchi is a phone app with one big voice button, for the
 - A prescription is recorded by speaking it (Hinglish is fine), then photographing the slip with the camera or by upload. The spoken text is read by the agent model; the photo is read by OCR (software that reads text from an image). The two are checked against each other. A value that differs is left empty and flagged, never guessed.
 - Spoken corrections work at the read-back: "it's Pan 40, 5 days". For missing details the app asks guided questions. The strength is part of every medicine name.
 - The add-medicine flow is **locked until it is saved**. A question or another request gets a short "let us finish this first" line and the open step is asked again. Cancel leaves the flow, and urgent words still go out to the family.
-- **Stock comes next.** The patient says it ("Pan 30 tablets, Dolo 2 strips") or photographs one or several packs at once (one pack per photo, read in parallel, expiry read back but not stored). If a strip size is on neither the pack nor in the answer, the app asks and never guesses. A spoken yes sets the stock to that total. "Add stock" works the same way: it sets the total at home, it does not add a pack to what is there. If only some stock was given, the app follows up for the rest.
+- **Stock comes next.** The patient says it ("Pan 30 tablets, Dolo 2 strips") or photographs one or several packs at once (one pack per photo, read in parallel, expiry read back but not stored). If a strip size is on neither the pack nor in the answer, the app asks and never guesses. A spoken yes saves the counts. Right after a new prescription the count is what is at home; when the patient asks to add stock ("Pan 40 ka stock daalna hai"), the app asks how many are being added, reads back "Pan 40: add 15" and adds them to what is there. If only some stock was given, the app follows up for the rest.
 
 ## How the AI works
 
@@ -268,7 +268,7 @@ All numbers are from live runs of the built app, December 2026.
 | Anything else (AI picks an action) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a 4 second network timeout.
-- **Tests.** 997 automated tests pass (`.venv/bin/python -m pytest -q`), plus phone type checks, logic checks and API contract checks.
+- **Tests.** 998 automated tests pass (`.venv/bin/python -m pytest -q`), plus phone type checks, logic checks and API contract checks.
 - **Cost per AI turn:** about $0.0003. **Per photo read:** under one cent. Every live run so far (routing, photo reading, latency tests) cost about 3.5 US cents in total.
 - **Cost per patient per month:** about ₹25 in API costs (our estimate from Sarvam and OpenRouter price pages, Dec 2026; range about ₹0 when everything runs on phone fallbacks, to about ₹66 at the high end).
 - **Speech accuracy.** Sarvam's own test gets about 1 word in 5 wrong on Indian speech (word error rate about 19%, the vendor's figure). That is why every change is read back and the slip photo is checked against the dictation.

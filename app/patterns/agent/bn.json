@@ -138,6 +138,11 @@
       "head": "তারপর, {slot}:"
     },
     "medicine_time.outside": "{time} {slot}-এর সময়। {name} সেই সময়ে খাওয়া হয় না। অন্য একটা সময় বলুন।",
-    "medicine_time.not_in_slot": "{time} {period}-এর সময়, {slot}-এর নয়। {slot}-এর একটা সময় বলুন।"
+    "medicine_time.not_in_slot": "{time} {period}-এর সময়, {slot}-এর নয়। {slot}-এর একটা সময় বলুন।",
+    "stock.ask_add": "কতগুলো নতুন যোগ করবেন? বলুন, যেমন Pan-এর 2টা স্ট্রিপ, অথবা নতুন প্যাকেটের ছবি তুলে পাঠান টিপুন। না জানলে বাদ দিন বলুন।",
+    "stock.readback_add_line": {
+      "line": "{name}: আরও {count}টি যোগ করব।",
+      "expiry": "প্যাকেটের শেষ তারিখ {expiry}।"
+    }
   }
 }

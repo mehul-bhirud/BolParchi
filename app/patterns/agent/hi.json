@@ -137,6 +137,11 @@
       "head": "उसके बाद, {slot} की:"
     },
     "medicine_time.outside": "{time} {slot} का समय है। {name} उस समय नहीं ली जाती। कृपया दूसरा समय बताइए।",
-    "medicine_time.not_in_slot": "{time} {period} का समय है, {slot} का नहीं। कृपया {slot} का समय बताइए।"
+    "medicine_time.not_in_slot": "{time} {period} का समय है, {slot} का नहीं। कृपया {slot} का समय बताइए।",
+    "stock.ask_add": "कितनी नई दवाई जोड़नी है? बोलिए, जैसे Pan की 2 पत्ती, या नए पैक की फोटो लीजिए और भेजें दबाइए। पता न हो तो छोड़ो बोलिए।",
+    "stock.readback_add_line": {
+      "line": "{name}: {count} और जोड़ूँगा।",
+      "expiry": "पैक की आख़िरी तारीख {expiry} है।"
+    }
   }
 }

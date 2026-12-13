@@ -137,6 +137,11 @@
       "head": "Then, for the {slot}:"
     },
     "medicine_time.outside": "{time} is in the {slot}. {name} is not taken then. Please say another time.",
-    "medicine_time.not_in_slot": "{time} is in the {period}, not the {slot}. Please say a {slot} time."
+    "medicine_time.not_in_slot": "{time} is in the {period}, not the {slot}. Please say a {slot} time.",
+    "stock.ask_add": "How many are you adding? Say it, for example 2 strips of Pan, or take photos of the new packs and tap Send. Say skip if you do not know.",
+    "stock.readback_add_line": {
+      "line": "{name}: add {count}.",
+      "expiry": "The pack expires on {expiry}."
+    }
   }
 }
