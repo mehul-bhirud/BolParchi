@@ -470,3 +470,15 @@ def test_a_night_time_said_with_an_afternoon_clock_is_refused(rig):
         assert "afternoon, not the night" in result["lines"][0]["text"]
     assert rig.ids(rig.turn("Pan raat 9 baje")) == ["medicine_time.confirm_prompt"]
     assert rig.store.get_medicine(med["id"])["item"].get("times") is None
+
+
+def test_a_time_with_no_medicine_name_heard_asks_which_medicine(rig):
+    rig.seed(pill("Pan", slots=("morning", "night")))
+    dolo = rig.seed(pill("Dolo", slots=("morning", "night")))
+    # The recogniser heard "Pan 40" as "45"; the dose word "1 goli" is not the time.
+    assert rig.ids(rig.turn("45 raat 9 baje leni hai")) == ["medicine_time.which_med"]
+    result = rig.turn("Dolo")
+    assert rig.ids(result) == ["medicine_time.confirm_prompt"] and "9:00 PM" in result["lines"][0]["text"]
+    rig.turn("haan")
+    assert rig.store.get_medicine(dolo["id"])["item"]["times"] == {"night": "21:00"}
+    assert "10:00 PM" in rig.turn("Dolo raat ko 1 goli khane ke baad 10 baje")["lines"][0]["text"]

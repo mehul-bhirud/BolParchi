@@ -142,6 +142,10 @@
     "stock.readback_add_line": {
       "line": "{name}: {count} और जोड़ूँगा।",
       "expiry": "पैक की आख़िरी तारीख {expiry} है।"
+    },
+    "medicine_time.which_med": {
+      "line": "यह समय किस दवाई का है: {names}?",
+      "or": "या"
     }
   }
 }

@@ -143,6 +143,10 @@
     "stock.readback_add_line": {
       "line": "{name}: आणखी {count} जोडेन.",
       "expiry": "पाकिटाची अंतिम तारीख {expiry} आहे."
+    },
+    "medicine_time.which_med": {
+      "line": "ही वेळ कोणत्या औषधाची आहे: {names}?",
+      "or": "की"
     }
   }
 }

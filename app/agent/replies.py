@@ -67,6 +67,7 @@ _REQUIRED = {
     "medicine_time.confirm_prompt": ("item", "slot", "time"),
     "medicine_time.changed": ("item", "slot", "time"),
     "medicine_time.which_slot": ("item",),
+    "medicine_time.which_med": ("items",),
     "medicine_time.outside": ("item", "slot", "time"),
     "medicine_time.not_in_slot": ("slot", "period", "time"),
     "slot.time_changed": ("slot", "time"),
@@ -281,6 +282,8 @@ def _compose(rid, a, lang, f):
         return [a.format(missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
     if rid == "alert.words":
         return [a.format(words=f["words"])]
+    if rid == "medicine_time.which_med":
+        return [a["line"].format(names=_join([_name(i) for i in f["items"]], a["or"]))]
     if rid == "medicine_time.not_in_slot":
         names = _agent(lang)
         return [a.format(slot=_slot(names, f["slot"]), period=_slot(names, f["period"]),

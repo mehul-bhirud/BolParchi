@@ -268,7 +268,7 @@ All numbers are from live runs of the built app, December 2026.
 | Anything else (AI picks an action) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a 4 second network timeout.
-- **Tests.** 998 automated tests pass (`.venv/bin/python -m pytest -q`), plus phone type checks, logic checks and API contract checks.
+- **Tests.** 999 automated tests pass (`.venv/bin/python -m pytest -q`), plus phone type checks, logic checks and API contract checks.
 - **Cost per AI turn:** about $0.0003. **Per photo read:** under one cent. Every live run so far (routing, photo reading, latency tests) cost about 3.5 US cents in total.
 - **Cost per patient per month:** about ₹25 in API costs (our estimate from Sarvam and OpenRouter price pages, Dec 2026; range about ₹0 when everything runs on phone fallbacks, to about ₹66 at the high end).
 - **Speech accuracy.** Sarvam's own test gets about 1 word in 5 wrong on Indian speech (word error rate about 19%, the vendor's figure). That is why every change is read back and the slip photo is checked against the dictation.

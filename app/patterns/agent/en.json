@@ -142,6 +142,10 @@
     "stock.readback_add_line": {
       "line": "{name}: add {count}.",
       "expiry": "The pack expires on {expiry}."
+    },
+    "medicine_time.which_med": {
+      "line": "Which medicine is this time for: {names}?",
+      "or": "or"
     }
   }
 }

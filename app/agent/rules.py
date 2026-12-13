@@ -234,19 +234,32 @@ _VERB_STEMS = {fold(w) for w in ("kar", "kr", "de", "le", "rakh")}
 _HALF = {fold(w) for w in ("saade", "sade", "साढ़े", "साडे", "साढे")}
 
 
+def _clock_word_after(toks, i):
+    """True when the number at `i`, with its minutes, is followed by a clock word such as baje."""
+    j = i + 1
+    if j < len(toks) and parse_number(toks[j], "en") is not None and parse_number(toks[j], "en") < 60:
+        j += 1
+    return j < len(toks) and toks[j] in _CLOCK_WORDS
+
+
 def _clock(toks, slot=None):
     """24 hour 'HH:MM' from speech like '9 baje', '8:30' or '8 pm'; None when no valid time is said."""
     nums = [(i, t) for i, t in enumerate(toks)
             if parse_number(t, "en") is not None and not (i and toks[i - 1] in _VERB_STEMS)]
-    if not nums:
+    # The number said with "baje" wins; one before a dose word ("1 goli", "5 din") is never a time.
+    pick = next((k for k, (i, _) in enumerate(nums) if _clock_word_after(toks, i)), None)
+    if pick is None:
+        pick = next((k for k, (i, _) in enumerate(nums)
+                     if not (i + 1 < len(toks) and toks[i + 1] in _NOT_CLOCK)), None)
+    if pick is None:
         return None
-    at, tok = nums[0]
+    at, tok = nums[pick]
     hour = int(parse_number(tok, "en"))
     minute = 0
     if at > 0 and toks[at - 1] in _HALF:
         minute = 30
-    elif len(nums) > 1 and nums[1][0] == at + 1 and parse_number(nums[1][1], "en") < 60:
-        minute = int(parse_number(nums[1][1], "en"))
+    elif pick + 1 < len(nums) and nums[pick + 1][0] == at + 1 and parse_number(nums[pick + 1][1], "en") < 60:
+        minute = int(parse_number(nums[pick + 1][1], "en"))
     if "pm" in toks or (slot in _PM_SLOTS and "am" not in toks):
         hour += 12 if 1 <= hour <= 11 else 0
     elif "am" in toks and hour == 12:
@@ -277,6 +290,12 @@ def _time_args(toks):
 
 
 _MEDICINE_TIME_WORDS = {fold(w) for w in _W["medicine_time_words"]}
+_CLOCK_WORDS = _MEDICINE_TIME_WORDS - {"at", "for", "to"}
+# Past-tense words: "10 baje li thi" reports a dose taken, it does not set a time.
+_PAST = {fold(w) for w in ("li", "liya", "thi", "tha", "took", "taken", "ली", "लिया", "थी", "था", "घेतली", "घेतले",
+                           "खाली", "খেয়েছি", "নিয়েছি")}
+_NOT_CLOCK = {fold(w) for words in vocab.UNIT_WORDS.values() for w in words} | {
+    fold(w) for w in ("गोळी", "गोळ्या", "patti", "पत्ती", "strip", "strips", "din", "दिन", "days", "day", "दिवस", "দিন")}
 _CLOCK_IN_TEXT = re.compile(r"(?<![\d.])([01]?\d|2[0-3])[:.][0-5]\d(?![\d.])")
 _STRENGTH_UNITS = {fold(w) for w in _W["strength_units"]}
 
@@ -323,6 +342,24 @@ def medicine_time_args(toks, medicines, raw=None):
 
 
 
+def unnamed_time_args(toks, medicines, raw=None):
+    """{medicine_ids: [], slot, time} for a dose time said with "baje" but no medicine name heard, else None."""
+    if not medicines or _named_medicine(toks, medicines) is not None or raw is not None and "?" in raw:
+        return None
+    if _has(toks, _INTENTS["log_dose"]) or has_day_shift(toks) or len(slots_in(toks)) > 1 or _slot_time_request(toks):
+        return None
+    if not (set(toks) & _CLOCK_WORDS or raw is not None and _CLOCK_IN_TEXT.search(raw)) or set(toks) & _PAST:
+        return None
+    slot = _slot_in(toks)
+    at = _clock(toks, slot)
+    return {"medicine_ids": [], "slot": slot, "time": at} if at else None
+
+
+def named_medicine(toks, medicines):
+    """Id of the one medicine named in the speech, else None."""
+    return _named_medicine(toks, medicines)
+
+
 def _slot_time_request(toks):
     """Slot plus clock time, with a time word or set verb; dose logs are left to log_dose."""
     if _has(toks, _INTENTS["log_dose"]):
@@ -347,7 +384,9 @@ def signals(transcript, lang, role, medicines):
     if urgent:
         strong.append({"type": "urgent", "value": urgent})
     strong += [{"type": "intent", "value": tool} for tool in _ORDER if tool in intents_in(toks)]
-    if not _asking(raw, toks, lang) and medicine_time_args(_after_correction(toks), medicines, raw):
+    plain = _after_correction(toks)
+    if not _asking(raw, toks, lang) and (medicine_time_args(plain, medicines, raw)
+                                         or unnamed_time_args(plain, medicines, raw)):
         strong.append({"type": "intent", "value": "set_medicine_time"})
     args = _time_args(toks)
     weak = {
@@ -385,7 +424,8 @@ def route(transcript, lang, role, medicines):
     if kind:
         return {"tool": "notify_guardian", "args": {"kind": kind}}
     toks = _after_correction(toks)
-    med_time = medicine_time_args(toks, medicines, transcript or "") if not _asking(transcript or "", toks, lang) else None
+    med_time = None if _asking(transcript or "", toks, lang) else (
+        medicine_time_args(toks, medicines, transcript or "") or unnamed_time_args(toks, medicines, transcript or ""))
     for tool in _ORDER:
         if not _has(toks, _INTENTS[tool]) and not (tool == "set_slot_time" and _slot_time_request(toks)) \
                 and not (tool == "set_medicine_time" and med_time):

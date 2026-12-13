@@ -143,6 +143,10 @@
     "stock.readback_add_line": {
       "line": "{name}: আরও {count}টি যোগ করব।",
       "expiry": "প্যাকেটের শেষ তারিখ {expiry}।"
+    },
+    "medicine_time.which_med": {
+      "line": "এই সময়টা কোন ওষুধের: {names}?",
+      "or": "নাকি"
     }
   }
 }

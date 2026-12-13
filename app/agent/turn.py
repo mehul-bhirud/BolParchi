@@ -335,7 +335,7 @@ class _Turn:
                 return self.say("confirm.ask_again")
             return self._answer(kind, payload, answer == "yes")
         handler = {"dictation": self._dictation, "photo_prescription": self._photo_prescription,
-                   "medicine_time_slot": self._medicine_time_slot,
+                   "medicine_time_slot": self._medicine_time_slot, "medicine_time_med": self._medicine_time_med,
                    "rx_missing": self._rx_missing, "photo_pack": self._photo_pack, "units": self._units,
                    "stock_entry": self._stock_entry, "stock_units": self._stock_units}[kind]
         handler(payload)
@@ -705,15 +705,37 @@ class _Turn:
 
     def _set_medicine_time(self, args, tool):
         medicines = [m for m in self.meds.values() if m["active"]]
-        heard = rules.medicine_time_args(rules.tokens(self.text), medicines, self.text)
+        toks = rules.tokens(self.text)
+        heard = rules.medicine_time_args(toks, medicines, self.text) or rules.unnamed_time_args(toks, medicines, self.text)
+        plain = not rules.spoke_am_pm(toks)
+        timed = [m for m in medicines if m["schedulable"]]
+        if heard and not heard["medicine_ids"] and len(timed) > 1:
+            # A time was clearly said but no medicine name was heard: ask which one rather than give up.
+            fields = {"items": [m["item"] for m in timed]}
+            self.open_pending("medicine_time_med", {**heard, "plain": plain}, ask=[("medicine_time.which_med", fields)])
+            return self.say("medicine_time.which_med", **fields)
+        if heard and not heard["medicine_ids"] and timed:
+            heard = {**heard, "medicine_ids": [timed[0]["id"]]}
         ids = args.get("medicine_ids") or []
         # Time and period always come from the words heard; a two-period medicine without one asks which.
-        med = self.meds.get(ids[0]) if heard and ids == heard["medicine_ids"] else None
+        med = self.meds.get(heard["medicine_ids"][0]) if heard and (not ids or ids == heard["medicine_ids"]) else None
+        self._time_for(med, heard["slot"] if heard else None, heard["time"] if heard else None, plain)
+
+    def _medicine_time_med(self, payload):
+        """The answer to 'which medicine is this time for': a named medicine goes on to the period check."""
+        mid = rules.named_medicine(rules.tokens(self.text), [m for m in self.meds.values() if m["active"]])
+        if mid is None:
+            return self._hold(self.pending) if self._off_topic() else self._reask(self.pending)
+        if self.claim():
+            self._time_for(self.meds[mid], payload.get("slot"), payload["time"], payload.get("plain", False))
+
+    def _time_for(self, med, said, time, plain):
+        """Fit a heard time to this medicine's periods: confirm one, ask which of two, or say why not."""
         slots = schedule.item_slots(med["item"]) if med else []
-        if not slots or (heard["slot"] and heard["slot"] not in slots):
+        if not slots or not time or (said and said not in slots):
             self.intent = "not_understood"
             return self.say("not_understood")
-        time, plain = heard["time"], not rules.spoke_am_pm(rules.tokens(self.text))
+        heard = {"slot": said}
         fits = schedule.fit_times(time, plain, heard["slot"], slots)
         if len(fits) == 1:
             return self._ask_medicine_time(med, *fits[0])
