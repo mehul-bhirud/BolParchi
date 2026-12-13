@@ -229,6 +229,7 @@ The model is given this instruction in substance: copy only what is present in t
 
 - The server joins a medicine's lines, looks up the cache by hash, and on a miss requests audio in native script at slow pace, then stores it.
 - The front end tries `GET .../audio` first; on any failure it falls back to browser voices.
+- In the v2 app the turn starts synthesis for every reply line while it builds the reply (3 worker threads, line 1 first); `GET /api/v2/audio/{key}` waits for a running synthesis of the same line rather than starting another, and the daily character cap is reserved atomically (D54).
 - A request limit of 2,500 characters applies to one known provider; one medicine's lines are far below this.
 
 ## 9. Speech input

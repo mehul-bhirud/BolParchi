@@ -1,5 +1,8 @@
 """Hosted voices (app/tts.py and the audio routes). A fake client stands in for Sarvam: no network."""
 
+import threading
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -122,3 +125,76 @@ def test_language_codes(tmp_path, language, code):
         card = c.get(f"/api/cards/{make_card(c, language=language)}").json()
         c.get(card["audio"][card["opening"]])
         assert fake.calls[0][1] == code
+
+
+class SlowClient:
+    """A fake provider that blocks until released, so tests can hold syntheses in flight."""
+
+    def __init__(self):
+        self.calls, self.started = [], threading.Semaphore(0)
+        self.release = threading.Event()
+        self.lock = threading.Lock()
+
+    def synthesize(self, text, language, speaker, pace):
+        with self.lock:
+            self.calls.append(text)
+        self.started.release()
+        assert self.release.wait(5)
+        return b"mp3:" + text.encode("utf-8")
+
+
+def make_voice(tmp_path, client, daily=20000):
+    from app.store import open_store
+    from app.tts import Voice
+    settings = Settings(data_dir=tmp_path, public_base_url="", clinic_name="",
+                        sarvam_api_key="k", tts_daily_chars=daily)
+    return Voice(settings, open_store(data_dir=tmp_path, database_url=""), client=client)
+
+
+def test_turn_starts_every_line_synthesis_before_any_audio_get(tmp_path):
+    from tests.turn_support import Rig
+    rig = Rig(tmp_path, sarvam_api_key="k")
+    client = SlowClient()
+    rig.ctx.voice = make_voice(tmp_path / "v", client)
+    rig.seed(stock=10)
+    out = rig.turn("what now", role="patient")
+    assert len(out["lines"]) >= 2
+    for _ in out["lines"]:
+        assert client.started.acquire(timeout=5)
+    assert sorted(client.calls) == sorted(ln["text"] for ln in out["lines"])
+    client.release.set()
+
+
+def test_audio_get_joins_a_running_synthesis(tmp_path):
+    client = SlowClient()
+    voice = make_voice(tmp_path, client)
+    voice.prewarm("en", "Take it now.")
+    assert client.started.acquire(timeout=5)
+    result = []
+    getter = threading.Thread(target=lambda: result.append(voice.audio("en", "Take it now.")))
+    getter.start()
+    time.sleep(0.2)
+    client.release.set()
+    getter.join(5)
+    assert result == [b"mp3:Take it now."] and client.calls == ["Take it now."]
+
+
+def test_daily_cap_holds_under_parallel_misses(tmp_path):
+    from app.tts import VoiceUnavailable
+    client = SlowClient()
+    client.release.set()
+    voice = make_voice(tmp_path, client, daily=25)
+    texts = [f"line number {i:02d}!!" for i in range(6)]   # 16 chars each, room for one
+    outcomes = []
+
+    def fetch(text):
+        try:
+            voice.audio("en", text)
+            outcomes.append("ok")
+        except VoiceUnavailable:
+            outcomes.append("capped")
+
+    threads = [threading.Thread(target=fetch, args=(t,)) for t in texts]
+    [t.start() for t in threads]
+    [t.join(5) for t in threads]
+    assert outcomes.count("ok") == 1 and len(client.calls) == 1

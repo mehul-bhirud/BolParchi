@@ -8,6 +8,7 @@ Each line is cached by a hash of model, speaker, pace, language and text, so a l
 import base64
 import hashlib
 import threading
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import httpx
@@ -49,7 +50,10 @@ class Voice:
         self.settings, self.store = settings, store
         self.client = client or (SarvamClient(settings.sarvam_api_key, client=http)
                                  if settings.hosted_tts else None)
-        self._lock = threading.Lock()
+        self._guard = threading.Lock()   # protects the in-flight map and the reserved count
+        self._inflight: dict[str, Future] = {}
+        self._reserved = 0               # characters promised to syntheses still running
+        self._pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="tts")
 
     def key(self, language: str, text: str) -> str:
         s = self.settings
@@ -63,20 +67,51 @@ class Voice:
         cached = self.store.tts_get(key)
         if cached is not None:
             return cached
-        with self._lock:
+        return self._future(key, language, text).result()
+
+    def prewarm(self, language: str, text: str) -> None:
+        """Start synthesis in the background and return at once; a cached or running line is left alone."""
+        if self.client is None or self.store.tts_get(self.key(language, text)) is not None:
+            return
+        self._future(self.key(language, text), language, text)
+
+    def _future(self, key: str, language: str, text: str) -> Future:
+        """The running synthesis for this key, started if there is none."""
+        with self._guard:
+            future = self._inflight.get(key)
+            if future is None:
+                future = self._pool.submit(self._run, key, language, text)
+                self._inflight[key] = future
+            return future
+
+    def _run(self, key: str, language: str, text: str) -> bytes:
+        try:
             return self._make(key, language, text)
+        finally:
+            with self._guard:
+                self._inflight.pop(key, None)
+
+    def _reserve(self, size: int) -> None:
+        """Check the daily cap and claim the characters in one short step, so parallel misses cannot overshoot."""
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        with self._guard:
+            if self.store.tts_chars_since(today) + self._reserved + size > self.settings.tts_daily_chars:
+                raise VoiceUnavailable("daily limit reached")
+            self._reserved += size
 
     def _make(self, key: str, language: str, text: str) -> bytes:
-        cached = self.store.tts_get(key)   # another request may have made it while we waited
+        cached = self.store.tts_get(key)
         if cached is not None:
             return cached
-        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        if self.store.tts_chars_since(today) + len(text) > self.settings.tts_daily_chars:
-            raise VoiceUnavailable("daily limit reached")
+        self._reserve(len(text))
         try:
-            audio = self.client.synthesize(text, LANGUAGE_CODES[language], self.settings.tts_speaker,
-                                           self.settings.tts_pace)
-        except Exception as exc:   # network, quota or provider error: fall back, never crash
-            raise VoiceUnavailable("provider error") from exc
-        self.store.tts_put(key, audio, len(text))
-        return audio
+            try:
+                audio = self.client.synthesize(text, LANGUAGE_CODES[language], self.settings.tts_speaker,
+                                               self.settings.tts_pace)
+            except Exception as exc:   # network, quota or provider error: fall back, never crash
+                raise VoiceUnavailable("provider error") from exc
+            self.store.tts_put(key, audio, len(text))
+            return audio
+        finally:
+            with self._guard:
+                self._reserved -= len(text)

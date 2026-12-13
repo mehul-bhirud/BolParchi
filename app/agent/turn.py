@@ -183,6 +183,10 @@ class _Turn:
         out_lines = []
         for kind, text in self.lines:
             out_lines.append(self._line(kind, text))
+        voice = self.ctx.voice
+        if voice is not None and self.ctx.settings.hosted_tts:
+            for line in out_lines:
+                voice.prewarm(line["language"], line["text"])
         pending = self.store.pending_get(self.pid, self.now)
         action = {"type": "none", "camera_kind": None, "pending_id": None}
         if pending and self._owns(pending):
