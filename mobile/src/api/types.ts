@@ -185,9 +185,18 @@ export interface MedicineList {
   state_version: number;
 }
 
+export type AlertKind =
+  | "missed_doses"
+  | "low_stock"
+  | "patient_request"
+  | "doing_well"
+  | "medicine_out"
+  | "unwell"
+  | "need_help";
+
 export interface Alert {
   id: number;
-  kind: "missed_doses" | "low_stock" | "patient_request";
+  kind: AlertKind;
   payload: Record<string, unknown>;
   created_at: string;
   delivered_at: string | null;

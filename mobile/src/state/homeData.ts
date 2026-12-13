@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { api, type Alert, type Medicine, type Today } from "../api";
-import { needsRefresh } from "../home/view";
+import { needsRefresh, sortAlerts } from "../home/view";
 
 const GUARDIAN_POLL_MS = 30_000;
 
@@ -49,7 +49,7 @@ export function useGuardianData(enabled: boolean, version: number) {
     try {
       const [m, a] = await Promise.all([api.medicines(), api.alerts()]);
       setMedicines(m.medicines);
-      setAlerts([...a].sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at)));
+      setAlerts(sortAlerts(a));
       setFailed(false);
     } catch {
       setFailed(true);

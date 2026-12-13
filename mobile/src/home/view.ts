@@ -39,8 +39,23 @@ export function daysLeftText(m: Pick<Medicine, "days_left" | "countable" | "as_n
 export const isLowStock = (m: Pick<Medicine, "days_left">, threshold = 3): boolean =>
   m.days_left !== null && m.days_left <= threshold;
 
-export function alertLine(a: Pick<Alert, "kind" | "payload">): string {
+const URGENT_KINDS: ReadonlySet<string> = new Set(["medicine_out", "unwell", "need_help", "patient_request"]);
+
+// Urgent patient messages are those the server flags or whose kind is urgent.
+export const isUrgentAlert = (a: Pick<Alert, "kind" | "payload">): boolean =>
+  a.payload.urgent === true || URGENT_KINDS.has(a.kind);
+
+// Urgent alerts first, newest first within each group.
+export function sortAlerts<T extends Pick<Alert, "kind" | "payload" | "created_at">>(alerts: T[]): T[] {
+  return [...alerts].sort(
+    (x, y) => Number(isUrgentAlert(y)) - Number(isUrgentAlert(x)) || Date.parse(y.created_at) - Date.parse(x.created_at),
+  );
+}
+
+// One line per alert; medicineName names the medicine for a medicine_out alert when known.
+export function alertLine(a: Pick<Alert, "kind" | "payload">, medicineName?: string | null): string {
   const n = (k: string) => (typeof a.payload[k] === "number" ? (a.payload[k] as number) : 0);
+  const words = typeof a.payload.words === "string" && a.payload.words ? ` In their words: "${a.payload.words}"` : "";
   switch (a.kind) {
     case "missed_doses": {
       const parts: string[] = [];
@@ -52,8 +67,14 @@ export function alertLine(a: Pick<Alert, "kind" | "payload">): string {
       return typeof a.payload.days_left === "number"
         ? `Medicine running low: ${n("days_left")} days left`
         : "A medicine is running low";
+    case "doing_well":
+      return "The person you look after says they are doing well.";
+    case "unwell":
+      return `The person you look after is feeling unwell.${words}`;
+    case "medicine_out":
+      return `The person you look after has run out of ${medicineName || "medicine"}.${words}`;
     default:
-      return "Your patient asked for you";
+      return `Someone you look after asked for your help.${words}`;
   }
 }
 
