@@ -72,6 +72,12 @@ def has_negation_or_correction(toks):
     return bool(_negations(toks)) or _has(toks, _CORRECTION)
 
 
+def intents_in(toks):
+    """Every tool whose phrases appear in the tokens."""
+    found = {tool for tool in _ORDER if _has(toks, _INTENTS[tool])}
+    return (found | {"set_slot_time"}) if _slot_time_request(toks) else found
+
+
 def _after_correction(toks):
     """Tokens after the last correction marker."""
     ends = [e for _, e in _spans(toks, _CORRECTION)]

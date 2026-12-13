@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 # Fail over to the rules router when the model has not replied in about 4 s.
 AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 MAX_TOKENS = 400
-# Plain requests the rules answer without a model call, when the sentence is short and has no negation.
+# Plain requests the rules answer without a model call: short, no negation, and no other intent named.
 _RULES_FIRST = {"start_prescription", "start_add_stock", "stock_status", "day_schedule", "help",
                 "adherence_summary", "what_now"}
 _RULES_FIRST_MAX_TOKENS = 8
@@ -126,7 +126,8 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
         if urgent:
             return {"tool": "notify_guardian", "args": {"kind": urgent}, "chat_line": None}
     toks = rules.tokens(transcript)
-    if len(toks) <= _RULES_FIRST_MAX_TOKENS and not rules.has_negation_or_correction(toks):
+    if len(toks) <= _RULES_FIRST_MAX_TOKENS and not rules.has_negation_or_correction(toks) \
+            and rules.intents_in(toks) <= _RULES_FIRST:
         quick = rules.route(transcript, language, role, medicines)
         if quick["tool"] in _RULES_FIRST:
             return {"tool": quick["tool"], "args": quick.get("args") or {}, "chat_line": None}

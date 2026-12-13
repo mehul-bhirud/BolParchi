@@ -67,6 +67,8 @@ def test_route_tool(text, tool, role):
     ("मैंने सुबह की ले ली, matlab रात की ले ली", "hi", "log_dose", True, "night"),
     ("subah ki nahi, raat ki le li", "hi", "not_understood", None, None),
     ("I took it, sorry", "en", "not_understood", None, None),
+    ("took it? no", "en", "log_dose", False, None),
+    ("never took it", "en", "not_understood", None, None),
 ])
 def test_negated_and_corrected_dose(text, lang, tool, taken, slot):
     out = route(text, lang, "patient", MEDS)
