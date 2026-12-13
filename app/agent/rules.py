@@ -32,7 +32,12 @@ _CANCEL = _phrases(_W["cancel"])
 _INTENTS = {tool: _phrases(words) for tool, words in _W["intents"].items()}
 _SLOTS = {slot: _phrases(words) for slot, words in _W["slots"].items()}
 _NOT_TAKEN = _phrases(_W["not_taken"])
+_TAKE = list(_INTENTS["log_dose"])
+_NEGATION = _phrases(_W["negation"])
+_NEG_SUFFIX = tuple(_W["negation_suffix"])
+_CORRECTION = _phrases(_W["correction"])
 _SKIP = _phrases(_W["skip"])
+_DAY_SHIFT = _phrases(_W["day_shift"])
 _INTENTS["log_dose"] += _NOT_TAKEN
 _WELL = _phrases(_W["messages"]["well"])
 _KIND_WORDS = {kind: _phrases(words) for kind, words in _W["messages"]["kinds"].items()}
@@ -49,6 +54,50 @@ def _has(toks, phrases):
         if n and any(tuple(toks[i:i + n]) == ph for i in range(len(toks) - n + 1)):
             return True
     return False
+
+
+def _spans(toks, phrases):
+    """(start, end) of every phrase match in the tokens."""
+    return [(i, i + len(ph)) for ph in phrases if ph for i in range(len(toks) - len(ph) + 1)
+            if tuple(toks[i:i + len(ph)]) == ph]
+
+
+def _negations(toks):
+    """End positions of negation words, including Bengali verbs ending in the negative suffix."""
+    ends = [e for _, e in _spans(toks, _NEGATION)]
+    return ends + [i + 1 for i, t in enumerate(toks) if len(t) > len(_NEG_SUFFIX[0]) and t.endswith(_NEG_SUFFIX)]
+
+
+def has_day_shift(toks):
+    """True when the tokens name another day, such as kal or tomorrow."""
+    return _has(toks, _DAY_SHIFT)
+
+
+def has_negation_or_correction(toks):
+    """True when the tokens hold a negation or a self-correction word."""
+    return bool(_negations(toks)) or _has(toks, _CORRECTION)
+
+
+def intents_in(toks):
+    """Every tool whose phrases appear in the tokens."""
+    found = {tool for tool in _ORDER if _has(toks, _INTENTS[tool])}
+    return (found | {"set_slot_time"}) if _slot_time_request(toks) else found
+
+
+def _after_correction(toks):
+    """Tokens after the last correction marker."""
+    ends = [e for _, e in _spans(toks, _CORRECTION)]
+    return toks[max(ends):] if ends else toks
+
+
+def _taken(toks):
+    """True for a plain take, False for a negated one, None when a take phrase follows the negation."""
+    cover = _spans(toks, _NOT_TAKEN)
+    ends = _negations(toks) + [e for _, e in cover]
+    if not ends:
+        return True
+    late = [s for s, _ in _spans(toks, _TAKE) if s >= max(ends) and not any(a <= s < b for a, b in cover)]
+    return None if late else False
 
 
 def _only_yes(toks, phrases):
@@ -203,6 +252,7 @@ def route(transcript, lang, role, medicines):
     kind = message_kind(toks, lang) if role == "patient" else None
     if kind:
         return {"tool": "notify_guardian", "args": {"kind": kind}}
+    toks = _after_correction(toks)
     for tool in _ORDER:
         if not _has(toks, _INTENTS[tool]) and not (tool == "set_slot_time" and _slot_time_request(toks)):
             continue
@@ -216,7 +266,10 @@ def route(transcript, lang, role, medicines):
             args = _time_args(toks)
             return {"tool": tool, "args": args} if args else {"tool": "not_understood", "args": {}}
         if tool == "log_dose":
-            args = {"taken": not _has(toks, _NOT_TAKEN)}
+            taken = _taken(toks)
+            if taken is None:
+                return {"tool": "not_understood", "args": {}}
+            args = {"taken": taken}
             slot = _slot_in(toks)
             if slot:
                 args["slot"] = slot

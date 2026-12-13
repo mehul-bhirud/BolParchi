@@ -222,3 +222,19 @@ def test_turn_accepts_at_most_three_files(api):
     headers = {**api.headers("patient"), "Content-Type": "multipart/form-data; boundary=bnd"}
     r = api.client.post("/api/v2/turn", headers=headers, content=_multipart([("extra", b"x")] * 4))
     assert r.status_code == 400
+
+
+def test_one_turn_looks_the_device_up_once(api):
+    store, calls = api.store, []
+    original = store.device_by_token_hash
+    store.device_by_token_hash = lambda h: calls.append(h) or original(h)
+    assert api.turn("patient", "what now").status_code == 200
+    assert len(calls) == 1
+
+
+def test_urgent_turn_pushes_to_the_paired_guardian_after_the_reply(api):
+    api.register("guardian", "guardian")
+    api.pair()
+    api.call("guardian", "PATCH", "/device", json={"push_token": "ExponentPushToken[abc]"})
+    assert api.turn("patient", "I feel sick").status_code == 200
+    assert len(api.push.messages) == 1

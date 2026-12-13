@@ -56,9 +56,24 @@ def test_route_tool(text, tool, role):
     assert route(text, "hi", role, MEDS)["tool"] == tool
 
 
-def test_dose_not_taken_flag():
-    out = route("goli nahi li", "hi", "patient", MEDS)
-    assert out == {"tool": "log_dose", "args": {"taken": False}}
+@pytest.mark.parametrize("text,lang,tool,taken,slot", [
+    ("goli nahi li", "hi", "log_dose", False, None),
+    ("mene goli abhi tak nahi li", "hi", "log_dose", False, None),
+    ("मी गोळी अजून घेतली नाही", "mr", "log_dose", False, None),
+    ("আমি এখনো ওষুধ খাইনি", "bn", "log_dose", False, None),
+    ("not yet, I haven't taken my pill", "en", "log_dose", False, None),
+    ("I haven't taken the tablet yet", "en", "log_dose", False, None),
+    ("I took the morning one, no wait, I took the night one", "en", "log_dose", True, "night"),
+    ("मैंने सुबह की ले ली, matlab रात की ले ली", "hi", "log_dose", True, "night"),
+    ("subah ki nahi, raat ki le li", "hi", "not_understood", None, None),
+    ("I took it, sorry", "en", "not_understood", None, None),
+    ("took it? no", "en", "log_dose", False, None),
+    ("never took it", "en", "not_understood", None, None),
+])
+def test_negated_and_corrected_dose(text, lang, tool, taken, slot):
+    out = route(text, lang, "patient", MEDS)
+    assert out["tool"] == tool
+    assert out["args"].get("taken") == taken and out["args"].get("slot") == slot
 
 
 @pytest.mark.parametrize("role", ["patient", "guardian"])
@@ -158,6 +173,8 @@ def test_verb_particle_do_is_not_a_clock_hour(text, expected):
     ("मुझे चक्कर आ रहा है", "unwell"), ("মাথা ঘুরছে", "unwell"), ("मला ताप आहे", "unwell"),
     ("meri dawai khatam ho gayi", "medicine_out"), ("medicine ran out", "medicine_out"),
     ("dawai nahi mil rahi", "medicine_out"), ("औषध संपले", "medicine_out"),
+    ("I have a rash", "unwell"), ("mujhe khujli ho rahi hai", "unwell"), ("मुझे खुजली हो रही है", "unwell"),
+    ("stock khatam ho gaya", "medicine_out"), ("goli khatam", "medicine_out"), ("out of stock", "medicine_out"),
     ("mujhe madad chahiye", "need_help"), ("help me", "need_help"), ("मला मदत हवी", "need_help"),
     ("main theek hoon, family ko bata do", "doing_well"), ("tell my family I am fine", "doing_well"),
     ("tell my family I'm doing well", "doing_well"), ("sab badhiya hai parivar ko batao", "doing_well"),

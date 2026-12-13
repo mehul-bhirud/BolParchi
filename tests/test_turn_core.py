@@ -1,8 +1,10 @@
 """Turn core: pending answers, dose handlers and the retro question, through the real turn code."""
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 import pytest
 
+from app.agent.turn import handle_turn
 from tests.api_support import FakePush
 from tests.turn_support import IST, Rig, pill
 
@@ -359,3 +361,25 @@ def test_medicine_out_without_stock_or_name_changes_no_stock(pushrig):
     pushrig.turn("medicine ran out")
     last = pushrig.store.list_alerts(pushrig.pid)[-1]
     assert "medicine_id" not in last["payload"] and "run out of medicine." in pushrig.push.messages[-1]["body"]
+
+
+def _urgent_turn(rig, defer=None):
+    patient = rig.store.get_patient(rig.pid)
+    inputs = {"transcript": "I feel sick", "event": "press", "stt": "device"}
+    return handle_turn(rig.ctx, rig.devices["patient"], patient, inputs, defer=defer)
+
+
+def test_urgent_push_waits_until_after_the_reply_when_deferred(pushrig):
+    queued = []
+    out = _urgent_turn(pushrig, defer=queued.append)
+    assert [ln["text"] for ln in out["lines"]] and kinds(pushrig) == ["unwell"]
+    assert pushrig.push.messages == [] and len(queued) == 1
+    queued[0]()
+    assert len(pushrig.push.messages) == 1
+
+
+def test_urgent_push_stays_inline_on_vercel(pushrig):
+    pushrig.ctx.settings = replace(pushrig.ctx.settings, on_vercel=True)
+    queued = []
+    _urgent_turn(pushrig, defer=queued.append)
+    assert queued == [] and len(pushrig.push.messages) == 1

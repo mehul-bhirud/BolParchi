@@ -222,7 +222,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 743 automated tests (`pytest`).
+- **Tests:** 781 automated tests (`pytest`).
 
 ## What it depends on
 
@@ -294,6 +294,7 @@ Optional settings are listed in [`.env.example`](.env.example). Set `PUBLIC_BASE
 1. On vercel.com, sign in with GitHub, choose **Add New → Project**, and import this repository. Vercel detects the FastAPI app in `app/main.py`; no settings are needed.
 2. In the project, choose **Storage → Create Database → Neon** (free plan). It adds `DATABASE_URL` / `POSTGRES_URL` to the project.
 3. Optional: **Settings → Environment Variables → `SARVAM_API_KEY`** for natural Indian voices. Redeploy.
+4. Recommended for the phone app: set `SWEEP_SECRET` and call `POST /api/v2/internal/sweep` (header `X-Sweep-Secret`) on a schedule, so missed-dose alerts are raised and a lost push is retried. Vercel sends the urgent push before the reply, since nothing may run after it there.
 
 QR codes use the project's production address automatically.
 </details>
@@ -305,6 +306,8 @@ QR codes use the project's production address automatically.
 
 1. On render.com, choose **New → Blueprint**, connect GitHub, pick this repository, and apply.
 2. Render builds the Docker image, creates the database and sets `DATABASE_URL`. QR codes use `RENDER_EXTERNAL_URL` unless `PUBLIC_BASE_URL` is set.
+
+Recommended: set `RUN_SWEEPER=1` so an urgent alert whose push was lost is retried (the push runs after the reply on this host).
 
 Free limits: the service sleeps after 15 minutes idle and takes about a minute to wake; the free database expires 30 days after creation.
 </details>

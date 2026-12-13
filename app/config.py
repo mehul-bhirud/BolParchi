@@ -45,6 +45,8 @@ class Settings:
     sweep_interval_s: int = 300
     missed_alert_threshold: int = 2
     low_stock_days: int = 3
+    # On Vercel nothing may run after the response, so the urgent push stays inline.
+    on_vercel: bool = False
 
     @property
     def hosted_tts(self) -> bool:
@@ -122,4 +124,5 @@ def load_settings() -> Settings:
         sweep_interval_s=_int("SWEEP_INTERVAL_S", 300, 1),
         missed_alert_threshold=_int("MISSED_ALERT_THRESHOLD", 2, 1),
         low_stock_days=_int("LOW_STOCK_DAYS", 3, 1),
+        on_vercel=on_vercel,
     )

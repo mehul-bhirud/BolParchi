@@ -6,7 +6,8 @@ import { useCallback, useRef, useState } from "react";
 import { api, type Language, type TurnEvent, type TurnResponse } from "../api";
 import { capture } from "../camera/capture";
 import { createPressSession, createSingleFlight, shouldProceedWithStart } from "./flow";
-import { isSpeaking, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
+import { audioForUpload } from "./prefetch";
+import { isSpeaking, markAudioModeStale, SPEECH_LOCALES, speak, stopSpeaking } from "./speak";
 import { nextStep, sendTurn, shouldSubmit } from "./sendTurn";
 
 export interface Exchange {
@@ -35,6 +36,8 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   const audioUri = useRef<string | undefined>(undefined);
   const [session] = useState(createPressSession);
   const [flight] = useState(createSingleFlight);
+  // Set after the first granted permission; auto-listen follow-ups then skip the request.
+  const micGranted = useRef(false);
   const startRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
 
   const pendingId = useRef<string | null>(null);
@@ -113,9 +116,9 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   const submit = useCallback(
     async (said: string, uri?: string) => {
       generation.current += 1;
-      await runTurn(said, () => sendTurn(api, { transcript: said, audioUri: uri, pendingId: pendingId.current }));
+      await runTurn(said, () => sendTurn(api, { transcript: said, audioUri: audioForUpload(uri, serverStt), pendingId: pendingId.current }));
     },
-    [runTurn],
+    [runTurn, serverStt],
   );
 
   useSpeechRecognitionEvent("result", (event) => {
@@ -157,13 +160,18 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     if (session.press() === "ignore") return;
     const startedAt = generation.current;
     try {
-      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      let granted = auto && micGranted.current;
+      if (!granted) {
+        const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        granted = perm.granted;
+        if (granted) micGranted.current = true;
+      }
       if (!shouldProceedWithStart(startedAt, generation.current)) {
         // A turn was sent while permission was pending; do not open the mic for it.
         session.failed();
         return;
       }
-      if (!perm.granted) {
+      if (!granted) {
         session.failed();
         onError?.("Microphone permission is needed");
         return;
@@ -174,12 +182,14 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
       owner.current = true;
       autoStop.current = auto;
       setListening(true);
+      markAudioModeStale();
       ExpoSpeechRecognitionModule.start({
         lang: SPEECH_LOCALES[language],
         interimResults: true,
         // Held presses run until release; auto-listen ends at the first final result.
         continuous: !auto,
-        recordingOptions: ExpoSpeechRecognitionModule.supportsRecording()
+        // The recording is kept only when the server transcribes it.
+        recordingOptions: serverStt === "sarvam" && ExpoSpeechRecognitionModule.supportsRecording()
           ? { persist: true, outputSampleRate: 16000, outputEncoding: "pcmFormatInt16" }
           : undefined,
       });
@@ -190,7 +200,7 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
       session.failed();
       onError?.(e instanceof Error ? e.message : "Could not start listening");
     }
-  }, [language, onError, session]);
+  }, [language, onError, serverStt, session]);
   startRef.current = start;
 
   const press = useCallback(async () => {

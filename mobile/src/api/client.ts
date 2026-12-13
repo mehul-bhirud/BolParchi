@@ -35,6 +35,8 @@ export interface ApiOptions {
   baseUrl: () => string;
   getToken: () => string | null | Promise<string | null>;
   fetchImpl?: typeof fetch;
+  // Turns a local file uri into an uploadable part; the app passes a statically imported one.
+  filePart?: (uri: string) => Blob | Promise<Blob>;
 }
 
 type Query = Record<string, string | undefined>;
@@ -66,14 +68,15 @@ function asCode(value: unknown): ApiErrorCode {
   return KNOWN_CODES.find((c) => c === value) ?? "unknown";
 }
 
-// Loaded lazily so Node scripts never import expo-file-system.
-async function filePart(uri: string): Promise<Blob> {
+// Fallback for Node scripts, which never import expo-file-system at load time.
+async function lazyFilePart(uri: string): Promise<Blob> {
   const { File } = await import("expo-file-system");
   return new File(uri) as unknown as Blob;
 }
 
 export function createApi(options: ApiOptions) {
   const doFetch = options.fetchImpl ?? fetch;
+  const filePart = options.filePart ?? lazyFilePart;
 
   async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     const url = new URL(`${options.baseUrl().replace(/\/+$/, "")}/api/v2${path}`);
