@@ -21,7 +21,7 @@ function fail(msg: string): never {
 import { resizeTarget } from "../src/camera/resize.ts";
 import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
 import type { Alert, TurnResponse } from "../src/api/types.ts";
-import { alertLine, daysLeftText, isLowStock, needsRefresh, slotMark } from "../src/home/view.ts";
+import { alertLine, daysLeftText, isLowStock, isUrgentAlert, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
 
@@ -42,10 +42,11 @@ assert.deepEqual(planReminders(["morning"], { ...times, morning: "8am" }), []);
 assert.deepEqual(planReminders([], times), []);
 
 // Notification wording is generic for every alert kind.
-for (const kind of ["missed_doses", "low_stock", "patient_request"] as const) {
+for (const kind of ["missed_doses", "low_stock", "patient_request", "doing_well", "medicine_out", "unwell", "need_help"] as const) {
   const t = alertText(kind);
   assert.ok(t.body.length > 0 && !/\d/.test(t.body), `alert text for ${kind}`);
 }
+assert.ok(!alertText("doing_well").body.includes("needs you"), "a check-in does not read as a call for help");
 
 // The cursor moves to the newest alert regardless of time zone spelling.
 const alert = (id: number, created_at: string): Alert => ({
@@ -88,6 +89,29 @@ assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: false,
 assert.ok(isLowStock({ days_left: 2 }) && !isLowStock({ days_left: 9 }) && !isLowStock({ days_left: null }), "low stock");
 assert.equal(alertLine({ kind: "missed_doses", payload: { missed_count: 1, not_confirmed_count: 2 } }), "Doses: 1 missed, 2 not confirmed");
 assert.equal(alertLine({ kind: "low_stock", payload: { days_left: 2 } }), "Medicine running low: 2 days left");
+assert.equal(alertLine({ kind: "doing_well", payload: { urgent: false } }), "The person you look after says they are doing well.");
+assert.equal(
+  alertLine({ kind: "unwell", payload: { urgent: true, words: "chakkar aa raha hai" } }),
+  'The person you look after is feeling unwell. In their words: "chakkar aa raha hai"',
+);
+assert.equal(alertLine({ kind: "medicine_out", payload: { urgent: true, words: "" } }), "The person you look after has run out of medicine.");
+assert.equal(
+  alertLine({ kind: "medicine_out", payload: { urgent: true, medicine_id: "m1" } }, "Metformin"),
+  "The person you look after has run out of Metformin.",
+);
+assert.equal(alertLine({ kind: "patient_request", payload: {} }), "Someone you look after asked for your help.");
+assert.equal(alertLine({ kind: "need_help", payload: { urgent: true, words: "help me" } }), 'Someone you look after asked for your help. In their words: "help me"');
+
+// Urgent alerts sort first; newest first within each group.
+const mk = (id: number, kind: Alert["kind"], created_at: string, payload: Record<string, unknown> = {}) => ({ id, kind, payload, created_at });
+const ordered = sortAlerts([
+  mk(1, "doing_well", "2026-12-13T12:00:00Z"),
+  mk(2, "unwell", "2026-12-13T09:00:00Z", { urgent: true }),
+  mk(3, "low_stock", "2026-12-13T11:00:00Z"),
+  mk(4, "patient_request", "2026-12-13T10:00:00Z"),
+]);
+assert.deepEqual(ordered.map((x) => x.id), [4, 2, 1, 3]);
+assert.ok(isUrgentAlert(mk(5, "doing_well", "2026-12-13T12:00:00Z", { urgent: true })) && !isUrgentAlert(mk(6, "low_stock", "2026-12-13T12:00:00Z")), "urgent flag");
 
 // Each action maps to one next step; the camera carries its kind and pending id.
 const withAction = (type: TurnResponse["action"]["type"], camera_kind: "prescription" | "pack" | null, pending_id: string | null) =>

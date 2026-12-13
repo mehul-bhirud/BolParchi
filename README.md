@@ -222,7 +222,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 701 automated tests (`pytest`).
+- **Tests:** 743 automated tests (`pytest`).
 
 ## What it depends on
 

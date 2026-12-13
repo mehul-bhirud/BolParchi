@@ -70,7 +70,6 @@
     "stock.not_counted": "I do not count {name}.",
     "stock.no_match": "I could not match this pack to one medicine.",
     "adherence.summary": "In the last {days} days: {taken} taken, {missed} missed, {not_confirmed} not confirmed.",
-    "guardian.notified": "I have told your family.",
     "slot.time_changed": "The {slot} time is now {time}.",
     "slot.confirm_prompt": "Change the {slot} time to {time}? Say yes or no.",
     "confirm.ask_again": "I did not catch that. Please say yes or no.",
@@ -85,6 +84,16 @@
     "stop.done": "{name} is stopped.",
     "alert.missed_doses": "{missed} doses missed and {not_confirmed} not confirmed in the last two days.",
     "alert.low_stock": "A medicine is running low.",
-    "alert.patient_request": "Someone you look after asked for your help."
+    "alert.doing_well": "The person you look after says they are doing well.",
+    "alert.unwell": "The person you look after is feeling unwell.",
+    "alert.medicine_out": "The person you look after has run out of medicine.",
+    "alert.medicine_out_named": "The person you look after has run out of {name}.",
+    "alert.need_help": "Someone you look after asked for your help.",
+    "alert.words": "In their words: \"{words}\"",
+    "notify.well_sent": "I told your family you are doing well.",
+    "notify.urgent_sent": "I have told your family right away.",
+    "notify.well_limit": "I already told your family twice today.",
+    "notify.already_sent": "I told your family a few minutes ago.",
+    "notify.ask_what": "What should I tell them? Say: I am well, I feel unwell, my medicine ran out, or I need help."
   }
 }

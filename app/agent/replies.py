@@ -38,7 +38,11 @@ _REQUIRED = {
     "stock.not_counted": ("item",),
     "stock.no_match": (),
     "adherence.summary": ("days", "taken", "missed", "not_confirmed"),
-    "guardian.notified": (),
+    "notify.well_sent": (),
+    "notify.urgent_sent": (),
+    "notify.well_limit": (),
+    "notify.already_sent": (),
+    "notify.ask_what": (),
     "slot.time_changed": ("slot", "time"),
     "slot.confirm_prompt": ("slot", "time"),
     "confirm.ask_again": (),
@@ -53,7 +57,12 @@ _REQUIRED = {
     "stop.done": ("item",),
     "alert.missed_doses": ("missed", "not_confirmed"),
     "alert.low_stock": (),
-    "alert.patient_request": (),
+    "alert.doing_well": (),
+    "alert.unwell": (),
+    "alert.medicine_out": (),
+    "alert.medicine_out_named": ("item",),
+    "alert.need_help": (),
+    "alert.words": ("words",),
 }
 
 
@@ -191,6 +200,8 @@ def _compose(rid, a, lang, f):
                          missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
     if rid == "alert.missed_doses":
         return [a.format(missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
+    if rid == "alert.words":
+        return [a.format(words=f["words"])]
     if rid in ("slot.time_changed", "slot.confirm_prompt"):
         return [a.format(slot=_slot(_agent(lang), f["slot"]), time=f["time"])]
     if rid == "pair.code_shown":

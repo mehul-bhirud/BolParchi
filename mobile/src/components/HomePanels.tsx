@@ -3,7 +3,7 @@
 import { Text, View } from "react-native";
 
 import type { Alert, Medicine, Today } from "../api";
-import { alertLine, daysLeftText, isLowStock, slotMark } from "../home/view";
+import { alertLine, daysLeftText, isLowStock, isUrgentAlert, slotMark } from "../home/view";
 import { colors, styles } from "./ui";
 
 const SLOT_LABELS = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } as const;
@@ -52,12 +52,27 @@ export function GuardianPanel({
     <View style={{ gap: 8 }}>
       <Text style={styles.heading}>Alerts</Text>
       {alerts.length === 0 ? <Text style={{ fontSize: 18, color: colors.muted }}>No alerts</Text> : null}
-      {alerts.slice(0, 10).map((a) => (
-        <View key={a.id} style={{ borderLeftWidth: 6, borderLeftColor: colors.danger, paddingLeft: 10 }}>
-          <Text style={{ fontSize: 20, color: colors.ink }}>{alertLine(a)}</Text>
-          <Text style={styles.muted}>{new Date(a.created_at).toLocaleString()}</Text>
-        </View>
-      ))}
+      {alerts.slice(0, 10).map((a) => {
+        const urgent = isUrgentAlert(a);
+        const med = (medicines ?? []).find((m) => m.id === a.payload.medicine_id);
+        const name = med ? (med.brand ?? med.generic ?? med.item.name_heard) : null;
+        return (
+          <View
+            key={a.id}
+            style={{
+              borderLeftWidth: 6,
+              borderLeftColor: urgent ? colors.danger : colors.muted,
+              paddingLeft: 10,
+              ...(urgent ? { backgroundColor: "#FDECEC", paddingVertical: 6 } : {}),
+            }}
+          >
+            <Text style={{ fontSize: 20, color: urgent ? colors.danger : colors.ink, fontWeight: urgent ? "700" : "400" }}>
+              {alertLine(a, name)}
+            </Text>
+            <Text style={styles.muted}>{new Date(a.created_at).toLocaleString()}</Text>
+          </View>
+        );
+      })}
       <Text style={styles.heading}>Medicines</Text>
       {failed ? <Text style={styles.error}>Could not refresh</Text> : null}
       {medicines && medicines.length === 0 ? <Text style={{ fontSize: 18, color: colors.muted }}>None yet</Text> : null}

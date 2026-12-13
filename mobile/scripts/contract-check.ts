@@ -160,7 +160,10 @@ async function main(): Promise<void> {
   check(Array.isArray(list), "alerts is an array");
   for (const a of list) {
     keysExactly(a, ["id", "kind", "payload", "created_at", "delivered_at"], "alert");
-    check(["missed_doses", "low_stock", "patient_request"].includes(a.kind), "alert.kind");
+    check(
+      ["missed_doses", "low_stock", "patient_request", "doing_well", "medicine_out", "unwell", "need_help"].includes(a.kind),
+      "alert.kind",
+    );
     check(a.delivered_at === null || typeof a.delivered_at === "string", "alert.delivered_at");
   }
   check((await api.alerts(new Date(Date.now() + 86400000).toISOString())).length === 0, "alerts since the future is empty");

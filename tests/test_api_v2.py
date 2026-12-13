@@ -171,9 +171,9 @@ def test_alerts_list_since(api):
     api.register("guardian", "guardian")
     api.pair()
     assert api.call("guardian", "GET", "/alerts").json() == {"alerts": []}
-    api.turn("patient", "parivar ko batao")
+    api.turn("patient", "mujhe madad chahiye")
     alerts = api.call("guardian", "GET", "/alerts").json()["alerts"]
-    assert [a["kind"] for a in alerts] == ["patient_request"]
+    assert [a["kind"] for a in alerts] == ["need_help"]
     check_schema("Alert", alerts[0])
     assert api.call("guardian", "GET", "/alerts", params={"since": alerts[0]["created_at"]}).json() == {"alerts": []}
     assert api.call("guardian", "GET", "/alerts?since=yesterday").status_code == 422

@@ -120,11 +120,13 @@ def test_dead_push_token_is_cleared(api):
     assert api.call("guardian", "GET", "/me").json()["device"]["has_push_token"] is False
 
 
-def test_patient_request_alert_is_pushed_without_names(api):
-    api.turn("patient", "parivar ko batao")
+def test_undelivered_patient_alert_is_pushed_by_the_sweep(api):
+    pid = api.store.list_patients()[0]["id"]
+    api.store.add_alert(pid, "patient_request", {}, DAY)
     result = sweep(api, DAY)
     assert result["alerts_created"] == 0 and result["pushes_sent"] == 1
     assert api.push.messages[0]["data"]["kind"] == "patient_request"
+    assert api.push.messages[0]["body"] == "Someone you look after asked for your help."
 
 
 @pytest.mark.parametrize("secret", [None, "", "wrong"])

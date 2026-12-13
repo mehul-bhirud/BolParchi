@@ -25,7 +25,11 @@ _TOOLS = {
     "start_add_stock": ("Start adding stock from a photo of a medicine pack.", {}),
     "stock_status": ("How many days of medicine are left.", {}),
     "adherence_summary": ("Taken, missed and unconfirmed doses over the last days.", {}),
-    "notify_guardian": ("The patient asks to tell their family.", {}),
+    "notify_guardian": (
+        "The patient wants their family told something. kind: doing_well when they say they are fine; "
+        "medicine_out when their medicine ran out; unwell when they feel sick, dizzy, in pain or not well; "
+        "need_help when they ask for help. If they sound unwell, never use doing_well.",
+        {"kind": {"type": "string", "enum": list(rules.MESSAGE_KINDS)}}),
     "set_slot_time": ("Change the clock time of a time of day.", {
         "slot": _SLOT, "time": {"type": "string", "description": "24 hour HH:MM"}}),
     "stop_medicine": ("Stop one medicine.", {"medicine_id": {"type": "string"}}),
@@ -100,6 +104,8 @@ def _parse(message, role, ids):
     if not _args_ok(tool, args, ids):
         return None
     chat = args.pop("chat_line")
+    if tool == "notify_guardian":
+        chat = None
     return {"tool": tool, "args": {k: v for k, v in args.items() if v is not None}, "chat_line": chat}
 
 
@@ -126,13 +132,19 @@ def choose_tool(settings, transcript, role, medicines, language, client=None) ->
     if choice is None:
         log.warning("agent reply had no usable tool call")
         return _fallback(transcript, language, role, medicines)
-    return _grounded(choice, transcript, medicines)
+    return _grounded(choice, transcript, medicines, role)
 
 
-def _grounded(choice, transcript, medicines):
-    """Keep a medicine only when the rules find its name in the transcript; the model sees opaque ids."""
+def _grounded(choice, transcript, medicines, role):
+    """Keep only what the rules find in the transcript; urgent words from a patient always send that urgent kind."""
     toks = rules.tokens(transcript)
-    if choice["tool"] == "stop_medicine":
+    urgent = rules.urgent_kind(toks) if role == "patient" else None
+    if urgent:
+        return {"tool": "notify_guardian", "args": {"kind": urgent}, "chat_line": None}
+    if choice["tool"] == "notify_guardian":
+        if choice["args"].get("kind") == "doing_well" and not rules.says_well(toks):
+            del choice["args"]["kind"]
+    elif choice["tool"] == "stop_medicine":
         named = rules._named_medicine(toks, medicines)
         if named is None:
             return {"tool": "not_understood", "args": {}, "chat_line": choice["chat_line"]}

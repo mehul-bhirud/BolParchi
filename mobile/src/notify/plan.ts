@@ -27,6 +27,12 @@ export function alertText(kind: Alert["kind"]): { title: string; body: string } 
       return { title: "BolParchi", body: "Some doses may have been missed. Tap to check." };
     case "low_stock":
       return { title: "BolParchi", body: "A medicine is running low. Tap to check." };
+    case "doing_well":
+      return { title: "BolParchi", body: "The person you look after says they are doing well. Tap to check." };
+    case "unwell":
+      return { title: "BolParchi", body: "The person you look after is feeling unwell. Tap to check." };
+    case "medicine_out":
+      return { title: "BolParchi", body: "The person you look after has run out of medicine. Tap to check." };
     default:
       return { title: "BolParchi", body: "Your patient needs you. Tap to check." };
   }
