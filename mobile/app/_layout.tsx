@@ -1,10 +1,12 @@
 import { Stack } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator } from "react-native";
 
 import { ServerDown } from "../src/components/ServerDown";
 import { Screen } from "../src/components/ui";
 import { useNotifications } from "../src/notify/useNotifications";
 import { SessionProvider, useSession } from "../src/state/session";
+import { applyAudioMode } from "../src/voice/speak";
 
 // Mounted only once signed in, so notification taps always find a navigator.
 function NotificationsHost() {
@@ -43,6 +45,9 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    void applyAudioMode();
+  }, []);
   return (
     <SessionProvider>
       <Gate />

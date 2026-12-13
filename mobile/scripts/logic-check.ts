@@ -24,6 +24,7 @@ import type { Alert, TurnResponse } from "../src/api/types.ts";
 import { alertLine, daysLeftText, isLowStock, isUrgentAlert, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
+import { audioForUpload, prefetchIndices } from "../src/voice/prefetch.ts";
 
 const times = { morning: "08:00", afternoon: "13:30", evening: "18:00", night: "21:05" };
 
@@ -245,4 +246,13 @@ assert.equal(normalizeServerUrl("ftp://host").ok, false);
 assert.equal(normalizeServerUrl("http://").ok, false);
 assert.equal(normalizeServerUrl("not a url").ok, false);
 
+// Prefetch picks the next hosted lines from the current one, skipping text-only lines, at most three.
+const hosted = [{ audio_url: "a" }, { audio_url: null }, { audio_url: "b" }, { audio_url: "c" }, { audio_url: "d" }];
+assert.deepEqual(prefetchIndices(hosted, 0), [0, 2, 3]);
+assert.deepEqual(prefetchIndices(hosted, 3), [3, 4]);
+assert.deepEqual(prefetchIndices([{ audio_url: null }], 0), []);
+
+// Recorded audio is uploaded only when the server transcribes it.
+assert.equal(audioForUpload("file:///a.wav", "sarvam"), "file:///a.wav");
+assert.equal(audioForUpload("file:///a.wav", "device"), undefined);
 console.log("logic check passed");

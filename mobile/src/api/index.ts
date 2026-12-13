@@ -1,3 +1,5 @@
+import { File } from "expo-file-system";
+
 import { DEFAULT_API_URL } from "../config";
 import { createApi } from "./client.ts";
 
@@ -12,6 +14,10 @@ export const setServerUrl = (value: string | null) => {
 };
 export const getServerUrl = () => serverUrl;
 
-export const api = createApi({ baseUrl: () => serverUrl, getToken: () => token });
+export const api = createApi({
+  baseUrl: () => serverUrl,
+  getToken: () => token,
+  filePart: (uri) => new File(uri) as unknown as Blob,
+});
 export { ApiError } from "./client.ts";
 export * from "./types.ts";
