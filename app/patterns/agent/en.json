@@ -132,6 +132,11 @@
       },
       "join": "and"
     },
-    "stock.ask_rest": "{names} has no stock yet. Say how much you have, or send a photo of the pack. Say skip if you do not know."
+    "stock.ask_rest": "{names} has no stock yet. Say how much you have, or send a photo of the pack. Say skip if you do not know.",
+    "what_now.then": {
+      "head": "Then, for the {slot}:"
+    },
+    "medicine_time.outside": "{time} is in the {slot}. {name} is not taken then. Please say another time.",
+    "medicine_time.not_in_slot": "{time} is in the {period}, not the {slot}. Please say a {slot} time."
   }
 }

@@ -82,7 +82,7 @@ const slotRow = (slot: TodaySlot["slot"], next: boolean): TodaySlot => ({ slot, 
 assert.equal(nextSlotName([slotRow("morning", false), slotRow("afternoon", true), slotRow("evening", false)]), "afternoon");
 assert.equal(nextSlotName([slotRow("morning", false), slotRow("night", false)]), null);
 // A medicine line shows a time only when the medicine has its own.
-const dose = (time: string | null, strength: string | null): TodayDose => ({ medicine_id: "m1", name: "Pan", strength, time, state: "due" });
+const dose = (time: string | null, strength: string | null): TodayDose => ({ medicine_id: "m1", name: "Pan", strength, time, state: "due", passed: false });
 assert.deepEqual(doseText(dose(null, "40 mg")), { name: "Pan 40 mg", time: null });
 assert.deepEqual(doseText(dose("08:30", null)), { name: "Pan", time: "8:30 AM" });
 assert.equal(doseLabel(dose(null, "40 mg")), "Pan 40 mg, due");

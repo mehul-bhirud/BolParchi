@@ -1,4 +1,5 @@
 """Keyword router for the no key mode, plus yes/no, number and cancel reading."""
+import re
 import json
 import pathlib
 import unicodedata
@@ -253,10 +254,14 @@ def _clock(toks, slot=None):
     return f"{hour:02d}:{minute:02d}" if 0 <= hour <= 23 else None
 
 
-def in_period(time, slot):
-    """'HH:MM' moved to the afternoon, evening or night half of the day when `slot` is one of those."""
-    hour = int(time[:2])
-    return f"{hour + 12:02d}{time[2:]}" if slot in _PM_SLOTS and 1 <= hour <= 11 else time
+_AFTER_THAT = [tuple(tokens(p)) for p in (
+    "after that", "after this", "and then", "then what", "next after", "uske baad", "iske baad", "us ke baad",
+    "phir", "fir kaun", "उसके बाद", "इसके बाद", "फिर", "त्यानंतर", "नंतर", "তারপর", "এরপর")]
+
+
+def asks_after_that(toks):
+    """True for 'and after that?', asking for the dose that follows the next one."""
+    return _has(toks, _AFTER_THAT)
 
 
 def spoke_am_pm(toks):
@@ -272,6 +277,7 @@ def _time_args(toks):
 
 
 _MEDICINE_TIME_WORDS = {fold(w) for w in _W["medicine_time_words"]}
+_CLOCK_IN_TEXT = re.compile(r"(?<![\d.])([01]?\d|2[0-3])[:.][0-5]\d(?![\d.])")
 _STRENGTH_UNITS = {fold(w) for w in _W["strength_units"]}
 
 
@@ -306,7 +312,9 @@ def medicine_time_args(toks, medicines, raw=None):
         return None
     row = next(m for m in medicines if m["id"] == named)
     rest = _without_name_and_strength(toks, row)
-    if not (set(rest) & _MEDICINE_TIME_WORDS or set(rest) & _TIME_WORDS or _has(rest, _TIME_VERBS)):
+    # A written clock time like "2:10" counts on its own, without "baje" or "at".
+    clock_said = raw is not None and _CLOCK_IN_TEXT.search(raw) is not None
+    if not (clock_said or set(rest) & _MEDICINE_TIME_WORDS or set(rest) & _TIME_WORDS or _has(rest, _TIME_VERBS)):
         return None
     slot = _slot_in(rest)
     at = _clock(rest, slot)
@@ -364,8 +372,10 @@ def rules_only(sig):
     if weak["medicine_ids"] and weak["question"]:
         return False
     intents = {s["value"] for s in strong if s["type"] == "intent"}
+    # A medicine time is read back for a yes, so a longer sentence is still safe for the rules.
+    long = weak["long"] and intents != {"set_medicine_time"}
     return bool(intents) and intents <= _RULES_ONLY and sig["route"]["tool"] in _RULES_ONLY \
-        and not (weak["negation"] or weak["correction"] or weak["day_shift"] or weak["long"])
+        and not (weak["negation"] or weak["correction"] or weak["day_shift"] or long)
 
 
 def route(transcript, lang, role, medicines):

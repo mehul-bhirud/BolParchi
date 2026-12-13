@@ -22,7 +22,7 @@ def stock(rig, med):
 def test_what_now_due_then_next(rig):
     med = rig.seed()
     rig.clock.at(8, 10)
-    assert rig.ids(rig.turn("which medicine now")) == ["what_now.due"]
+    assert rig.ids(rig.turn("which medicine now"))[0] == "what_now.due"
     rig.turn("le li")
     rig.turn("haan")
     assert stock(rig, med) == 9
@@ -227,7 +227,7 @@ def test_guardian_cannot_replace_any_open_patient_question(rig):
 def test_yes_with_a_request_in_it_still_routes_but_a_bare_yes_is_stale(rig):
     rig.seed()
     rig.clock.at(7, 0)
-    assert rig.ids(rig.turn("yes, which medicine now")) == ["what_now.due"]
+    assert rig.ids(rig.turn("yes, which medicine now"))[0] == "what_now.due"
     assert rig.ids(rig.turn("yes")) == ["confirm.expired"]
 
 
@@ -386,7 +386,7 @@ def test_spoken_medicine_time_is_read_back_then_saved_on_yes(rig):
     before = rig.store.state_version(rig.pid)
     result = rig.turn("Pan 40 subah 8:30 baje")
     assert rig.ids(result) == ["medicine_time.confirm_prompt"] and result["action"]["type"] == "confirm"
-    assert "08:30" in result["lines"][0]["text"] and rig.store.get_medicine(med["id"])["item"].get("times") is None
+    assert "8:30 AM" in result["lines"][0]["text"] and rig.store.get_medicine(med["id"])["item"].get("times") is None
     assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
     assert rig.store.get_medicine(med["id"])["item"].get("times") is None
     rig.turn("set Pan 40 for 8:30 in the morning")
@@ -419,15 +419,54 @@ def test_what_now_names_the_period_only_without_an_own_time_and_the_time_with_on
     rig.store.set_medicine_times(med["id"], {"evening": "19:30"})
     result = rig.turn("which medicine now")
     assert rig.ids(result) == ["what_now.next"]
-    assert " ".join(line["text"] for line in result["lines"]).endswith("At 19:30.")
+    assert " ".join(line["text"] for line in result["lines"]).endswith("At 7:30 PM.")
 
 
 def test_own_time_moves_when_a_medicine_is_due_and_says_the_time(rig):
     med = rig.seed(pill("Pan", slots=("morning",)))
     rig.clock.at(7, 0)
-    assert rig.ids(rig.turn("which medicine now")) == ["what_now.due"]
+    assert rig.ids(rig.turn("which medicine now"))[0] == "what_now.due"
     rig.store.set_medicine_times(med["id"], {"morning": "09:30"})
     assert rig.ids(rig.turn("which medicine now")) == ["what_now.next"]
     rig.clock.at(9, 40)
     result = rig.turn("which medicine now")
-    assert rig.ids(result) == ["what_now.due"] and any(line["text"] == "At 09:30." for line in result["lines"])
+    assert rig.ids(result)[0] == "what_now.due" and any(line["text"] == "At 9:30 AM." for line in result["lines"])
+
+
+def test_a_tapped_reminder_says_what_to_take_and_what_comes_after(rig):
+    rig.seed(pill("Pan", slots=("morning", "night")))
+    rig.clock.at(8, 5)
+    ids = rig.ids(rig.turn(None, event="notification"))
+    assert ids[:2] == ["what_now.due", "what_now.then"]
+
+
+def test_a_written_clock_time_without_a_time_word_is_a_time_change(rig):
+    rig.seed(pill("Dolo", slots=("morning", "night")))
+    # 2:10 is the afternoon, and Dolo is taken morning and night, so nothing is saved.
+    assert rig.ids(rig.turn("Dolo mere ko 2:10 pe leni hai")) == ["medicine_time.outside"]
+    assert rig.ids(rig.turn("Dolo mere ko 9:30 pe leni hai")) == ["medicine_time.which_slot"]
+
+
+def test_and_after_that_names_the_dose_after_the_next_one(rig):
+    rig.seed(pill("Pan", slots=("morning", "night")))
+    rig.clock.at(6, 0)
+    first = " ".join(l["text"] for l in rig.turn("which medicine next")["lines"])
+    after = " ".join(l["text"] for l in rig.turn("and after that?")["lines"])
+    assert "morning" in first and "night" in after
+
+
+def test_a_yes_heard_in_gujarati_script_still_confirms(rig):
+    med = rig.seed(pill("Pan", slots=("morning",)))
+    assert rig.ids(rig.turn("Pan subah 8:30 baje")) == ["medicine_time.confirm_prompt"]
+    assert rig.ids(rig.turn("હા.")) == ["medicine_time.changed"]
+    assert rig.store.get_medicine(med["id"])["item"]["times"] == {"morning": "08:30"}
+
+
+def test_a_night_time_said_with_an_afternoon_clock_is_refused(rig):
+    med = rig.seed(pill("Pan", slots=("morning", "night")))
+    for said in ("Pan raat 3:30 pm baje", "Pan raat 2 baje"):
+        result = rig.turn(said)
+        assert rig.ids(result) == ["medicine_time.not_in_slot"]
+        assert "afternoon, not the night" in result["lines"][0]["text"]
+    assert rig.ids(rig.turn("Pan raat 9 baje")) == ["medicine_time.confirm_prompt"]
+    assert rig.store.get_medicine(med["id"])["item"].get("times") is None
