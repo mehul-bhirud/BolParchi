@@ -155,7 +155,7 @@ def answer(settings, transcript, role, lang, medicines, signals, memory, facts, 
     if rules.rules_only(signals):
         return fallback(transcript, lang, role, medicines)
     ids = [m["id"] for m in medicines]
-    fact_ids = [f for fids in (facts or {}).values() for f in fids]
+    fact_ids = list(dict.fromkeys(f for fids in (facts or {}).values() for f in fids))
     schema = build_schema(role, ids, fact_ids)
     payload = {
         "model": settings.agent_model,

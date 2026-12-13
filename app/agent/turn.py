@@ -375,7 +375,7 @@ class _Turn:
             tool = "not_understood"
         elif not rules.allowed(self.role, tool):
             tool = "not_allowed"
-        elif tool in _OPENS_PENDING and self._foreign_pending_open():
+        elif (tool in _OPENS_PENDING or tool == "log_dose") and self._foreign_pending_open():
             tool = "not_allowed"
         elif self.interrupting and (tool in _OPENS_PENDING or tool == "log_dose"):
             tool = "ask_again"
@@ -397,7 +397,8 @@ class _Turn:
             # The action gave a real answer, so no doctor, family or which-medicine line.
             checked = {**checked, "ask_doctor": False, "offer_family": False}
             fixed = []
-        elif checked["ask_doctor"] and mem["needs_context"]:
+        elif (checked["ask_doctor"] and mem["needs_context"] and not checked["medicine_refs"]
+              and not (action or {}).get("medicine_ids")):
             checked = {**checked, "ask_doctor": False, "offer_family": False}
             fixed = ["answer.which_medicine"]
         else:
@@ -406,6 +407,9 @@ class _Turn:
             fixed = [r for r, on in (("answer.ask_doctor", checked["ask_doctor"]),
                                      ("answer.offer_family", checked["offer_family"])) if on]
         spoken = verify.render(checked, self.lang, quiet=self.opened or nothing)
+        if self.interrupting and spoken and said == ["confirm.ask_again"]:
+            # The re-asked question follows, so the held-request line would double the prompt.
+            del self.lines[mark[0]:], self.reply_ids[mark[1]:]
         front = [t for k, t in spoken if k == "fact"]
         back = [t for k, t in spoken if k == "chat"]
         if fixed == ["answer.which_medicine"]:

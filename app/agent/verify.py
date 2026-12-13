@@ -22,7 +22,7 @@ def _from_memory(memory, medicines):
 
 def _action(raw, toks, medicines, role, named):
     """The action with every critical field taken from the caller's words, or None."""
-    if not isinstance(raw, dict) or raw.get("tool") not in _READ_ONLY | set(rules._ORDER) | {"not_understood"}:
+    if not isinstance(raw, dict) or raw.get("tool") not in _READ_ONLY | set(rules._ORDER) | {"not_understood", "not_allowed"}:
         return None
     tool = raw["tool"]
     out = {"tool": tool, **{k: None for k in _NO_ARGS}, "medicine_ids": []}
@@ -73,7 +73,7 @@ def verify(result, medicines, facts, transcript, lang, role="patient", memory=No
     if chosen:
         tool = (action or {}).get("tool")
         names = chatfilter.names_for([m["item"] for m in medicines], drugs)
-        if tool is None or tool in _READ_ONLY:
+        if not result.get("clinical") and (tool is None or tool in _READ_ONLY):
             out["free_text"] = chatfilter.accept(result.get("free_text"), names, lang)
     elif result.get("clinical"):
         out["ask_doctor"] = True
@@ -82,10 +82,7 @@ def verify(result, medicines, facts, transcript, lang, role="patient", memory=No
 
 
 def render(verified, lang, quiet=False):
-    """Lines as (kind, text): stored facts and fixed patterns are 'fact', filtered free text is 'chat'.
-
-    quiet drops the free text, for a turn whose handler said nothing happened or asked a question.
-    """
+    """Lines as (kind, text): stored or fixed text is 'fact', filtered free text is 'chat'; quiet drops the chat."""
     lines = [("fact", fact_store.text(fid, lang)) for fid in verified["fact_ids"]]
     if verified["ask_doctor"]:
         lines += [("fact", t) for t in replies.build("answer.ask_doctor", lang)]

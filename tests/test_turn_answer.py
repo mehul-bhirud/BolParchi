@@ -145,19 +145,12 @@ def test_model_slot_time_the_caller_did_not_say_is_not_applied(tmp_path):
 EVENING = {"en": "and the evening one?", "hi": "और शाम वाली?", "mr": "आणि संध्याकाळी?", "bn": "আর সন্ধ্যা?"}
 
 
+@pytest.mark.parametrize("clinical", [False, True])
 @pytest.mark.parametrize("lang", LANGUAGES)
-def test_day_schedule_with_a_slot_the_caller_said_speaks_only_that_slot(tmp_path, lang):
-    model = Model(obj(act("day_schedule", slot="evening")))
+def test_day_schedule_with_a_slot_the_caller_said_speaks_only_that_slot(tmp_path, lang, clinical):
+    model = Model(obj(act("day_schedule", slot="evening"), clinical=clinical))
     rig, _ = make_rig(tmp_path, lang, model)
-    assert rig.ids(rig.turn(EVENING[lang])) == ["day.slot"]
-
-
-@pytest.mark.parametrize("lang", LANGUAGES)
-def test_clinical_day_schedule_with_no_facts_speaks_the_slot_without_doctor_or_family_offer(tmp_path, lang):
-    model = Model(obj(act("day_schedule", slot="evening"), clinical=True))
-    rig, _ = make_rig(tmp_path, lang, model)
-    result = rig.turn(EVENING[lang])
-    assert rig.ids(result) == ["day.slot"] and pending_kind(rig) is None
+    assert rig.ids(rig.turn(EVENING[lang])) == ["day.slot"] and pending_kind(rig) is None
 
 
 def test_day_schedule_slot_the_caller_did_not_say_is_ignored(tmp_path):
@@ -191,3 +184,42 @@ def test_new_request_that_would_save_cannot_replace_a_pending_question(tmp_path)
     opened = rig.store.pending_get(rig.pid, rig.clock.now())
     assert rig.ids(rig.turn("stop Pan")) == ["confirm.ask_again"]
     assert rig.store.pending_get(rig.pid, rig.clock.now())["payload"] == opened["payload"]
+
+
+def test_interrupted_yes_no_with_a_fact_and_a_blocked_log_asks_the_question_once(tmp_path):
+    model = Model(None)
+    rig, mid = make_rig(tmp_path, "en", model)
+    model.answers = [obj(act("log_dose", medicine_ids=[mid], taken=True))]
+    rig.turn("Pan le li")
+    model.answers = [obj(act("log_dose", medicine_ids=[mid], taken=True), ["pantoprazole.uses"], [mid], True)]
+    result = rig.turn("I took Pan, what is Pan for?")
+    assert rig.ids(result) == ["pantoprazole.uses", "dose.confirm_prompt"]
+    assert rig.statuses() == ["pending"]
+
+
+def test_log_dose_cannot_replace_another_devices_open_question(tmp_path):
+    model = Model(None)
+    rig, mid = make_rig(tmp_path, "en", model)
+    model.answers = [obj(act("stop_medicine", medicine_ids=[mid]))]
+    rig.turn("stop Pan")
+    opened = rig.store.pending_get(rig.pid, rig.clock.now())
+    assert opened["kind"] == "confirm_stop"
+    rig.devices["patient"] = rig.store.create_device("patient", "en", rig.pid, "h-patient-2")
+    model.answers = [obj(act("log_dose", medicine_ids=[mid], taken=True))]
+    assert rig.ids(rig.turn("I took Pan")) == ["not_allowed"]
+    assert rig.store.pending_get(rig.pid, rig.clock.now())["payload"] == opened["payload"]
+    assert rig.statuses() == ["pending"]
+
+
+def test_clinical_follow_up_naming_a_medicine_is_not_asked_which_one(tmp_path):
+    model = Model(None)
+    rig, mid = make_rig(tmp_path, "en", model, name="Corex")
+    model.answers = [obj(None, [], [mid], True)]
+    assert rig.ids(rig.turn("and can Corex make me sleepy?")) == ["answer.ask_doctor", "answer.offer_family"]
+
+
+def test_model_failure_still_gives_the_rules_answer(tmp_path):
+    model = Model(obj())
+    model.client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500, json={})))
+    rig, _ = make_rig(tmp_path, "en", model)
+    assert rig.ids(rig.turn("Pan kitni bachi hai kya"))[0].startswith("stock.")
