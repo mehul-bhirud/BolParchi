@@ -32,7 +32,7 @@ Beside the web card, BolParchi is now a phone app with one big voice button, for
 - **A prescription** is recorded by speaking it, then photographing the slip. The photo is read by OCR (software that reads text from an image) and the two are checked against each other. A value that differs is left empty and flagged, never guessed.
 - **Every change needs a spoken yes.** The app reads back what it will save and waits.
 
-**No AI says a medicine, a dose or a time.** Medicine names, doses, times and stock counts are built by the server from fixed sentences. A model only chooses what to do, and may add one short friendly line that code drops if it holds a digit, a number word or a medicine name. A checked assistant that answers medicine questions from vetted facts is planned (see [Where the AI is going next](#where-the-ai-is-going-next)). Notifications show no medicine name, except a "medicine ran out" alert, which names that one medicine.
+**No AI says a medicine, a dose or a time.** Medicine names, doses, times and stock counts are built by the server from fixed sentences. A model reads what the patient said and picks an action and vetted fact ids. Code checks every field against the records and speaks only stored facts and fixed sentences. A short free text from the model is spoken only beside a fact, after a filter drops digits, number words and medicine names (see [Where the AI is going next](#where-the-ai-is-going-next)). Notifications show no medicine name, except a "medicine ran out" alert, which names that one medicine.
 
 Design: [`docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md`](docs/superpowers/specs/2026-12-12-agentic-voice-app-design.md). API contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
@@ -98,14 +98,14 @@ What happens on one press of the voice button:
 1. **Hear.** The phone's recognizer, or Sarvam, turns speech into text.
 2. **Pending question first.** If the app just asked something (a yes or no, a dictation, a photo), the answer goes to that question. No AI is involved.
 3. **Rules first.** Urgent words ("I feel unwell", "help me") and simple requests ("which medicine now?", "how much stock is left?") are answered by rules in about 5 ms. Saying a dose was taken still goes to the AI, because a negation or a day word can flip its meaning.
-4. **Otherwise the AI picks a tool.** One call to Claude Haiku 5.5 (through OpenRouter, reasoning off, 4 second cap) chooses one of 12 tools, such as "next dose", "mark taken" or "stock". It takes about 1.0 to 1.4 s.
+4. **Otherwise one AI answer.** One call to Claude Haiku 5.5 (through OpenRouter, reasoning off, 4 second cap) returns a structured answer: an optional tool, such as "next dose" or "stock", and the ids of stored drug facts to speak. Code checks it (see below). It takes about 1.0 to 2.4 s. If the call fails or the answer is malformed, the rules answer instead.
 5. **Code runs the tool.** Handlers read the records and do the work. Anything that saves still needs a spoken yes.
-6. **Code speaks.** The reply is made from fixed sentence patterns in English, Hindi, Marathi and Bengali. The AI may add one short "chat line", which code drops if it holds a digit, a number word, a medicine name, a dose or a time word.
+6. **Code speaks.** The reply is made from fixed sentence patterns in English, Hindi, Marathi and Bengali, plus stored drug facts in the patient's language. The AI's own short text is spoken only beside a fact, and code drops it if it holds a digit, a number word, a medicine name, a dose or a time word. A clinical question with no stored fact gets "please ask your doctor" and an offer to tell the family; a yes sends the guardian an alert with the patient's words.
 7. **Urgent alerts.** If the patient says they are unwell, a medicine ran out, they need help or they have side effects, the guardian gets a push with the patient's own words right after the reply. Doing-well check-ins are limited to 2 a day.
 
 Photos work the same way: Gemini 4 Hydrogen (through OpenRouter) reads the slip or pack, and the result is fused with the dictation. A value that differs is left empty and flagged.
 
-**Known gaps today.** The chat line once contradicted the facts ("Well done for taking it" when no dose was due). A question outside the 12 tools gets "Sorry, I did not understand". There is no memory of the earlier turn, so "and the evening one?" does not work. The next section fixes these.
+**Memory and interrupts.** The last 6 exchanges (30 minutes) are passed to the AI, so "and the evening one?" works. A question asked while the app waits for a yes or no is answered, then the question is asked again. Requests that would save something are held with "please say yes or no".
 
 ## Measured impact
 
@@ -118,32 +118,32 @@ All numbers are from live runs of the built app.
 | Anything else (AI picks a tool) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a hard 4 second cap.
-- **Tests.** 854 automated tests pass (`.venv/bin/python -m pytest -q`).
+- **Tests.** 867 automated tests pass (`.venv/bin/python -m pytest -q`).
 - **Keyed test spend.** Every live OpenRouter run so far (AI routing, photo reading of a test prescription, and the latency measurements) cost about 3.5 US cents in total. One AI-routed turn costs about $0.0003; one photo read costs under one cent.
 
 ## Where the AI is going next
 
-**Status: approved design (13 Dec 2026). P1 (the drug facts table and its Hindi, Marathi and Bengali translations) is built. The rest is still planned, not built.** Apart from the facts table, everything in this section is a plan. The details are in [`docs/superpowers/specs/2026-12-13-ai-assistant-design.md`](docs/superpowers/specs/2026-12-13-ai-assistant-design.md) and the build plan is [`docs/superpowers/plans/2026-12-13-ai-assistant.md`](docs/superpowers/plans/2026-12-13-ai-assistant.md).
+**Status: approved design (13 Dec 2026). Built: the drug facts table with Hindi, Marathi and Bengali translations, signals and short memory, and the AI answer mode with its checks and the ask-the-doctor line (decision D58). Still planned: language auto-detect.** The details are in [`docs/superpowers/specs/2026-12-13-ai-assistant-design.md`](docs/superpowers/specs/2026-12-13-ai-assistant-design.md) and the build plan is [`docs/superpowers/plans/2026-12-13-ai-assistant.md`](docs/superpowers/plans/2026-12-13-ai-assistant.md).
 
 **The goal.** Let the patient talk to BolParchi like a real assistant. Follow-ups ("and the evening one?") and questions ("what is Pan for?", "can I take it with milk?", "I missed my morning dose, what now?") should work, and the AI must never invent a medicine, a dose, a time or a medical fact. Helpful like a chatbot, safe like a pharmacist's leaflet.
 
-**How it will work.**
+**How it works (language auto-detect is the only part not built yet).**
 
 - **Vetted drug facts.** A table (`app/data/drug_facts.json`) covers the 32 generic medicines already in `app/data/drugs.csv`, including the tricky ones (methotrexate once a week, levothyroxine on an empty stomach). Each medicine has six fields: uses, how to take, missed dose, side effects, "see a doctor now if", and what to avoid. Each fact has a **fact id** (a stable name such as `metformin.missed_dose`), one short sentence paraphrased in our own words, a source link, and a checked date.
 - **Trusted sources only.** NHS Medicines A to Z (UK Open Government Licence) and DailyMed (US National Library of Medicine, public domain). Manufacturer leaflets are used only to cross-check. No text is copied.
 - **Translated once, not live.** Sarvam Translate turns each fact into Hindi, Marathi and Bengali at build time. The results are stored, so demos cost nothing and the AI never translates on the fly. Spend is capped at 75 rupees of the 80 rupee credit, and the script stops at the cap. Each translation is marked "machine translated, not reviewed" until a native speaker checks it. The one-time run cost 71.62 rupees for 564 translations.
 - **Strong and weak signals.** The rules layer reads the transcript for signals. A **strong signal** is a clear match, such as an exact intent phrase or an urgent word. A **weak signal** is a hint, such as a medicine name, a time word, a negation, a correction, a day shift or a question word. A strong signal with no conflicting weak signal gets a rules-only answer (about 5 ms). Everything else goes to the AI with all the signals attached.
 - **Conversation memory.** The last 6 turns are kept per device and expire after 30 minutes, so follow-ups make sense.
-- **Replies in the language you speak.** Sarvam detects the spoken language (Hindi, Marathi, Bengali or English) and the assistant answers in it; typed text is detected by its script. A stability guard stops one stray word from flipping the language: it switches only when confident (probability 0.9 or more with at least three words) or after the same language twice in a row, never on one-word answers like "OK". The phone's recognizer and voice follow the switch.
+- **Replies in the language you speak (planned).** Sarvam detects the spoken language (Hindi, Marathi, Bengali or English) and the assistant answers in it; typed text is detected by its script. A stability guard stops one stray word from flipping the language: it switches only when confident (probability 0.9 or more with at least three words) or after the same language twice in a row, never on one-word answers like "OK". The phone's recognizer and voice follow the switch.
 - **Structured answers, checked against the patient's records.** One AI call returns an optional action and reply parts: a short free text, fact ids and medicine references. The AI sees the transcript, memory, signals, the patient's medicines, today's schedule, stock days, and the fact ids with English text for the patient's medicines.
 - **The system verifies, then speaks.** Critical fields (tool, medicine ids, slot, time, taken) are checked against the database and replaced by system values. Medicine names and doses come from the database. Facts are read from the stored translation in the patient's language. The free text may not hold digits, number words, medicine names, doses or time words. Anything that saves still needs a spoken yes.
-- **Ask-the-doctor fallback.** A clinical question the table does not cover gets a fixed "please ask your doctor" line and an offer to tell the family. This replaces today's blind chat line.
+- **Ask-the-doctor fallback.** A clinical question the table does not cover gets a fixed "please ask your doctor" line and an offer to tell the family. This replaced the old blind chat line, which is removed.
 
 **Why it raises credibility.** Every sentence about a medicine can be traced to a named public source and a fact id, and to a record in the patient's own data. A reviewer can read the table. The AI cannot add a fact, only choose one.
 
 **Not doing.** Open-ended AI medical knowledge (rejected: confident wrong advice) and live AI translation (rejected: cannot be checked).
 
-**Build phases.** P1 drug facts and translation. P2 signals and memory (parallel with P1). P3 the AI answer mode, verifier and ask-the-doctor line (needs P1 and P2). P4 review, live check on the Android emulator and iOS simulator, and doc updates.
+**Build phases.** P1 drug facts and translation (built). P2 signals and memory (built). P3 the AI answer mode, verifier and ask-the-doctor line (built, with a live check of 19 calls). P4 review, live check on the Android emulator and iOS simulator, and doc updates.
 
 ## Pitch points
 
@@ -151,9 +151,9 @@ All numbers are from live runs of the built app.
 - **Today:** the AI picks, the code speaks. No model says a medicine, dose or time, so it cannot invent one.
 - **Today:** urgent and simple requests are answered in about 5 ms (down from 0.9 to 1.9 s), and the rest in about 1.0 to 1.4 s (down from 1.8 s).
 - **Today:** a guardian on another phone is alerted to missed doses, low stock and urgent words, with the patient's own words attached.
-- **Today:** 854 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
-- **Planned:** a talking assistant that answers medicine questions only from vetted NHS and DailyMed facts, translated once with Sarvam and traceable by fact id.
-- **Planned:** when the table has no answer, it says "please ask your doctor" and offers to tell the family, instead of guessing.
+- **Today:** 867 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
+- **Today:** a talking assistant that answers medicine questions only from vetted NHS and DailyMed facts, translated once with Sarvam and traceable by fact id.
+- **Today:** when the table has no answer, it says "please ask your doctor" and offers to tell the family, instead of guessing.
 - **Planned:** answers in whichever of Hindi, Marathi, Bengali or English the patient speaks, detected automatically, with a guard so a stray English word does not flip the language.
 
 ---
@@ -291,7 +291,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 854 automated tests (`pytest`).
+- **Tests:** 867 automated tests (`pytest`).
 
 ## What it depends on
 
