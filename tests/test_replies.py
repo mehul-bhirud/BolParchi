@@ -1,6 +1,7 @@
 """Reply builder: every id in every language, built from fixed patterns only."""
 import json
 import pathlib
+import unicodedata
 
 import pytest
 
@@ -43,3 +44,9 @@ def test_unknown_id_and_missing_field_fail():
         replies.build("no.such.id", "en")
     with pytest.raises(ValueError):
         replies.build("stock.readback", "en", item=PAN)
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_answer_lines_carry_no_digit(lang):
+    for rid in ("answer.ask_doctor", "answer.offer_family"):
+        assert not any(unicodedata.category(c) == "Nd" for line in replies.build(rid, lang) for c in line)

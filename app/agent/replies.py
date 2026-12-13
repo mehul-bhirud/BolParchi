@@ -63,6 +63,8 @@ _REQUIRED = {
     "alert.medicine_out_named": ("item",),
     "alert.need_help": (),
     "alert.words": ("words",),
+    "answer.ask_doctor": (),
+    "answer.offer_family": (),
 }
 
 
