@@ -287,6 +287,8 @@ def create_app(settings: Settings | None = None, tts_client=None, *, clock=None,
         yield
         if task:
             task.cancel()
+        if _app.state.voice is not None:
+            _app.state.voice.close()
         shared_http.close()
 
     app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

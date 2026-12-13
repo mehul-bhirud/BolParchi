@@ -75,6 +75,10 @@ class Voice:
             return
         self._future(self.key(language, text), language, text)
 
+    def close(self) -> None:
+        """Stop the pre-warm workers at shutdown; queued lines are dropped, running ones finish."""
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
     def _future(self, key: str, language: str, text: str) -> Future:
         """The running synthesis for this key, started if there is none."""
         with self._guard:
