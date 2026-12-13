@@ -306,6 +306,8 @@ QR codes use the project's production address automatically.
 1. On render.com, choose **New → Blueprint**, connect GitHub, pick this repository, and apply.
 2. Render builds the Docker image, creates the database and sets `DATABASE_URL`. QR codes use `RENDER_EXTERNAL_URL` unless `PUBLIC_BASE_URL` is set.
 
+Recommended: set `RUN_SWEEPER=1` so an urgent alert whose push was lost is retried (the push runs after the reply on this host). On Vercel the push stays inline; call `/api/v2/internal/sweep` on a schedule for retries.
+
 Free limits: the service sleeps after 15 minutes idle and takes about a minute to wake; the free database expires 30 days after creation.
 </details>
 

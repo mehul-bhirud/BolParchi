@@ -6,7 +6,7 @@ import secrets
 from datetime import date as date_type, datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
 
@@ -113,8 +113,8 @@ def install(app, *, fail, rate_limiter, client_key):
     def store():
         return state.store
 
-    def auth(authorization: str | None = Header(default=None)) -> dict:
-        device = device_for(store(), authorization)
+    def auth(request: Request, authorization: str | None = Header(default=None)) -> dict:
+        device = getattr(request.state, "device", None) or device_for(store(), authorization)
         if device is None:
             fail(401, "unauthorized", "missing or unknown device token")
         return device
@@ -235,7 +235,7 @@ def install(app, *, fail, rate_limiter, client_key):
         return text, ("device" if text else "none"), failed
 
     @router.post("/turn", max_body_size=MAX_TURN_BODY_BYTES, form_limits={"max_files": MAX_TURN_FILES})
-    def turn(device: dict = Depends(auth), audio: UploadFile | None = File(default=None),
+    def turn(background: BackgroundTasks, device: dict = Depends(auth), audio: UploadFile | None = File(default=None),
              transcript: str | None = Form(default=None), image: UploadFile | None = File(default=None),
              context: str = Form(...)):
         if not turn_limit.allow(device["id"]):
@@ -262,7 +262,7 @@ def install(app, *, fail, rate_limiter, client_key):
         inputs = {"transcript": text, "event": ctx_in.event, "pending_id": ctx_in.pending_id,
                   "audio": audio_bytes, "image": image_bytes,
                   "mime": image.content_type if image_bytes else None, "stt": source}
-        return handle_turn(state.ctx, device, patient, inputs)
+        return handle_turn(state.ctx, device, patient, inputs, defer=background.add_task)
 
     @router.get("/audio/{key}")
     def audio_line(key: str, device: dict = Depends(auth)):

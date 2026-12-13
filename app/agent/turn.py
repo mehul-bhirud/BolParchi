@@ -41,11 +41,14 @@ class TurnContext:
     llm_client: object = None
     stt_client: object = None
     push_client: object = None
+    ocr_client: object = None
 
 
-def handle_turn(ctx, device, patient, inputs) -> dict:
-    """Run one turn and return the TurnResponse shape."""
-    return _Turn(ctx, device, patient, inputs).run()
+def handle_turn(ctx, device, patient, inputs, defer=None) -> dict:
+    """Run one turn and return the TurnResponse shape.
+
+    `defer(fn)` runs the urgent push after the reply; without it, or on Vercel, the push runs inline."""
+    return _Turn(ctx, device, patient, inputs, defer).run()
 
 
 def _clean_words(text):
@@ -60,8 +63,9 @@ def _pending_id(patient_id, pending):
 
 
 class _Turn:
-    def __init__(self, ctx, device, patient, inputs):
+    def __init__(self, ctx, device, patient, inputs, defer=None):
         self.ctx, self.store, self.device, self.inputs = ctx, ctx.store, device, inputs
+        self.defer = defer
         self.pid = patient["id"]
         self.patient = patient
         self.role = device["role"]
@@ -396,11 +400,17 @@ class _Turn:
         if kind == "medicine_out":
             self._medicine_out(payload)
         self.store.add_alert(self.pid, kind, payload, self.now)
+        if self.defer is not None and not self.ctx.settings.on_vercel:
+            self.defer(self._push_now)
+        else:
+            self._push_now()
+        self.say("notify.well_sent" if kind == "doing_well" else "notify.urgent_sent")
+
+    def _push_now(self):
         try:
             sweeper.send_pushes(self.ctx, self.patient, self.now)
         except Exception:
             log.exception("immediate push failed")
-        self.say("notify.well_sent" if kind == "doing_well" else "notify.urgent_sent")
 
     def _recent_alerts(self, since):
         return self.store.list_alerts(self.pid, since)
@@ -512,7 +522,7 @@ class _Turn:
             self.open_pending("confirm_regimen", {"items": items})
 
     def _read(self, kind):
-        reader = self.ctx.reader or ocr.get_reader(self.ctx.settings)
+        reader = self.ctx.reader or ocr.get_reader(self.ctx.settings, client=self.ctx.ocr_client)
         self.ocr_used = self.ctx.settings.ocr_provider
         try:
             return ocr.read_image(kind, self.inputs["image"], self.inputs.get("mime") or "image/jpeg", reader)

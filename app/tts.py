@@ -7,10 +7,10 @@ Each line is cached by a hash of model, speaker, pace, language and text, so a l
 
 import base64
 import hashlib
-import json
 import threading
-import urllib.request
 from datetime import datetime, timezone
+
+import httpx
 
 SARVAM_URL = "https://api.sarvam.ai/text-to-speech"
 MODEL = "bulbul:v3"
@@ -20,20 +20,23 @@ LANGUAGE_CODES = {"hi": "hi-IN", "mr": "mr-IN", "bn": "bn-IN", "en": "en-IN"}
 class SarvamClient:
     """Calls Sarvam text-to-speech and returns MP3 bytes."""
 
-    def __init__(self, api_key: str, timeout: float = 15.0):
-        self.api_key, self.timeout = api_key, timeout
+    def __init__(self, api_key: str, timeout: float = 15.0, client: httpx.Client | None = None):
+        self.api_key, self.timeout, self.client = api_key, timeout, client
 
     def synthesize(self, text: str, language: str, speaker: str, pace: float) -> bytes:
-        body = json.dumps({
+        body = {
             "text": text, "language_code": language, "model": MODEL, "speaker": speaker,
             "pace": pace, "enable_preprocessing": True, "output_audio_codec": "mp3",
             "speech_sample_rate": 24000,
-        }).encode("utf-8")
-        request = urllib.request.Request(
-            SARVAM_URL, data=body, method="POST",
-            headers={"api-subscription-key": self.api_key, "Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        }
+        headers = {"api-subscription-key": self.api_key}
+        if self.client is None:
+            with httpx.Client() as owned:
+                response = owned.post(SARVAM_URL, json=body, headers=headers, timeout=self.timeout)
+        else:
+            response = self.client.post(SARVAM_URL, json=body, headers=headers, timeout=self.timeout)
+        response.raise_for_status()
+        payload = response.json()
         return base64.b64decode(payload["audios"][0])
 
 
@@ -42,9 +45,10 @@ class VoiceUnavailable(Exception):
 
 
 class Voice:
-    def __init__(self, settings, store, client=None):
+    def __init__(self, settings, store, client=None, http=None):
         self.settings, self.store = settings, store
-        self.client = client or (SarvamClient(settings.sarvam_api_key) if settings.hosted_tts else None)
+        self.client = client or (SarvamClient(settings.sarvam_api_key, client=http)
+                                 if settings.hosted_tts else None)
         self._lock = threading.Lock()
 
     def key(self, language: str, text: str) -> str:

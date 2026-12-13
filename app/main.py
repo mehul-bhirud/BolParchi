@@ -10,6 +10,8 @@ import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import anyio.to_thread
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -275,22 +277,28 @@ def create_app(settings: Settings | None = None, tts_client=None, *, clock=None,
     if os.environ.get("VERCEL") and not settings.database_url:
         logging.getLogger("bolparchi").warning(
             "Running on Vercel without DATABASE_URL: cards live in /tmp and disappear. Add Neon Postgres.")
+    # One keep-alive pool per app, shared by every outbound call (safe across threads).
+    shared_http = httpx.Client(limits=httpx.Limits(
+        max_connections=20, max_keepalive_connections=10, keepalive_expiry=60))
+
     @asynccontextmanager
     async def lifespan(_app):
         task = asyncio.create_task(sweeper.sweep_loop(_app.state.ctx)) if settings.run_sweeper else None
         yield
         if task:
             task.cancel()
+        shared_http.close()
 
     app = FastAPI(title="BolParchi", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.store = open_store(settings.data_dir, settings.database_url)
     app.state.drugs = load_drugs(APP_DIR / "data" / "drugs.csv")
-    app.state.voice = Voice(settings, app.state.store, tts_client) if settings.hosted_tts else None
+    app.state.voice = Voice(settings, app.state.store, tts_client, http=shared_http) if settings.hosted_tts else None
     app.state.ctx = TurnContext(
         store=app.state.store, settings=settings, clock=clock or Clock(), drugs=app.state.drugs,
-        voice=app.state.voice, reader=ocr_reader, llm_client=llm_client, stt_client=stt_client,
-        push_client=push_client)
+        voice=app.state.voice, reader=ocr_reader, llm_client=llm_client or shared_http,
+        stt_client=stt_client or shared_http, push_client=push_client or shared_http,
+        ocr_client=shared_http)
     parse_limit = _RateLimiter(60, 60)
     write_limit = _RateLimiter(120, 60)
     code_limit = _RateLimiter(20, 60)
@@ -331,7 +339,11 @@ def create_app(settings: Settings | None = None, tts_client=None, *, clock=None,
         limit = api_v2.MAX_TURN_BODY_BYTES if is_turn else MAX_BODY_BYTES
         too_large = JSONResponse({"error": {"code": "too_large", "message": "request too large"}},
                                  status_code=413)
-        if is_turn and api_v2.device_for(app.state.store, request.headers.get("authorization")) is None:
+        if is_turn:
+            # Look the device up off the event loop once; the route's auth reuses it.
+            request.state.device = await anyio.to_thread.run_sync(
+                api_v2.device_for, app.state.store, request.headers.get("authorization"))
+        if is_turn and request.state.device is None:
             return JSONResponse({"error": {"code": "unauthorized", "message": "missing or unknown device token"}},
                                 status_code=401)
         if length and length.isdigit() and int(length) > limit:
