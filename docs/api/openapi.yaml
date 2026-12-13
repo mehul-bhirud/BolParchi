@@ -208,8 +208,10 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "400":
+          description: More than 3 file parts in the form. The form parser answers with a `detail` field, not the error envelope.
         "413":
-          description: Audio over 6 MB or image over 8 MB (error code `too_large`).
+          description: Audio over 6 MB, image over 8 MB or the whole request over 16 MB (error code `too_large`).
           content:
             application/json:
               schema:

@@ -37,6 +37,7 @@
 | `AGENT_MODEL` | `anthropic/claude-haiku-5.5` | agent |
 | `OCR_MODEL` | `google/gemini-4-hydrogen` | OCR |
 | `OCR_PROVIDER` | `auto` (`openrouter`, `fixture`; auto = openrouter when the key is set) | OCR |
+| `OCR_FIXTURE_DEFAULT` | `0` (demo only: an unknown photo reads as a sample) | OCR |
 | `SARVAM_API_KEY` | empty (existing) | STT and TTS |
 | `SWEEP_SECRET` | empty (internal route off) | sweep route |
 | `RUN_SWEEPER` | `0` | in process loop |
@@ -45,7 +46,7 @@
 | `LOW_STOCK_DAYS` | `3` | escalation |
 | `DATA_DIR` | `./data` (existing) | store, recordings |
 
-Fixed values: OpenRouter requests set `provider.require_parameters` so they only reach providers that honour the schema and tool parameters; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB; what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
+Fixed values: OpenRouter requests set `provider.require_parameters` so they only reach providers that honour the schema and tool parameters; Expo push URL `https://exp.host/--/api/v2/push/send`, 100 messages per request; Sarvam STT model `saaras:v4`, mode `codemix`, at most 50 keyterms of 64 characters, 30 s per request (audio split into pieces of at most 29 s); pending expiry 300 s; pairing code 600 s; audio upload limit 6 MB, image limit 8 MB, turn request body 16 MB, at most 3 files per turn; what-now window 1 h before to 3 h after the slot; retro window 24 h; rolling alert window 48 h; default slot times 08:00, 13:00, 18:00, 21:00 in `Asia/Kolkata`.
 
 ## Review Focus
 
@@ -375,7 +376,7 @@ Modules: scaffold and API client, voice and home. Entry: this plan and `docs/api
 
 ### Task 4.1: Scaffold
 
-Files: `mobile/*` (generated project), `mobile/app.json`, `mobile/.env.example`.
+Files: `mobile/*` (generated project), `mobile/app.json`, `mobile/app.config.ts`. There is no mobile env file; `EXPO_PUBLIC_API_URL` is optional and Settings can change the address.
 Behaviour: create the project with Expo SDK 58 and expo-router in TypeScript; install the packages in the tech stack line with `npx expo install`; set Android package and iOS bundle id to `com.bolparchi.app`; register the plugins for expo-router, expo-speech-recognition (microphone and speech permission strings), expo-notifications, expo-image-picker (camera permission string) and expo-secure-store; allow cleartext traffic in development only; read `EXPO_PUBLIC_API_URL` with defaults per platform.
 
 - [ ] Step 1: write the failing check: `npx tsc --noEmit` and `npx expo-doctor` in `mobile/` (nothing exists yet).

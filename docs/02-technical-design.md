@@ -23,7 +23,7 @@ Mode is decided per feature at start-up from environment variables. There is no 
 
 | Feature | No key (default) | Key present |
 |---|---|---|
-| Reading dictated text | Rule-based reader | Rule-based reader **and** a hosted language model through OpenRouter (D37); disagreements become flags |
+| Reading dictated text | Rule-based reader | Same. The model reader in section 6 is designed but not built (D18); `OPENROUTER_API_KEY` only serves the phone app (D37) |
 | Speech output | Browser `speechSynthesis` on the device | Server proxy to hosted voices, with sentence-level cache; browser voices remain the fallback |
 | Speech input | Flow or typing; browser `SpeechRecognition` button if the browser has it | Same |
 

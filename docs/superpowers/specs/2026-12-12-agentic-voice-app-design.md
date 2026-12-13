@@ -170,7 +170,9 @@ The tool list sent to the model is filtered by the caller's role, so a guardian 
 - `lines`: items of `{key, kind (fact or chat), language, text, audio_url optional}`;
 - `action`: `{type (none, confirm, start_dictation, open_camera), camera_kind (prescription or pack), pending_id}`;
 - `state_version`: an integer that rises on every state change, so the phone knows when to refresh its day strip;
-- `debug`: `{intent, router (llm or rules), stt (sarvam or device), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
+- `debug`: `{intent, router (llm or rules), stt (sarvam, device or none), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
+
+Limits: audio up to 6 MB, an image up to 8 MB (JPEG or PNG), the whole request up to 16 MB and at most 3 files. A larger upload gets 413 `too_large`.
 
 The exact schemas are in `docs/api/openapi.yaml`, which is the contract; the mobile client types are written from it.
 
