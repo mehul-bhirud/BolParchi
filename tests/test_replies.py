@@ -12,7 +12,7 @@ PAN = make_item(name_heard="Pan 40", amount=1.0, unit="tablet", slots=["morning"
                 conflicts=[{"field": "strength", "voice": "40", "photo": "20"}])
 FIELDS = dict(items=[PAN], item=PAN, slot="morning", count=30, expiry="2027-01",
               entries=[{"item": PAN, "days": 3}, {"item": PAN, "days": None}],
-              days=3, taken=4, missed=1, not_confirmed=2, time="09:00", code="123456")
+              days=3, taken=4, missed=1, not_confirmed=2, time="09:00", code="123456", words="I feel dizzy")
 AGENT_DIR = pathlib.Path(__file__).resolve().parent.parent / "app" / "patterns" / "agent"
 
 

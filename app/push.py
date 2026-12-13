@@ -36,7 +36,7 @@ def _send_batch(batch: list, client) -> list:
 
 
 def send(messages: list, client=None) -> list:
-    """Send `{to, title, body, data}` messages in batches of 100; return one ticket per message."""
+    """Send `{to, title, body, data}` messages (plus optional Expo fields such as priority) in batches of 100; return one ticket per message."""
     owned = client is None
     client = client or httpx.Client(timeout=TIMEOUT_S)
     tickets = []

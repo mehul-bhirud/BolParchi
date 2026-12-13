@@ -873,10 +873,10 @@ components:
           type: integer
         kind:
           type: string
-          enum: [missed_doses, low_stock, patient_request]
+          enum: [missed_doses, low_stock, patient_request, doing_well, medicine_out, unwell, need_help]
         payload:
           type: object
-          description: Ids and counts only. A missed_doses alert carries missed_count and not_confirmed_count over the last 48 hours, plus window_hours. A low_stock alert carries medicine_id and days_left.
+          description: Ids and counts only. A missed_doses alert carries missed_count and not_confirmed_count over the last 48 hours, plus window_hours. A low_stock alert carries medicine_id and days_left. A patient message alert (doing_well, medicine_out, unwell, need_help) carries urgent (bool), words (the patient's own words, at most 200 characters; absent for doing_well) and medicine_id (medicine_out naming one medicine). A patient_request is an older need_help.
           additionalProperties: true
         created_at:
           type: string

@@ -15,7 +15,7 @@
   "taken_doses": {"kind": "dose_count", "status": "taken"},
   "alerts_missed": {"kind": "alert_count", "alert": "missed_doses"},
   "alerts_low_stock": {"kind": "alert_count", "alert": "low_stock"},
-  "alerts_request": {"kind": "alert_count", "alert": "patient_request"},
+  "alerts_request": {"kind": "alert_count", "alert": "need_help"},
   "alerts_all": {"kind": "alert_count"},
   "pending": {"kind": "pending_kind"}
 }

@@ -34,6 +34,12 @@ _SLOTS = {slot: _phrases(words) for slot, words in _W["slots"].items()}
 _NOT_TAKEN = _phrases(_W["not_taken"])
 _SKIP = _phrases(_W["skip"])
 _INTENTS["log_dose"] += _NOT_TAKEN
+_WELL = _phrases(_W["messages"]["well"])
+_KIND_WORDS = {kind: _phrases(words) for kind, words in _W["messages"]["kinds"].items()}
+# Patient message kinds; the urgent ones are sent at once and need no "tell my family".
+MESSAGE_KINDS = ("doing_well", "medicine_out", "unwell", "need_help")
+URGENT_KINDS = ("medicine_out", "unwell", "need_help")
+_URGENT_ORDER = ("unwell", "medicine_out", "need_help")
 _NUMBER_BY_WORD = {fold(w): float(v) for v, words in vocab.NUMBER_WORDS.items() for w in words}
 
 
@@ -98,6 +104,21 @@ def parse_number(text, lang):
             return float(int("".join(str(unicodedata.digit(c)) for c in tok)))
         if tok in _NUMBER_BY_WORD:
             return _NUMBER_BY_WORD[tok]
+    return None
+
+
+def urgent_kind(toks):
+    """The urgent message kind named in the tokens, else None. Negated well words count as unwell."""
+    return next((k for k in _URGENT_ORDER if _has(toks, _KIND_WORDS[k])), None)
+
+
+def message_kind(toks, language=None):
+    """Patient message kind in the tokens: an urgent one, else doing_well (well and family phrase), else None."""
+    urgent = urgent_kind(toks)
+    if urgent:
+        return urgent
+    if _has(toks, _WELL) and _has(toks, _INTENTS["notify_guardian"]):
+        return "doing_well"
     return None
 
 
@@ -174,6 +195,9 @@ def _slot_time_request(toks):
 def route(transcript, lang, role, medicines):
     """Map speech to {"tool", "args"}; a tool the role may not use gives not_allowed."""
     toks = tokens(transcript or "")
+    kind = message_kind(toks, lang) if role == "patient" else None
+    if kind:
+        return {"tool": "notify_guardian", "args": {"kind": kind}}
     for tool in _ORDER:
         if not _has(toks, _INTENTS[tool]) and not (tool == "set_slot_time" and _slot_time_request(toks)):
             continue

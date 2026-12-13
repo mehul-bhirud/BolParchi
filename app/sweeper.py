@@ -4,13 +4,15 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 from app import push
-from app.agent import replies
+from app.agent import replies, rules
 from app.domain import doses as dose_rules
 from app.domain import escalation, schedule
 from app.domain import stock as stock_rules
 
 LOOKBACK_DAYS = 4
 PUSH_TITLE = "BolParchi"
+# Urgent pushes: no channelId (a missing channel hides the notification on Android) and no critical level.
+URGENT_PUSH = {"priority": "high", "sound": "default", "interruptionLevel": "time-sensitive"}
 _LONG_AGO = datetime(2000, 1, 1, tzinfo=timezone.utc)
 log = logging.getLogger("bolparchi.sweeper")
 
@@ -75,16 +77,37 @@ def _low_stock_alerts(store, settings, patient, now):
     return made
 
 
-def _alert_text(alert, language):
-    """Generic push text: counts at most, never a medicine name."""
-    if alert["kind"] == "missed_doses":
-        fields = {"missed": alert["payload"].get("missed_count", 0),
-                  "not_confirmed": alert["payload"].get("not_confirmed_count", 0)}
+def _alert_text(store, alert, language):
+    """Fixed-pattern push text. Patient messages add their quoted words and, for medicine_out, the medicine name."""
+    kind, payload = alert["kind"], alert["payload"]
+    if kind == "missed_doses":
+        fields = {"missed": payload.get("missed_count", 0), "not_confirmed": payload.get("not_confirmed_count", 0)}
         return " ".join(replies.build("alert.missed_doses", language, **fields))
-    return " ".join(replies.build("alert." + alert["kind"], language))
+    if kind == "patient_request":
+        kind = "need_help"
+    med = store.get_medicine(payload["medicine_id"]) if kind == "medicine_out" and payload.get("medicine_id") else None
+    if med:
+        lines = replies.build("alert.medicine_out_named", language, item=med["item"])
+    else:
+        lines = replies.build("alert." + kind, language)
+    if payload.get("words"):
+        lines += replies.build("alert.words", language, words=payload["words"])
+    return " ".join(lines)
 
 
-def _send_pushes(ctx, patient, now):
+def _is_urgent(alert):
+    return alert["kind"] == "patient_request" or alert["kind"] in rules.URGENT_KINDS
+
+
+def _message(alert, device, store):
+    msg = {"to": device["push_token"], "title": PUSH_TITLE, "body": _alert_text(store, alert, device["language"]),
+           "data": {"alert_id": alert["id"], "kind": alert["kind"]}}
+    if _is_urgent(alert):
+        msg.update(URGENT_PUSH)
+    return msg
+
+
+def send_pushes(ctx, patient, now):
     """Push every recent undelivered alert to guardian devices with a token; return the ok count."""
     store = ctx.store
     devices = [d for d in store.list_devices(patient["id"], "guardian") if d["push_token"]]
@@ -95,9 +118,7 @@ def _send_pushes(ctx, patient, now):
     messages, owners = [], []
     for alert in alerts:
         for device in devices:
-            messages.append({"to": device["push_token"], "title": PUSH_TITLE,
-                             "body": _alert_text(alert, device["language"]),
-                             "data": {"alert_id": alert["id"], "kind": alert["kind"]}})
+            messages.append(_message(alert, device, store))
             owners.append((alert, device))
     tickets = push.send(messages, client=ctx.push_client)
     sent, delivered = 0, set()
@@ -122,7 +143,7 @@ def run_sweep(ctx, now) -> dict:
         marked += stale
         created += _missed_alert(ctx.store, ctx.settings, patient, rows, now)
         created += _low_stock_alerts(ctx.store, ctx.settings, patient, now)
-        sent += _send_pushes(ctx, patient, now)
+        sent += send_pushes(ctx, patient, now)
     return {"now": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
             "doses_marked_missed": marked, "alerts_created": created, "pushes_sent": sent}
 

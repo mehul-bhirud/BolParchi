@@ -150,3 +150,24 @@ def test_dose_questions_and_logs_do_not_route_to_slot_time(text, expected):
 ])
 def test_verb_particle_do_is_not_a_clock_hour(text, expected):
     assert route(text, "hi", "patient", MEDS) == expected
+
+
+@pytest.mark.parametrize("text,kind", [
+    ("mujhe chakkar aa raha hai", "unwell"), ("I feel sick", "unwell"), ("bukhar hai", "unwell"),
+    ("tabiyat kharab hai", "unwell"), ("main theek nahi hoon", "unwell"), ("I am not well", "unwell"),
+    ("मुझे चक्कर आ रहा है", "unwell"), ("মাথা ঘুরছে", "unwell"), ("मला ताप आहे", "unwell"),
+    ("meri dawai khatam ho gayi", "medicine_out"), ("medicine ran out", "medicine_out"),
+    ("dawai nahi mil rahi", "medicine_out"), ("औषध संपले", "medicine_out"),
+    ("mujhe madad chahiye", "need_help"), ("help me", "need_help"), ("मला मदत हवी", "need_help"),
+    ("main theek hoon, family ko bata do", "doing_well"), ("tell my family I am fine", "doing_well"),
+    ("tell my family I'm doing well", "doing_well"), ("sab badhiya hai parivar ko batao", "doing_well"),
+    ("I am fine but I feel sick, tell my family", "unwell"),
+])
+def test_patient_message_kind(text, kind):
+    assert route(text, "en", "patient", MEDS) == {"tool": "notify_guardian", "args": {"kind": kind}}
+
+
+def test_well_words_alone_and_bare_family_phrase_carry_no_kind():
+    assert route("I am fine", "en", "patient", MEDS)["tool"] == "not_understood"
+    assert route("tell my family", "en", "patient", MEDS) == {"tool": "notify_guardian", "args": {}}
+    assert route("I feel sick", "en", "guardian", MEDS)["tool"] == "not_understood"

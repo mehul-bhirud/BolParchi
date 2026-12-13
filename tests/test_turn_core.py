@@ -179,8 +179,8 @@ def test_role_limits_and_guardian_tools(rig):
     rig.seed()
     assert rig.ids(rig.turn("adherence summary")) == ["not_allowed"]
     assert rig.ids(rig.turn("adherence summary", role="guardian")) == ["adherence.summary"]
-    assert rig.ids(rig.turn("parivar ko batao")) == ["guardian.notified"]
-    assert [a["kind"] for a in rig.store.list_alerts(rig.pid)] == ["patient_request"]
+    assert rig.ids(rig.turn("mujhe madad chahiye")) == ["notify.urgent_sent"]
+    assert [a["kind"] for a in rig.store.list_alerts(rig.pid)] == ["need_help"]
 
 
 def test_day_and_stock_status(rig):
@@ -242,3 +242,110 @@ def test_logging_a_slot_ignores_doses_older_than_a_day(rig):
     rig.clock.at(10, 0, days=1)
     assert rig.ids(rig.turn("subah ki le li")) == ["dose.nothing_pending"]
     assert rig.statuses() == ["pending"]
+
+
+# ------------------------------------------------------------ patient messages to the guardian
+
+from datetime import datetime  # noqa: E402
+
+from tests.api_support import FakePush  # noqa: E402
+from tests.turn_support import IST  # noqa: E402
+
+TOKEN = "ExponentPushToken[family]"
+
+
+@pytest.fixture
+def pushrig(rig):
+    rig.push = FakePush()
+    rig.ctx.push_client = rig.push.client
+    rig.store.update_device(rig.devices["guardian"]["id"], push_token=TOKEN)
+    return rig
+
+
+def kinds(rig):
+    return [a["kind"] for a in rig.store.list_alerts(rig.pid)]
+
+
+def test_bare_tell_my_family_asks_what_and_stores_nothing(rig):
+    assert rig.ids(rig.turn("tell my family")) == ["notify.ask_what"]
+    assert kinds(rig) == []
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
+    assert kinds(rig) == ["doing_well"]
+
+
+def test_third_doing_well_in_a_local_day_is_refused_and_the_next_day_is_allowed(rig):
+    rig.clock.current = datetime(2026, 12, 5, 23, 50, tzinfo=IST)
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_limit"]
+    assert kinds(rig) == ["doing_well", "doing_well"]
+    rig.clock.current = datetime(2026, 12, 6, 0, 10, tzinfo=IST)
+    assert rig.ids(rig.turn("tell my family I am fine")) == ["notify.well_sent"]
+    assert kinds(rig) == ["doing_well"] * 3
+
+
+def test_same_urgent_kind_within_ten_minutes_is_not_sent_again(pushrig):
+    assert pushrig.ids(pushrig.turn("I feel sick")) == ["notify.urgent_sent"]
+    pushrig.clock.current += timedelta(minutes=9)
+    assert pushrig.ids(pushrig.turn("bukhar hai")) == ["notify.already_sent"]
+    assert pushrig.ids(pushrig.turn("help me")) == ["notify.urgent_sent"]
+    pushrig.clock.current += timedelta(minutes=11)
+    assert pushrig.ids(pushrig.turn("I feel sick")) == ["notify.urgent_sent"]
+    assert kinds(pushrig) == ["unwell", "need_help", "unwell"]
+    assert len(pushrig.push.messages) == 3
+
+
+def test_urgent_turn_pushes_at_once_with_high_priority_and_quoted_words(pushrig):
+    pushrig.store.update_device(pushrig.devices["guardian"]["id"], language="hi")
+    pushrig.turn("mujhe  chakkar\taa raha hai " + "x" * 300)
+    msg = pushrig.push.messages[0]
+    assert (msg["priority"], msg["sound"], msg["interruptionLevel"]) == ("high", "default", "time-sensitive")
+    assert "channelId" not in msg and "तबीयत ठीक नहीं" in msg["body"] and "उनके शब्दों में" in msg["body"]
+    words = msg["body"].split('"')[1]
+    assert words.startswith("mujhe chakkar aa raha hai x") and len(words) == 200
+    alert = pushrig.store.list_alerts(pushrig.pid)[0]
+    assert alert["payload"] == {"urgent": True, "words": words} and alert["delivered_at"] is not None
+
+
+def test_doing_well_push_has_no_priority_fields_and_no_words(pushrig):
+    pushrig.turn("tell my family I am fine")
+    msg = pushrig.push.messages[0]
+    assert not {"priority", "sound", "interruptionLevel", "channelId"} & set(msg)
+    assert pushrig.store.list_alerts(pushrig.pid)[0]["payload"] == {"urgent": False}
+    assert "In their words" not in msg["body"]
+
+
+def test_failed_push_leaves_the_alert_undelivered_and_the_turn_replies(pushrig):
+    pushrig.push.dead.add(TOKEN)
+    assert pushrig.ids(pushrig.turn("I feel sick")) == ["notify.urgent_sent"]
+    assert pushrig.store.list_alerts(pushrig.pid)[0]["delivered_at"] is None
+
+    def boom(*a, **k):
+        raise RuntimeError("network")
+
+    pushrig.ctx.push_client = type("C", (), {"post": boom})()
+    pushrig.store.update_device(pushrig.devices["guardian"]["id"], push_token=TOKEN)
+    assert pushrig.ids(pushrig.turn("help me")) == ["notify.urgent_sent"]
+    assert [a["delivered_at"] for a in pushrig.store.list_alerts(pushrig.pid)] == [None, None]
+
+
+def test_medicine_out_names_the_stocked_medicine_and_zeroes_its_stock(pushrig):
+    med = pushrig.seed(pill("Pan"), stock=10)
+    other = pushrig.seed(pill("Dolo"), stock=5)
+    pushrig.turn("meri Pan dawai khatam ho gayi")
+    assert pushrig.store.stock_get(med["id"]) == 0 and pushrig.store.stock_get(other["id"]) == 5
+    assert pushrig.store.stock_events(med["id"])[-1]["reason"] == "patient_out"
+    alert = pushrig.store.list_alerts(pushrig.pid)[0]
+    assert alert["kind"] == "medicine_out" and alert["payload"]["medicine_id"] == med["id"]
+    assert "run out of Pan" in pushrig.push.messages[0]["body"]
+
+
+def test_medicine_out_without_stock_or_name_changes_no_stock(pushrig):
+    empty = pushrig.seed(pill("Pan"), stock=0)
+    pushrig.turn("Pan khatam ho gayi dawai khatam")
+    assert [e["reason"] for e in pushrig.store.stock_events(empty["id"])] == []
+    assert "medicine_id" in pushrig.store.list_alerts(pushrig.pid)[0]["payload"]
+    pushrig.clock.current += timedelta(minutes=20)
+    pushrig.turn("medicine ran out")
+    last = pushrig.store.list_alerts(pushrig.pid)[-1]
+    assert "medicine_id" not in last["payload"] and "run out of medicine." in pushrig.push.messages[-1]["body"]

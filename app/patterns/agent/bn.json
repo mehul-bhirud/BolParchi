@@ -71,7 +71,6 @@
     "stock.not_counted": "{name} আমি গুনি না।",
     "stock.no_match": "আমি এই প্যাকেটটি একটি ওষুধের সাথে মেলাতে পারিনি।",
     "adherence.summary": "গত {days} দিনে: {taken} খাওয়া হয়েছে, {missed} বাদ গেছে, {not_confirmed} নিশ্চিত নয়।",
-    "guardian.notified": "আমি পরিবারকে জানিয়েছি।",
     "slot.time_changed": "{slot} এর সময় এখন {time}।",
     "slot.confirm_prompt": "{slot} এর সময় {time} করব? হ্যাঁ বা না বলুন।",
     "confirm.ask_again": "আমি বুঝতে পারিনি। অনুগ্রহ করে হ্যাঁ বা না বলুন।",
@@ -86,6 +85,16 @@
     "stop.done": "{name} বন্ধ করা হয়েছে।",
     "alert.missed_doses": "গত দুই দিনে {missed}টি ওষুধ বাদ গেছে এবং {not_confirmed}টি নিশ্চিত নয়।",
     "alert.low_stock": "একটি ওষুধ কমে গেছে।",
-    "alert.patient_request": "আপনি যাঁর যত্ন নেন, তিনি আপনার সাহায্য চেয়েছেন।"
+    "alert.doing_well": "আপনি যাঁর যত্ন নেন, তিনি জানিয়েছেন তিনি ভালো আছেন।",
+    "alert.unwell": "আপনি যাঁর যত্ন নেন, তাঁর শরীর ভালো নেই।",
+    "alert.medicine_out": "আপনি যাঁর যত্ন নেন, তাঁর ওষুধ শেষ হয়ে গেছে।",
+    "alert.medicine_out_named": "আপনি যাঁর যত্ন নেন, তাঁর {name} শেষ হয়ে গেছে।",
+    "alert.need_help": "আপনি যাঁর যত্ন নেন, তিনি আপনার সাহায্য চেয়েছেন।",
+    "alert.words": "তাঁর নিজের কথায়: \"{words}\"",
+    "notify.well_sent": "আমি পরিবারকে জানিয়েছি যে আপনি ভালো আছেন।",
+    "notify.urgent_sent": "আমি এখনই পরিবারকে জানিয়েছি।",
+    "notify.well_limit": "আমি আজ দুবার পরিবারকে জানিয়েছি।",
+    "notify.already_sent": "আমি কয়েক মিনিট আগে পরিবারকে জানিয়েছি।",
+    "notify.ask_what": "তাঁদের কী বলব? বলুন: আমি ভালো আছি, শরীর ভালো নেই, ওষুধ শেষ, অথবা আমার সাহায্য দরকার।"
   }
 }

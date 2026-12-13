@@ -170,3 +170,20 @@ def test_llm_invented_slot_time_is_not_applied(tmp_path):
     rig.ctx.llm_client, _ = client_for(call("set_slot_time", {"slot": "night", "time": "21:00", "chat_line": None}))
     assert rig.ids(rig.turn("raat ka time badlo 9 baje")) == ["slot.confirm_prompt"]
     assert rig.ids(rig.turn("haan")) == ["slot.time_changed"]
+
+
+def test_notify_tool_has_a_strict_required_kind_enum():
+    client, seen = client_for(call("notify_guardian", {"kind": "need_help", "chat_line": None}))
+    llm_agent.choose_tool(settings(), "help", "patient", MEDS, "en", client=client)
+    tool = next(t for t in seen[0]["tools"] if t["function"]["name"] == "notify_guardian")["function"]
+    assert tool["strict"] and "kind" in tool["parameters"]["required"]
+    assert tool["parameters"]["properties"]["kind"]["enum"] == ["doing_well", "medicine_out", "unwell", "need_help"]
+
+
+@pytest.mark.parametrize("said,model_kind,final", [
+    ("I am fine, bukhar hai, tell my family", "doing_well", "unwell"),
+    ("please tell my family something", "need_help", "need_help"),
+])
+def test_urgent_words_in_the_transcript_beat_the_models_kind(said, model_kind, final):
+    result, _ = choose(call("notify_guardian", {"kind": model_kind, "chat_line": "Sure, done"}), text=said)
+    assert result == {"tool": "notify_guardian", "args": {"kind": final}, "chat_line": None}

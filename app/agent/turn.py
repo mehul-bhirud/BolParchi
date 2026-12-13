@@ -1,11 +1,13 @@
 """One conversational turn: pending answer, unconfirmed dose question, or intent handler."""
 import hashlib
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from app import ocr, pipeline
+from app import ocr, pipeline, sweeper
 from app.agent import chatfilter, llm_agent, replies, rules
 from app.domain import doses as dose_rules
 from app.domain import schedule, stock as stock_rules
@@ -20,6 +22,9 @@ YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "co
                 "confirm_slot_time")
 DOSE_KINDS = ("retro", "confirm_dose")
 ADHERENCE_DAYS = 7
+WELL_PER_DAY = 2
+URGENT_REPEAT = timedelta(minutes=10)
+WORDS_MAX = 200
 
 
 @dataclass
@@ -41,6 +46,12 @@ class TurnContext:
 def handle_turn(ctx, device, patient, inputs) -> dict:
     """Run one turn and return the TurnResponse shape."""
     return _Turn(ctx, device, patient, inputs).run()
+
+
+def _clean_words(text):
+    """The transcript with control characters dropped, whitespace collapsed and cut to WORDS_MAX."""
+    kept = "".join(c for c in text if c.isspace() or unicodedata.category(c) != "Cc")
+    return " ".join(kept.split())[:WORDS_MAX].strip()
 
 
 def _pending_id(patient_id, pending):
@@ -281,7 +292,8 @@ class _Turn:
             tool = "not_allowed"
         self.intent = tool
         getattr(self, _HANDLERS[tool])(args, tool)
-        self._add_chat(choice.get("chat_line"), medicines)
+        if tool != "notify_guardian":
+            self._add_chat(choice.get("chat_line"), medicines)
 
     def _router(self):
         if self.ctx.router:
@@ -366,8 +378,50 @@ class _Turn:
                  not_confirmed=unconfirmed)
 
     def _notify_guardian(self, args, tool):
-        self.store.add_alert(self.pid, "patient_request", {}, self.now)
-        self.say("guardian.notified")
+        kind = args.get("kind")
+        if kind not in rules.MESSAGE_KINDS:
+            return self.say("notify.ask_what")
+        if kind == "doing_well" and self._well_today() >= WELL_PER_DAY:
+            return self.say("notify.well_limit")
+        if kind != "doing_well" and self._sent_recently(kind):
+            return self.say("notify.already_sent")
+        payload = {"urgent": kind != "doing_well"}
+        if kind != "doing_well":
+            payload["words"] = _clean_words(self.text)
+        if kind == "medicine_out":
+            self._medicine_out(payload)
+        self.store.add_alert(self.pid, kind, payload, self.now)
+        try:
+            sweeper.send_pushes(self.ctx, self.patient, self.now)
+        except Exception:
+            log.exception("immediate push failed")
+        self.say("notify.well_sent" if kind == "doing_well" else "notify.urgent_sent")
+
+    def _recent_alerts(self, since):
+        return self.store.list_alerts(self.pid, since)
+
+    def _well_today(self):
+        """doing_well alerts already stored on this local calendar day."""
+        zone = schedule.zone(self.tz)
+        return sum(1 for a in self._recent_alerts(self.now - timedelta(days=2))
+                   if a["kind"] == "doing_well"
+                   and datetime.fromisoformat(a["created_at"]).astimezone(zone).date() == self.today)
+
+    def _sent_recently(self, kind):
+        """True when an alert of this kind was stored in the last URGENT_REPEAT."""
+        same = (kind, "patient_request") if kind == "need_help" else (kind,)
+        return any(a["kind"] in same for a in self._recent_alerts(self.now - URGENT_REPEAT))
+
+    def _medicine_out(self, payload):
+        """Name the one active medicine said and zero its counted stock."""
+        active = [m for m in self.meds.values() if m["active"]]
+        mid = rules._named_medicine(rules.tokens(self.text), active)
+        if mid is None:
+            return
+        payload["medicine_id"] = mid
+        units = self.store.stock_get(mid)
+        if stock_rules.is_countable(self.item(mid)) and units and units > 0:
+            self.store.stock_change(mid, -units, "patient_out", self.now)
 
     def _set_slot_time(self, args, tool):
         slot, time = args.get("slot"), str(args.get("time") or "")
