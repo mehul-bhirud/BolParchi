@@ -97,6 +97,8 @@ export interface TurnDebug {
 }
 
 export interface TurnResponse {
+  // The reply language after this turn; it changes when the patient clearly speaks another one.
+  language: Language;
   lines: TurnLine[];
   action: TurnAction;
   state_version: number;

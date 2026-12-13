@@ -118,7 +118,7 @@ All numbers are from live runs of the built app.
 | Anything else (AI picks a tool) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a hard 4 second cap.
-- **Tests.** 872 automated tests pass (`.venv/bin/python -m pytest -q`).
+- **Tests.** 884 automated tests pass (`.venv/bin/python -m pytest -q`).
 - **Keyed test spend.** Every live OpenRouter run so far (AI routing, photo reading of a test prescription, and the latency measurements) cost about 3.5 US cents in total. One AI-routed turn costs about $0.0003; one photo read costs under one cent.
 
 ## Where the AI is going next
@@ -134,7 +134,7 @@ All numbers are from live runs of the built app.
 - **Translated once, not live.** Sarvam Translate turns each fact into Hindi, Marathi and Bengali at build time. The results are stored, so demos cost nothing and the AI never translates on the fly. Spend is capped at 75 rupees of the 80 rupee credit, and the script stops at the cap. Each translation is marked "machine translated, not reviewed" until a native speaker checks it. The one-time run cost 71.62 rupees for 564 translations.
 - **Strong and weak signals.** The rules layer reads the transcript for signals. A **strong signal** is a clear match, such as an exact intent phrase or an urgent word. A **weak signal** is a hint, such as a medicine name, a time word, a negation, a correction, a day shift or a question word. A strong signal with no conflicting weak signal gets a rules-only answer (about 5 ms). Everything else goes to the AI with all the signals attached.
 - **Conversation memory.** The last 6 turns are kept per device and expire after 30 minutes, so follow-ups make sense.
-- **Replies in the language you speak (planned).** Sarvam detects the spoken language (Hindi, Marathi, Bengali or English) and the assistant answers in it; typed text is detected by its script. A stability guard stops one stray word from flipping the language: it switches only when confident (probability 0.9 or more with at least three words) or after the same language twice in a row, never on one-word answers like "OK". The phone's recognizer and voice follow the switch.
+- **Replies in the language you speak (built).** Sarvam detects the spoken language (Hindi, Marathi, Bengali or English) and the assistant answers in it; typed text is detected by its script. A stability guard stops one stray word from flipping the language: it switches only when confident (probability 0.9 or more with at least three words) or after the same language twice in a row, never on one-word answers like "OK". The phone's recognizer and voice follow the switch.
 - **Structured answers, checked against the patient's records.** One AI call returns an optional action and reply parts: a short free text, fact ids and medicine references. The AI sees the transcript, memory, signals, the patient's medicines, today's schedule, stock days, and the fact ids with English text for the patient's medicines.
 - **The system verifies, then speaks.** Critical fields (tool, medicine ids, slot, time, taken) are checked against the database and replaced by system values. Medicine names and doses come from the database. Facts are read from the stored translation in the patient's language. The free text may not hold digits, number words, medicine names, doses or time words. Anything that saves still needs a spoken yes.
 - **Ask-the-doctor fallback.** A clinical question the table does not cover gets a fixed "please ask your doctor" line and an offer to tell the family. This replaced the old blind chat line, which is removed.
@@ -151,10 +151,10 @@ All numbers are from live runs of the built app.
 - **Today:** the AI picks, the code speaks. No model says a medicine, dose or time, so it cannot invent one.
 - **Today:** urgent and simple requests are answered in about 5 ms (down from 0.9 to 1.9 s), and the rest in about 1.0 to 1.4 s (down from 1.8 s).
 - **Today:** a guardian on another phone is alerted to missed doses, low stock and urgent words, with the patient's own words attached.
-- **Today:** 872 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
+- **Today:** 884 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
 - **Today:** a talking assistant that answers medicine questions only from vetted NHS and DailyMed facts, translated once with Sarvam and traceable by fact id.
 - **Today:** when the table has no answer, it says "please ask your doctor" and offers to tell the family, instead of guessing.
-- **Planned:** answers in whichever of Hindi, Marathi, Bengali or English the patient speaks, detected automatically, with a guard so a stray English word does not flip the language.
+- **Today:** answers in whichever of Hindi, Marathi, Bengali or English the patient speaks, detected automatically, with a guard so a stray English word does not flip the language.
 
 ---
 
@@ -291,7 +291,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 872 automated tests (`pytest`).
+- **Tests:** 884 automated tests (`pytest`).
 
 ## What it depends on
 

@@ -56,11 +56,19 @@ def split_wav(wav_bytes: bytes, max_seconds: int = MAX_PIECE_S) -> list:
 
 def transcribe(settings, wav_bytes: bytes, language: str, keyterms, client=None) -> str:
     """Return the transcript of a WAV, sending pieces of at most 29 seconds in order."""
+    return transcribe_detect(settings, wav_bytes, language, keyterms, client=client, detect=False)[0]
+
+
+def transcribe_detect(settings, wav_bytes: bytes, language: str, keyterms, client=None,
+                      detect: bool = True) -> tuple:
+    """Return (transcript, detected BCP-47 code, probability); detect asks Sarvam to find the language."""
     if not settings.sarvam_api_key:
         raise SttFailed("SARVAM_API_KEY is empty")
     pieces = split_wav(wav_bytes)
     form = {"model": MODEL, "mode": MODE}
-    if language in LANGUAGE_CODES:
+    if detect:
+        form["language_code"] = "unknown"
+    elif language in LANGUAGE_CODES:
         form["language_code"] = LANGUAGE_CODES[language]
     terms = clean_keyterms(keyterms)
     if terms:
@@ -68,7 +76,7 @@ def transcribe(settings, wav_bytes: bytes, language: str, keyterms, client=None)
     headers = {"api-subscription-key": settings.sarvam_api_key}
     owned = client is None
     client = client or httpx.Client(timeout=TIMEOUT_S)
-    texts = []
+    texts, code, probability = [], None, None
     try:
         for piece in pieces:
             try:
@@ -81,7 +89,9 @@ def transcribe(settings, wav_bytes: bytes, language: str, keyterms, client=None)
                     or not isinstance(body.get("transcript"), str):
                 raise SttFailed(f"http {response.status_code}")
             texts.append(body["transcript"].strip())
+            if code is None and isinstance(body.get("language_code"), str):
+                code, probability = body["language_code"], body.get("language_probability")
     finally:
         if owned:
             client.close()
-    return " ".join(t for t in texts if t)
+    return " ".join(t for t in texts if t), code, probability

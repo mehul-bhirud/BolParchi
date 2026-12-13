@@ -672,8 +672,11 @@ components:
     TurnResponse:
       type: object
       additionalProperties: false
-      required: [lines, action, state_version, debug]
+      required: [lines, action, state_version, debug, language]
       properties:
+        language:
+          $ref: "#/components/schemas/Language"
+          description: The reply language after this turn. It changes when the patient clearly speaks another supported language; the app then follows it for listening and voice.
         lines:
           type: array
           items:

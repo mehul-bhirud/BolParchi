@@ -98,3 +98,7 @@ export const APP_OPEN_GAP_MS = 10 * 60_000;
 export function shouldSendAppOpen(lastSentMs: number | null, nowMs: number): boolean {
   return lastSentMs === null || nowMs - lastSentMs >= APP_OPEN_GAP_MS;
 }
+
+/** True when the server switched the reply language, so the app should follow it for listening. */
+export const languageChanged = (current: string | undefined, reply: string | undefined): boolean =>
+  !!reply && !!current && reply !== current;

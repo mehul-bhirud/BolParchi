@@ -62,15 +62,20 @@ class FakeTts:
 class FakeStt:
     """An httpx client that answers every transcription call from a script (or fails)."""
 
-    def __init__(self, transcripts=(), status=200):
+    def __init__(self, transcripts=(), status=200, reject_unknown=False):
         self.transcripts, self.status, self.seen = list(transcripts), status, []
+        self.reject_unknown = reject_unknown
         self.client = httpx.Client(transport=httpx.MockTransport(self._handle))
 
     def _handle(self, request):
         self.seen.append(request)
         if self.status != 200:
             return httpx.Response(self.status, json={"error": "x"})
-        return httpx.Response(200, json={"transcript": self.transcripts.pop(0) if self.transcripts else ""})
+        if self.reject_unknown and b'name="language_code"\r\n\r\nunknown' in request.content:
+            return httpx.Response(400, json={"error": "unsupported"})
+        item = self.transcripts.pop(0) if self.transcripts else ""
+        # A dict entry carries Sarvam's detected language_code and language_probability too.
+        return httpx.Response(200, json=item if isinstance(item, dict) else {"transcript": item})
 
 
 class FakePush:

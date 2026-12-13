@@ -5,7 +5,7 @@ import { AppState, Pressable, ScrollView, Text, TextInput, View } from "react-na
 import { api, type Config } from "../src/api";
 import { GuardianPanel, TodayStrip } from "../src/components/HomePanels";
 import { Button, colors, Screen, styles } from "../src/components/ui";
-import { homeHint, shouldSendAppOpen, submittedText } from "../src/home/view";
+import { homeHint, languageChanged, shouldSendAppOpen, submittedText } from "../src/home/view";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useGuardianData, useToday } from "../src/state/homeData";
 import { useSession } from "../src/state/session";
@@ -31,6 +31,8 @@ export default function Home() {
     onExchange: (e) => {
       setError(null);
       setExchange(e);
+      // The server switched languages: reload so the recognizer and voice follow it next turn.
+      if (languageChanged(me?.device.language, e.response.language)) void reloadMe();
     },
     onError: setError,
   });
