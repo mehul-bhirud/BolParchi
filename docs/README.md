@@ -48,4 +48,4 @@ BolParchi ("the slip that speaks") turns a doctor's spoken prescription into a m
 | Folder | What it holds |
 |---|---|
 | [screenshots/web/](screenshots/web/) | The web flow: start, doctor review, hand-off, patient card, print slip |
-| [screenshots/mobile/](screenshots/mobile/) | The phone app: onboarding and home |
+| [screenshots/mobile/](screenshots/mobile/) | The phone app: home, assistant answers, stock read-back |

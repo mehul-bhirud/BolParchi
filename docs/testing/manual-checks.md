@@ -1,6 +1,6 @@
 # Manual tests before release
 
-Things the automated tests and the layout checker cannot cover. Do them on a real Android phone and the clinic-style PC, on the live link (https://bolparchi.vercel.app).
+Things the automated tests and the layout checker cannot cover. Do them on a real Android phone and the clinic-style PC, on the hosted link.
 
 ## A. Must do (blocks release)
 
@@ -10,7 +10,7 @@ Things the automated tests and the layout checker cannot cover. Do them on a rea
 | A2 | Flow with your own wording | Dictate 10 regimens the way a doctor would, varying order and words | Note every row that is wrong or flagged. Record the exact text Flow typed for any that failed, so the word lists can be extended |
 | A3 | Phone voices | Android: Settings → Text-to-speech → Google → install Hindi, Marathi and Bengali voice data. Make a card in each language and press Play | The card is spoken in that language at a slow pace. If a language has no voice, note it as unsupported on that device |
 | A4 | QR scan from a second phone | Make a card on one device, scan the QR with another phone's camera | The patient page opens with no login; Play all speaks it |
-| A5 | 6-digit code | On the second phone open `bolparchi.vercel.app/k/<code>` | Same patient page opens |
+| A5 | 6-digit code | On the second phone open `<hosted address>/k/<code>` | Same patient page opens |
 | A6 | Print slip | Press Print picture slip, print to PDF or a black-and-white printer | One A5 page for up to six medicines; numbers and day strips clear; no buttons printed |
 
 ## B. Should do (quality)

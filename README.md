@@ -7,7 +7,7 @@
 **The prescription that speaks.**<br>
 Said once by the doctor. Heard again at home, in the patient's own language, with the family in the loop.
 
-[Watch the demo](https://youtu.be/SVXOBmFOVbw) &nbsp;·&nbsp; [Try the web card](https://bolparchi.vercel.app) &nbsp;·&nbsp; [Finale pitch deck](docs/pitch/BolParchi%20Round%201%20Finale%20Pitch%20Deck.pptx) &nbsp;·&nbsp; [First pitch deck (PDF)](docs/pitch/BolParchi_Pitch_Deck.pdf) &nbsp;·&nbsp; [Run it locally](#run-it-in-one-command)
+[Finale pitch deck](docs/pitch/BolParchi%20Round%201%20Finale%20Pitch%20Deck.pptx) &nbsp;·&nbsp; [First pitch deck (PDF)](docs/pitch/BolParchi_Pitch_Deck.pdf) &nbsp;·&nbsp; [Run it locally](#run-it-in-one-command)
 
 [Docs index](docs/README.md) &nbsp;·&nbsp; [Product brief](docs/product/product-brief.md) &nbsp;·&nbsp; [Technical design](docs/architecture/technical-design.md) &nbsp;·&nbsp; [Voice app](docs/architecture/voice-app.md) &nbsp;·&nbsp; [AI assistant](docs/architecture/ai-assistant.md) &nbsp;·&nbsp; [Decisions](docs/architecture/decisions.md) &nbsp;·&nbsp; [API](docs/api/openapi.yaml) &nbsp;·&nbsp; [Test plan](docs/testing/test-plan.md)
 
@@ -16,16 +16,6 @@ Said once by the doctor. Heard again at home, in the patient's own language, wit
 </div>
 
 ---
-
-<p align="center">
-  <a href="https://youtu.be/SVXOBmFOVbw">
-    <img src="https://img.youtube.com/vi/SVXOBmFOVbw/maxresdefault.jpg" width="720" alt="BolParchi demo video: click to watch on YouTube">
-  </a>
-  <br>
-  <sub>Three-minute demo: a doctor dictates with Wispr Flow, checks the card, and the patient replays it in Hindi on their phone.</sub>
-</p>
-
-> **About the video.** It shows the basic working of BolParchi: the spoken prescription card, from dictation to replay at home. Much more was built after it was recorded: the phone voice app, the medicine assistant, family alerts, stock tracking, photo reading and the rest of the features below.
 
 ## BolParchi in one minute
 
@@ -128,28 +118,11 @@ flowchart LR
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/web/01-start-mobile.png" width="240" alt="Start screen: choose doctor or family member"><br><sub><b>Start.</b> A doctor or a family member can make a card.</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/web/02-doctor-review-mobile.png" width="240" alt="Review screen with medicines read from the dictation"><br><sub><b>Check.</b> What was understood, with generic names.</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/web/03-doctor-missing-days-mobile.png" width="240" alt="A medicine with its duration marked as not said"><br><sub><b>Nothing guessed.</b> A missing duration is marked until the doctor fills it in.</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/web/06-doctor-handoff-qr-mobile.png" width="240" alt="Card ready screen with QR code and 6-digit code"><br><sub><b>Hand over.</b> Play it in the clinic, then QR, code, WhatsApp or print.</sub></td>
-    <td align="center"><img src="docs/screenshots/web/07-patient-card-mobile.png" width="240" alt="Patient page in Bengali with day strip"><br><sub><b>Patient page.</b> Play all or one medicine; day strip; self-check. (Bengali shown.)</sub></td>
-    <td align="center"><img src="docs/screenshots/web/09-print-slip.png" width="240" alt="Black-and-white printed picture slip"><br><sub><b>Print slip.</b> For a patient with no smartphone.</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/mobile/home.png" width="240" alt="Phone app home screen with the next-dose card, period chips and the Speak button"><br><sub><b>Home.</b> The next dose in large type, the other periods as chips, one big Speak button.</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/mobile/assistant.png" width="240" alt="Chat where the app answers what Pan 40 is for and says no stock was added yet"><br><sub><b>Ask anything.</b> Medicine answers come from vetted facts; stock it does not know is never guessed.</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/mobile/stock-readback.png" width="240" alt="Add-stock flow reading back Pan 40: add 30 and asking for a yes or no"><br><sub><b>Spoken yes.</b> Stock by voice or pack photos, read back and saved only on a yes.</sub></td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="docs/screenshots/web/05-doctor-bengali-check-desktop.png" width="820" alt="Desktop review screen with Bengali lines and English beside each one">
-  <br>
-  <sub>The doctor can check a language they do not read: every line the patient will hear is shown with its English meaning.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/web/04-doctor-review-desktop.png" width="820" alt="Desktop doctor review screen with the medicine card">
-  <br>
-  <sub>The doctor's review screen on a desktop.</sub>
-</p>
 
 ## The voice app
 
@@ -290,16 +263,54 @@ All numbers are from live runs of the built app, December 2026.
 
 ## How it works and what it depends on
 
-The web card pipeline:
+```mermaid
+flowchart LR
+    W["Doctor's browser<br>web card"]
+    P["Patient's browser<br>spoken card by QR"]
+    M["Phone app<br>one voice button"]
+    G["Guardian's phone"]
 
+    subgraph S["FastAPI service"]
+        R["Web card API<br>rule-based reader"]
+        Q["Pending question<br>answered first"]
+        RU["Rules and signals"]
+        AI["One AI answer<br>action and fact ids"]
+        V["Verifier<br>checks every field"]
+        F["Fixed sentences<br>and vetted facts"]
+        SW["Sweeper<br>missed doses, low stock"]
+        DB[("Postgres or SQLite")]
+    end
+
+    SV["Sarvam<br>speech, voices, translation"]
+    OR["OpenRouter<br>Claude Haiku 5.5, Gemini"]
+    EX["Expo push"]
+
+    W --> R
+    R --> P
+    M --> Q --> RU --> AI --> V --> F --> M
+    RU -->|urgent and simple| F
+    R --> DB
+    F --> DB
+    SW --> DB
+    SW --> EX --> G
+    F -->|urgent words| EX
+    M -.->|audio| SV
+    AI -.->|model call| OR
+    F -.->|voice| SV
+
+    classDef client fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#0f172a
+    classDef core fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#0f172a
+    classDef ai fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#0f172a
+    classDef data fill:#e5e7eb,stroke:#374151,stroke-width:2px,color:#0f172a
+    classDef ext fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#0f172a
+    class W,P,M,G client
+    class R,Q,RU,V,F,SW core
+    class AI ai
+    class DB data
+    class SV,OR,EX ext
 ```
-Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► Review card ──► Doctor confirms
-                                        (no model, no key)    gaps marked         │
-                                                                                  ▼
-             Patient replays at home ◄── QR / 6-digit code ◄── Fixed sentences ──► Speech
-                                                               per language       (Sarvam voices,
-                                                                                   or phone voices)
-```
+
+Every outside service (dotted lines and push) is optional: without keys the phone's own speech and voices, the rules router and canned photo results keep the app working.
 
 - **Backend:** Python, FastAPI. Cards and voice app data are stored in Postgres when `DATABASE_URL` is set, otherwise in a local SQLite file.
 - **Web card:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.

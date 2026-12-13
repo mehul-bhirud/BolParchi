@@ -2,20 +2,67 @@
 
 ## 1. Overview
 
-One FastAPI process serves a static front end, a JSON API and the patient pages. State lives in one SQLite file. There are no other services.
+One FastAPI service serves the web card pages (the doctor's speaker app and the patient page), the web card JSON API under `/api` and the phone app's voice API under `/api/v2`. State lives in Postgres when `DATABASE_URL` is set and in one SQLite file otherwise. Outside services are Sarvam (speech to text, hosted voices, translation of stored drug facts), OpenRouter (the agent model and prescription and pack photo reading) and Expo push; each is optional and has a fallback that needs no key.
 
+```mermaid
+flowchart LR
+  DB["Doctor browser<br/>web card"]
+  PB["Patient browser<br/>patient page"]
+  PH["Phone app<br/>Expo, mobile/"]
+
+  subgraph SVC["FastAPI service (app/main.py)"]
+    WEB["Web card API /api<br/>and pages /c, /k"]
+    V2["Voice app API /api/v2<br/>app/api_v2.py"]
+    subgraph TURN["Voice turn pipeline (app/agent)"]
+      T1["1. Pending question first"]
+      T2["2. Rules and signals"]
+      T3["3. One checked AI answer"]
+      T4["4. Verifier"]
+      T5["5. Fixed patterns and<br/>vetted drug facts"]
+    end
+    RD["Reader, matching,<br/>sentences"]
+    DOM["Domain rules<br/>schedule, doses, stock"]
+    SW["Sweeper"]
+  end
+
+  ST[("Storage<br/>Postgres or SQLite")]
+  SAR["Sarvam<br/>speech and translation"]
+  OR["OpenRouter<br/>agent model, photo reading"]
+  EXP["Expo push"]
+
+  DB --> WEB
+  PB --> WEB
+  PH --> V2
+  WEB --> RD
+  WEB --> ST
+  V2 --> T1
+  T1 --> T2 --> T3 --> T4 --> T5
+  T5 --> DOM
+  DOM --> ST
+  V2 --> ST
+  SW --> ST
+  SW --> EXP
+  EXP --> PH
+  V2 -.-> SAR
+  WEB -.-> SAR
+  T3 -.-> OR
+  V2 -.-> OR
+
+  classDef client fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+  classDef api fill:#dcfce7,stroke:#15803d,color:#0f172a
+  classDef step fill:#fef9c3,stroke:#a16207,color:#0f172a
+  classDef core fill:#ede9fe,stroke:#6d28d9,color:#0f172a
+  classDef store fill:#fee2e2,stroke:#b91c1c,color:#0f172a
+  classDef ext fill:#e5e7eb,stroke:#374151,color:#0f172a
+  class DB,PB,PH client
+  class WEB,V2 api
+  class T1,T2,T3,T4,T5 step
+  class RD,DOM,SW core
+  class ST store
+  class SAR,OR,EXP ext
 ```
-Speaker browser                     Server (one container)                Patient browser
----------------                     ----------------------                ---------------
-text field  --POST /api/parse-->    reader (rules, optional model)
-review rows <--items, flags----     matching (drug list)
-Confirm     --POST /api/cards-->    sentences (fixed patterns)
-                                    store (SQLite)
-hand-off    <--card id, code---     qr (SVG)
-                                                        <--GET /c/{id}--   patient page
-                                    tts proxy (optional) <--GET audio--    play buttons
-                                    store               <--POST check--    self-check
-```
+
+Dotted arrows are optional outside calls. The sweeper runs as a loop inside the service (`RUN_SWEEPER=1`) or when `POST /api/v2/internal/sweep` is called. The turn pipeline is described in section 15.
 
 ## 2. Operating modes
 
@@ -33,40 +80,92 @@ Mode is decided per feature at start-up from environment variables. There is no 
 
 ```
 /
-  docker-compose.yml
-  Dockerfile
-  requirements.txt
-  .env.example
   README.md
+  Dockerfile, docker-compose.yml   # one container; data volume at /data
+  render.yaml, vercel.json         # hosting configs (Render with Postgres, Vercel)
+  requirements.txt, requirements-dev.txt
+  pytest.ini
+  .env.example
   app/
-    main.py            # FastAPI app, routes, static mounting
+    main.py            # FastAPI app: web card routes, pages, middleware, lifespan
+    api_v2.py          # /api/v2 routes for the phone app
     config.py          # environment reading, feature availability
-    reader.py          # rule-based reader (pure)
+    store.py           # storage: Postgres if DATABASE_URL is set, else SQLite
+    reader.py          # rule-based reader for dictated text (pure)
     vocab.py           # word tables used by the reader
     matching.py        # drug list loading and fuzzy matching (pure)
-    sentences.py       # sentence assembly from fixed patterns (pure)
-    patterns/          # one data file per language: hi, mr, en, bn
-    store.py           # SQLite access
+    pipeline.py        # reader then drug matching
+    sentences.py       # patient sentences from fixed patterns (pure)
+    printview.py       # printed picture slip
     qr.py              # QR SVG
-    llm_reader.py      # optional keyed reader
-    tts.py             # optional keyed speech proxy and cache
+    stt.py             # Sarvam speech to text
+    tts.py             # Sarvam hosted voices with per-line cache
+    openrouter.py      # one OpenRouter chat call, shared by the agent and photo reading
+    push.py            # Expo push client
+    sweeper.py         # periodic sweep: stale doses, alerts, pushes
+    agent/             # voice turn logic
+      turn.py          # one turn: pending question, then intent handler
+      rules.py         # keyword router, yes/no, numbers, cancel
+      rules_words.json # words the router matches
+      answer.py        # one structured model call (action and fact ids)
+      verify.py        # checks the model answer against the database and the caller's words
+      replies.py       # builds spoken lines from fixed patterns
+      facts.py         # stored drug facts in the patient's language
+      memory.py        # short conversation memory
+      language.py      # reply language from what was spoken
+      chatfilter.py    # keeps a model chat line only if it is safe
+      dictation_ai.py  # reads a dictated prescription with the agent model
+      stock_ai.py      # reads pill counts said by the patient
+      rx_questions.py  # guided questions for missing prescription fields
+    ocr/               # prescription and pack photo reading
+      __init__.py      # read_image(kind, bytes, mime)
+      openrouter.py    # vision model through OpenRouter
+      fixture.py       # canned results for tests and key-free demos
+      fusion.py        # merges dictation with the photo, keeps conflicts
+      prompts.py, schemas.py, errors.py
+    domain/            # pure rules, no storage and no clock reads
+      schedule.py      # doses a medicine produces and when they fall
+      doses.py         # due, unconfirmed and too-old doses
+      stock.py         # pill counts
+      escalation.py    # when the guardian is told
+    patterns/          # fixed sentences: hi, mr, en, bn
+      agent/           # voice reply sentences: hi, mr, en, bn
     data/
       drugs.csv
       flow-dictionary.csv
-    static/
-      index.html       # speaker app (dictate, review, hand-off)
-      card.html        # patient page (card, self-check, doctor view)
-      app.js
-      card.js
-      speech.js        # speechSynthesis and SpeechRecognition wrappers
-      styles.css
-      icons/           # sun, noon, sunset, moon, food, play (inline SVG files)
+      drug_facts.json  # vetted, translated drug facts
+    fixtures/ocr/      # sample photo results (demo_prescription, demo_pack)
+    static/            # web card front end
+      index.html, app.js   # speaker app (dictate, review, hand-off)
+      card.html, card.js   # patient page (card, self-check, doctor view)
+      notfound.html, print.js
+      common.js        # helpers shared by the pages
+      base.css, app.css, card.css, print.css
+      fonts/, icons/
+  mobile/              # Expo phone app (see section 15)
+    app/               # screens: index, onboarding, pair, settings, _layout
+    src/               # api, camera, components, home, notify, state, voice, config.ts
+    assets/images/
+    scripts/           # contract-check.ts, logic-check.ts
+    patches/           # package patches
+    app.config.ts, app.json, package.json, tsconfig.json
+    ios/, android/     # generated native projects (git-ignored)
+  scripts/
+    translate_facts.py # fills drug_facts.json translations with Sarvam Translate
   tests/
-    test_reader.py
-    test_matching.py
-    test_sentences.py
-    test_api.py
+    test_*.py          # unit, API, turn and scenario tests
+    scenarios/         # config-driven voice scenarios (JSON)
+    fixtures/ocr/      # photo results used by tests
+    ui/overlap-check.js
+    api_support.py, llm_support.py, scenario_support.py, turn_support.py, conftest.py
   docs/
+    README.md
+    api/               # openapi.yaml (the /api/v2 contract)
+    architecture/      # technical-design, voice-app, decisions, ai-assistant, module-interfaces, patient-messages, reader-spec, seed-data
+    product/           # product-brief, ux-spec, language-templates
+    testing/           # test-plan, manual-checks
+    screenshots/       # web/
+    pitch/             # pitch deck files
 ```
 
 ## 4. Data model
