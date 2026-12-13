@@ -763,10 +763,10 @@ components:
           $ref: "#/components/schemas/MedicineItem"
         units:
           type: [number, "null"]
-          description: Units in stock. Null when the medicine is not counted.
+          description: Units in stock. Null when the medicine is not counted or has no stock row yet.
         days_left:
           type: [integer, "null"]
-          description: Whole days of stock left. Null when not counted, as needed, or no stock has been added yet.
+          description: Whole days of stock left. Null when the medicine is not counted, no stock has been added yet (see stock_added), or daily use cannot be worked out (no slots, no amount, or as needed).
         countable:
           type: boolean
           description: True for tablet and capsule units.
