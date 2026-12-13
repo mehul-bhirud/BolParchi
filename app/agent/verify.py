@@ -40,6 +40,8 @@ def _action(raw, toks, medicines, role, named):
         slot = rules._slot_in(heard)
         ids = [i for i in raw.get("medicine_ids") or [] if i in named]
         return {**out, "taken": taken, "slot": slot, "medicine_ids": ids}
+    if tool == "day_schedule":
+        return {**out, "slot": rules._slot_in(heard)}
     if tool == "notify_guardian":
         return {**out, "kind": rules.message_kind(toks) if role == "patient" else None}
     return out

@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 TOOLS = ("what_now", "day_schedule", "log_dose", "start_prescription", "start_add_stock", "stock_status",
          "adherence_summary", "notify_guardian", "set_slot_time", "stop_medicine", "help", "not_understood")
-MAX_TOKENS = 400
+MAX_TOKENS = 300
 MAX_FREE_TEXT = 160
 HISTORY = 6
 _TIME = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -49,10 +49,10 @@ def build_schema(role, medicine_ids, fact_ids):
         "properties": {
             "tool": {"type": "string", "enum": tools},
             "medicine_ids": _ids(medicine_ids),
-            "slot": {"type": ["string", "null"], "enum": [*SLOTS, None]},
+            "slot": {"anyOf": [{"type": "string", "enum": list(SLOTS)}, {"type": "null"}]},
             "time": {"type": ["string", "null"]},
             "taken": {"type": ["boolean", "null"]},
-            "kind": {"type": ["string", "null"], "enum": [*rules.MESSAGE_KINDS, None]},
+            "kind": {"anyOf": [{"type": "string", "enum": list(rules.MESSAGE_KINDS)}, {"type": "null"}]},
         },
         "required": list(_ACTION_KEYS),
         "additionalProperties": False,

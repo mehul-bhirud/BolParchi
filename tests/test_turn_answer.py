@@ -142,6 +142,22 @@ def test_model_slot_time_the_caller_did_not_say_is_not_applied(tmp_path):
     assert rig.store.get_patient(rig.pid)["slot_times"] == before
 
 
+EVENING = {"en": "and the evening one?", "hi": "और शाम वाली?", "mr": "आणि संध्याकाळी?", "bn": "আর সন্ধ্যা?"}
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_day_schedule_with_a_slot_the_caller_said_speaks_only_that_slot(tmp_path, lang):
+    model = Model(obj(act("day_schedule", slot="evening")))
+    rig, _ = make_rig(tmp_path, lang, model)
+    assert rig.ids(rig.turn(EVENING[lang])) == ["day.slot"]
+
+
+def test_day_schedule_slot_the_caller_did_not_say_is_ignored(tmp_path):
+    model = Model(obj(act("day_schedule", slot="evening")))
+    rig, _ = make_rig(tmp_path, "en", model)
+    assert rig.ids(rig.turn("what do I take today?"))[0] == "day.header"
+
+
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_question_during_a_pending_yes_no_is_answered_and_the_question_asked_again(tmp_path, lang):
     model = Model(None)

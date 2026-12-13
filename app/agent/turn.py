@@ -442,8 +442,10 @@ class _Turn:
 
     def _day_schedule(self, args, tool):
         rows = self.store.ensure_doses(self.pid, self.today)
-        self.say("day.header")
-        for slot in schedule.SLOTS:
+        only = args.get("slot")
+        if not only:
+            self.say("day.header")
+        for slot in (only,) if only else schedule.SLOTS:
             mine = [d for d in rows if d["slot"] == slot and d["status"] != "skipped"]
             self.say("day.slot", slot=slot, items=self.items_of(mine))
 
@@ -736,6 +738,8 @@ def _args_of(action):
         args = {"slot": action["slot"], "time": action["time"]}
     elif tool == "notify_guardian":
         args = {"kind": action["kind"]}
+    elif tool == "day_schedule":
+        args = {"slot": action["slot"]}
     else:
         args = {}
     return {k: v for k, v in args.items() if v not in (None, [])}

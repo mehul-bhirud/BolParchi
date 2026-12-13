@@ -41,7 +41,7 @@ def test_request_carries_strict_schema_reasoning_off_and_require_parameters():
     assert schema["properties"]["medicine_refs"]["items"]["enum"] == ["m-pan-1", "m-dolo-2"]
     assert schema["properties"]["fact_ids"]["items"]["enum"] == FACTS["m-pan-1"]
     assert body["provider"] == {"require_parameters": True}
-    assert body["reasoning"] == {"enabled": False} and body["max_tokens"] == 400 and "tools" not in body
+    assert body["reasoning"] == {"enabled": False} and body["max_tokens"] == 300 and "tools" not in body
 
 
 def test_guardian_schema_omits_tools_the_role_may_not_use():

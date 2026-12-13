@@ -283,6 +283,8 @@ def rules_only(sig):
     strong, weak = sig["strong"], sig["weak"]
     if any(s["type"] == "urgent" for s in strong):
         return True
+    if weak["medicine_ids"] and weak["question"]:
+        return False
     intents = {s["value"] for s in strong if s["type"] == "intent"}
     return bool(intents) and intents <= _RULES_ONLY and sig["route"]["tool"] in _RULES_ONLY \
         and not (weak["negation"] or weak["correction"] or weak["day_shift"] or weak["long"])
