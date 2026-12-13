@@ -4,6 +4,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-aud
 import * as Speech from "expo-speech";
 
 import { api, type Language, type TurnLine } from "../api";
+import { createSpeakingFlag } from "./flow";
 import { prefetchIndices } from "./prefetch";
 
 export const SPEECH_LOCALES: Record<Language, string> = {
@@ -18,6 +19,8 @@ let activePlayer: AudioPlayer | null = null;
 let finishCurrent: (() => void) | null = null;
 // Every player created and not yet released, so a stop can free the prefetched ones too.
 const created = new Set<AudioPlayer>();
+// On for the whole speak() call, including the gaps between lines while audio is fetched.
+const speaking = createSpeakingFlag();
 // The audio mode is set once at app start; a listen may change the iOS session, so re-apply after one.
 let modeStale = true;
 
@@ -106,11 +109,12 @@ function speakDevice(line: TurnLine): Promise<void> {
 }
 
 export function isSpeaking(): boolean {
-  return finishCurrent !== null;
+  return speaking.active() || finishCurrent !== null;
 }
 
 export function stopSpeaking(): void {
   generation += 1;
+  speaking.clear();
   Speech.stop();
   if (activePlayer) {
     const active = activePlayer;
@@ -123,25 +127,32 @@ export function stopSpeaking(): void {
   activePlayer = null;
 }
 
-export async function speak(lines: TurnLine[]): Promise<void> {
+// Resolves true when every line played to its end, false when stopped or superseded.
+export async function speak(lines: TurnLine[]): Promise<boolean> {
   stopSpeaking();
   const gen = generation;
-  if (modeStale) await applyAudioMode();
-  const pending = new Map<number, Promise<AudioPlayer | null>>();
-  const ensure = (from: number) => {
-    for (const i of prefetchIndices(lines, from)) {
-      if (!pending.has(i)) pending.set(i, createPlayer(lines[i], gen));
+  speaking.begin(gen);
+  try {
+    if (modeStale) await applyAudioMode();
+    const pending = new Map<number, Promise<AudioPlayer | null>>();
+    const ensure = (from: number) => {
+      for (const i of prefetchIndices(lines, from)) {
+        if (!pending.has(i)) pending.set(i, createPlayer(lines[i], gen));
+      }
+    };
+    for (let i = 0; i < lines.length; i += 1) {
+      if (gen !== generation) return false;
+      ensure(i);
+      const line = lines[i];
+      let played = false;
+      if (line.audio_url) {
+        const player = await pending.get(i)!;
+        if (player) played = await playPrepared(player, gen);
+      }
+      if (!played && gen === generation) await speakDevice(line);
     }
-  };
-  for (let i = 0; i < lines.length; i += 1) {
-    if (gen !== generation) return;
-    ensure(i);
-    const line = lines[i];
-    let played = false;
-    if (line.audio_url) {
-      const player = await pending.get(i)!;
-      if (player) played = await playPrepared(player, gen);
-    }
-    if (!played && gen === generation) await speakDevice(line);
+    return gen === generation;
+  } finally {
+    speaking.end(gen);
   }
 }

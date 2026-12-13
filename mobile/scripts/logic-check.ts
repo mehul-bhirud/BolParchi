@@ -24,6 +24,7 @@ import type { Alert, TurnResponse } from "../src/api/types.ts";
 import { alertLine, asksPhoto, daysLeftText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
+import { createSpeakingFlag, shouldRunNextStep, tapIntent } from "../src/voice/flow.ts";
 import { audioForUpload, prefetchIndices } from "../src/voice/prefetch.ts";
 
 const times = { morning: "08:00", afternoon: "13:30", evening: "18:00", night: "21:05" };
@@ -256,6 +257,23 @@ assert.deepEqual(prefetchIndices([{ audio_url: null }], 0), []);
 // Recorded audio is uploaded only when the server transcribes it.
 assert.equal(audioForUpload("file:///a.wav", "sarvam"), "file:///a.wav");
 assert.equal(audioForUpload("file:///a.wav", "device"), undefined);
+// The speaking flag stays on through gaps, and an older call cannot clear a newer one.
+const flag = createSpeakingFlag();
+assert.equal(flag.active(), false);
+flag.begin(1);
+assert.equal(flag.active(), true);
+flag.clear();
+flag.begin(2);
+flag.end(1);
+assert.equal(flag.active(), true);
+flag.end(2);
+assert.equal(flag.active(), false);
+
+// A tap while speaking cuts in; an interrupted speech skips the next step.
+assert.equal(tapIntent(true), "barge-in");
+assert.equal(tapIntent(false), "toggle");
+assert.equal(shouldRunNextStep(true), true);
+assert.equal(shouldRunNextStep(false), false);
 console.log("logic check passed");
 
 // The app follows a server language switch, and only a real one.

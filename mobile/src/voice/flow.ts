@@ -57,3 +57,33 @@ export function createSingleFlight() {
 export function shouldProceedWithStart(startedAt: number, current: number): boolean {
   return startedAt === current;
 }
+
+// True from the start of a spoken response until its last line ends or it is stopped.
+export function createSpeakingFlag() {
+  let current: number | null = null;
+  return {
+    begin(gen: number) {
+      current = gen;
+    },
+    // An older, superseded call cannot clear a newer one.
+    end(gen: number) {
+      if (current === gen) current = null;
+    },
+    clear() {
+      current = null;
+    },
+    active(): boolean {
+      return current !== null;
+    },
+  };
+}
+
+// A tap while the app speaks stops the voice and starts listening in the same tap.
+export function tapIntent(speaking: boolean): "barge-in" | "toggle" {
+  return speaking ? "barge-in" : "toggle";
+}
+
+// The next step (listen or camera) runs only when the speech played to its end.
+export function shouldRunNextStep(completed: boolean): boolean {
+  return completed;
+}

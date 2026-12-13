@@ -135,6 +135,13 @@ def yes_no(text, lang):
     return "unclear"
 
 
+def bare_answer(text, lang):
+    """True when the whole utterance is yes or no words, with no correction or request after them."""
+    lang = lang if lang in _YES else "en"
+    toks = [t for t in tokens(text or "") if t not in _FILLERS]
+    return not toks or _only_yes(toks, _YES[lang] + _NO[lang])
+
+
 def is_cancel(text, lang):
     return _has(tokens(text or ""), _CANCEL)
 
