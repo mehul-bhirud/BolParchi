@@ -29,7 +29,8 @@ export function slotMark(state: SlotState): SlotMark {
 export const needsRefresh = (loadedVersion: number | null, seenVersion: number): boolean =>
   loadedVersion === null || loadedVersion !== seenVersion;
 
-export function daysLeftText(m: Pick<Medicine, "days_left" | "countable" | "as_needed">): string {
+export function daysLeftText(m: Pick<Medicine, "days_left" | "countable" | "as_needed" | "stock_added">): string {
+  if (m.countable && !m.as_needed && !m.stock_added) return "no stock added yet";
   if (m.days_left === null || !m.countable) return m.as_needed ? "as needed" : "stock not tracked";
   if (m.days_left <= 0) return "none left";
   return m.days_left === 1 ? "1 day left" : `${m.days_left} days left`;

@@ -462,6 +462,11 @@ class Store:
         self._bump(self.get_medicine(medicine_id)["patient_id"])
         return after
 
+    def stock_added(self, medicine_id: str) -> bool:
+        """True once any pack or top-up has put units in; a saved medicine alone does not."""
+        return self._run("SELECT 1 FROM stock_events WHERE medicine_id = ? AND delta > 0 LIMIT 1",
+                         (medicine_id,), "one") is not None
+
     def stock_events(self, medicine_id: str) -> list[dict]:
         return self._run("SELECT * FROM stock_events WHERE medicine_id = ? ORDER BY id",
                          (medicine_id,), "all")

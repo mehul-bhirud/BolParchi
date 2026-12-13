@@ -298,7 +298,7 @@ Everything above describes the web card, which is unchanged. The phone app in `m
 
 **Storage.** New tables beside cards, events and the voice cache: patients, devices (token stored hashed), pairing codes, medicines, dose events, stock, stock events, pending actions (one open question per patient, 5 minute expiry), alerts, recordings, spoken lines. Same SQLite or Postgres choice as the web card.
 
-**Sweeper.** A function run by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret`, route off when `SWEEP_SECRET` is empty) and, when `RUN_SWEEPER=1`, by a loop inside the server. It marks stale doses missed, raises missed-dose and low-stock alerts, and sends Expo pushes. Alerts can also be polled with `GET /api/v2/alerts`.
+**Sweeper.** A function run by `POST /api/v2/internal/sweep` (header `X-Sweep-Secret`, route off when `SWEEP_SECRET` is empty) and, when `RUN_SWEEPER=1`, by a loop inside the server. It marks stale doses missed, raises missed-dose and low-stock alerts, and sends Expo pushes. Alerts can also be polled with `GET /api/v2/alerts`. A countable medicine with no stock added yet raises no low-stock alert; `GET /api/v2/medicines` marks it `stock_added: false` with a null `days_left` (D50).
 
 **Providers.** Speech to text: Sarvam. Voice out: Sarvam Bulbul, cached per line, with the phone voice as fallback. Agent and photo reading: OpenRouter. Push: Expo. Each has a fake in tests.
 

@@ -57,9 +57,9 @@ def _low_stock_alerts(store, settings, patient, now):
         units = store.stock_get(med["id"])
         if units is None or not stock_rules.is_countable(med["item"]):
             continue
-        events = store.stock_events(med["id"])
-        if not any(e["delta"] > 0 for e in events):
+        if not store.stock_added(med["id"]):
             continue
+        events = store.stock_events(med["id"])
         last = None
         for alert in _all_alerts(store, patient["id"]):
             if alert["kind"] == "low_stock" and alert["payload"].get("medicine_id") == med["id"]:

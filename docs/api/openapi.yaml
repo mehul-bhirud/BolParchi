@@ -737,7 +737,7 @@ components:
     Medicine:
       type: object
       additionalProperties: false
-      required: [id, brand, generic, schedulable, as_needed, source, start_date, end_date, item, units, days_left, countable]
+      required: [id, brand, generic, schedulable, as_needed, source, start_date, end_date, item, units, days_left, countable, stock_added]
       properties:
         id:
           type: string
@@ -766,10 +766,13 @@ components:
           description: Units in stock. Null when the medicine is not counted.
         days_left:
           type: [integer, "null"]
-          description: Whole days of stock left. Null when not counted or as needed.
+          description: Whole days of stock left. Null when not counted, as needed, or no stock has been added yet.
         countable:
           type: boolean
           description: True for tablet and capsule units.
+        stock_added:
+          type: boolean
+          description: True once a pack or top-up has added stock. False for a medicine that is not counted.
     MedicineItem:
       type: object
       description: The reader item shape from docs/09-module-interfaces.md, plus two optional keys.

@@ -177,6 +177,7 @@ export interface Medicine {
   units: number | null;
   days_left: number | null;
   countable: boolean;
+  stock_added: boolean;
 }
 
 export interface MedicineList {

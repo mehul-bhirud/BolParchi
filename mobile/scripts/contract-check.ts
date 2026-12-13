@@ -229,6 +229,7 @@ async function endToEnd(): Promise<void> {
   const meds = await api.medicines();
   check(Array.isArray(meds.medicines) && meds.medicines.length > 0, "e2e: guardian sees the medicines");
   for (const m of meds.medicines) check(m.days_left === null || Number.isInteger(m.days_left), "e2e: medicine days_left");
+  for (const m of meds.medicines) check(typeof m.stock_added === "boolean", "e2e: medicine stock_added");
   check(Array.isArray(await api.alerts()), "e2e: guardian alert list");
 }
 

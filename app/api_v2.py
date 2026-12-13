@@ -315,13 +315,14 @@ def install(app, *, fail, rate_limiter, client_key):
             item = _contract_item(med["item"])
             countable = stock_rules.is_countable(item)
             units = store().stock_get(med["id"]) if countable else None
+            added = countable and store().stock_added(med["id"])
             out.append({
                 "id": med["id"], "brand": med["brand"], "generic": med["generic"],
                 "schedulable": med["schedulable"], "as_needed": bool(item.get("as_needed")),
                 "source": med["source"], "start_date": med["start_date"], "end_date": med["end_date"],
                 "item": item, "units": units,
-                "days_left": stock_rules.days_left(units, item) if units is not None else None,
-                "countable": countable})
+                "days_left": stock_rules.days_left(units, item) if units is not None and added else None,
+                "countable": countable, "stock_added": added})
         return {"medicines": out, "state_version": store().state_version(patient["id"])}
 
     @router.get("/alerts")

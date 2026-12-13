@@ -134,7 +134,20 @@ def test_today_and_medicines(api):
     assert r.status_code == 200
     check_schema("Medicine", r.json()["medicines"][0])
     assert r.json()["medicines"][0]["units"] == 10 and r.json()["medicines"][0]["days_left"] == 5
+    assert r.json()["medicines"][0]["stock_added"] is True
     assert api.call("patient", "GET", "/me").json()["patient"]["active_slots"] == ["morning", "night"]
+
+
+def test_medicine_list_has_no_day_count_until_stock_is_added(api):
+    pid = api.store.list_patients()[0]["id"]
+    med = api.store.save_medicines(pid, [{"item": pill("Pan"), "schedulable": True, "source": "voice"}],
+                                   api.clock.now().date())[0]
+    api.store.stock_change(med["id"], 0, "saved", api.clock.now())
+    row = api.call("patient", "GET", "/medicines").json()["medicines"][0]
+    assert row["stock_added"] is False and row["days_left"] is None and row["units"] == 0
+    api.store.stock_change(med["id"], 10, "pack", api.clock.now())
+    row = api.call("patient", "GET", "/medicines").json()["medicines"][0]
+    assert row["stock_added"] is True and isinstance(row["days_left"], int)
 
 
 def test_patient_and_device_updates(api):

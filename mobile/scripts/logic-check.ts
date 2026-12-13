@@ -79,11 +79,12 @@ assert.ok(!needsRefresh(4, 4), "same version");
 assert.ok(needsRefresh(4, 5), "newer version");
 
 // Guardian wording: days left, untracked stock, and alert counts.
-assert.equal(daysLeftText({ days_left: 5, countable: true, as_needed: false }), "5 days left");
-assert.equal(daysLeftText({ days_left: 1, countable: true, as_needed: false }), "1 day left");
-assert.equal(daysLeftText({ days_left: 0, countable: true, as_needed: false }), "none left");
-assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: true }), "as needed");
-assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: false }), "stock not tracked");
+assert.equal(daysLeftText({ days_left: 5, countable: true, as_needed: false, stock_added: true }), "5 days left");
+assert.equal(daysLeftText({ days_left: 1, countable: true, as_needed: false, stock_added: true }), "1 day left");
+assert.equal(daysLeftText({ days_left: 0, countable: true, as_needed: false, stock_added: true }), "none left");
+assert.equal(daysLeftText({ days_left: null, countable: true, as_needed: false, stock_added: false }), "no stock added yet");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: true, stock_added: false }), "as needed");
+assert.equal(daysLeftText({ days_left: null, countable: false, as_needed: false, stock_added: false }), "stock not tracked");
 assert.ok(isLowStock({ days_left: 2 }) && !isLowStock({ days_left: 9 }) && !isLowStock({ days_left: null }), "low stock");
 assert.equal(alertLine({ kind: "missed_doses", payload: { missed_count: 1, not_confirmed_count: 2 } }), "Doses: 1 missed, 2 not confirmed");
 assert.equal(alertLine({ kind: "low_stock", payload: { days_left: 2 } }), "Medicine running low: 2 days left");
