@@ -42,6 +42,32 @@ def end_date(start, item: dict) -> date | None:
     return as_date(start) + timedelta(days=int(days) - 1)
 
 
+# The hour each period starts; night runs past midnight to the morning.
+PERIOD_START = {"morning": 4, "afternoon": 11, "evening": 16, "night": 20}
+
+
+def period_of(hhmm: str) -> str:
+    """The period a clock time falls in: '14:05' is the afternoon."""
+    hour = int(hhmm[:2])
+    for slot in ("night", "evening", "afternoon", "morning"):
+        if hour >= PERIOD_START[slot]:
+            return slot
+    return "night"
+
+
+def fit_times(hhmm: str, plain: bool, slot: str | None, slots: list[str]) -> list[tuple[str, str]]:
+    """(slot, time) readings of a spoken time that fall in a period the medicine uses.
+
+    A time without AM or PM is tried both ways, skipping 1 to 3 AM, when nobody takes a dose.
+    """
+    hour, rest = int(hhmm[:2]), hhmm[2:]
+    readings = [hhmm]
+    if plain and 1 <= hour <= 12:
+        readings = [f"{h:02d}{rest}" for h in (hour % 12, hour % 12 + 12) if not 1 <= h <= 3]
+    wanted = [slot] if slot else slots
+    return [(period_of(r), r) for r in readings if period_of(r) in wanted]
+
+
 def own_time(times: dict | None, slot: str) -> str | None:
     """A medicine's own HH:MM for a slot, or None when it has none."""
     return (times or {}).get(slot) or None

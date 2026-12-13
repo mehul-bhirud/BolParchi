@@ -122,7 +122,7 @@ All numbers are from live runs of the built app.
 | Anything else (AI picks a tool) | 1779 ms | about 1436 ms (most turns 1.0 to 1.4 s) |
 
 - **Why faster.** Rules answer first, and the AI call has reasoning off and a hard 4 second cap.
-- **Tests.** 992 automated tests pass (`.venv/bin/python -m pytest -q`).
+- **Tests.** 997 automated tests pass (`.venv/bin/python -m pytest -q`).
 - **Keyed test spend.** Every live OpenRouter run so far (AI routing, photo reading of a test prescription, and the latency measurements) cost about 3.5 US cents in total. One AI-routed turn costs about $0.0003; one photo read costs under one cent.
 
 ## Where the AI is going next
@@ -155,7 +155,7 @@ All numbers are from live runs of the built app.
 - **Today:** the AI picks, the code speaks. No model says a medicine, dose or time, so it cannot invent one.
 - **Today:** urgent and simple requests are answered in about 5 ms (down from 0.9 to 1.9 s), and the rest in about 1.0 to 1.4 s (down from 1.8 s).
 - **Today:** a guardian on another phone is alerted to missed doses, low stock and urgent words, with the patient's own words attached.
-- **Today:** 992 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
+- **Today:** 997 automated tests pass. Still unproven: use with real doctors and patients, and native-speaker review of the Hindi, Marathi and Bengali sentences.
 - **Today:** a talking assistant that answers medicine questions only from vetted NHS and DailyMed facts, translated once with Sarvam and traceable by fact id.
 - **Today:** when the table has no answer, it says "please ask your doctor" and offers to tell the family, instead of guessing.
 - **Today:** answers in whichever of Hindi, Marathi, Bengali or English the patient speaks, detected automatically, with a guard so a stray English word does not flip the language.
@@ -295,7 +295,7 @@ Doctor speaks ──► Wispr Flow types ──► Rule-based reader ──► R
 - **Frontend:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
-- **Tests:** 992 automated tests (`pytest`).
+- **Tests:** 997 automated tests (`pytest`).
 
 ## What it depends on
 

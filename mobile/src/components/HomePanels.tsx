@@ -11,42 +11,28 @@ import { colors, styles } from "./ui";
 const SLOT_LABELS = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } as const;
 const TONE = { ok: "#1B6B34", due: colors.primary, alert: colors.danger, quiet: colors.muted };
 
-// The next card is filled and large with white text; the others stay quiet.
+// The next card is filled and bold: one header line, then one line per medicine with its time on the right.
 function SlotCard({ slot, onPick }: { slot: TodaySlot; onPick: (dose: TodayDose) => void }) {
   const m = slotMark(slot.state);
-  const next = slot.next;
-  if (!next) return <SlotChip slot={slot} />;
-  const ink = next ? colors.primaryInk : colors.ink;
-  const tone = next ? colors.primaryInk : TONE[m.tone];
-  const empty = slot.state === "empty";
+  if (!slot.next) return <SlotChip slot={slot} />;
+  const ink = colors.primaryInk;
   const names = slot.doses.map((d) => doseLabel(d)).join("; ");
   return (
     <View
       accessible={slot.doses.length === 0}
-      accessibilityLabel={`${next ? "Next. " : ""}${SLOT_LABELS[slot.slot]}, ${m.label}${names ? `. ${names}` : ""}`}
-      style={{
-        flexBasis: "100%",
-        flexGrow: 1,
-        paddingVertical: next ? 16 : 8,
-        paddingHorizontal: 12,
-        gap: next ? 8 : 4,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: next ? colors.primary : empty ? colors.border : TONE[m.tone],
-        backgroundColor: next ? colors.primary : colors.bg,
-        opacity: empty ? 0.6 : 1,
-      }}
+      accessibilityLabel={`Next. ${SLOT_LABELS[slot.slot]}, ${m.label}${names ? `. ${names}` : ""}`}
+      style={{ flexBasis: "100%", paddingVertical: 10, paddingHorizontal: 14, gap: 4, borderRadius: 12, backgroundColor: colors.primary }}
     >
-      {next ? (
-        <View style={{ alignSelf: "flex-start", backgroundColor: colors.primaryInk, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2 }}>
-          <Text style={{ fontSize: 18, fontWeight: "800", color: colors.primary }}>Next</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ backgroundColor: ink, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 1 }}>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.primary }}>Next</Text>
         </View>
-      ) : null}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontSize: next ? 30 : 20, fontWeight: next ? "800" : "400", color: ink }}>{SLOT_LABELS[slot.slot]}</Text>
-        <Text style={{ fontSize: next ? 30 : 24, fontWeight: "800", color: tone }}>{m.mark}</Text>
+        <Text style={{ fontSize: 24, fontWeight: "800", color: ink }}>{SLOT_LABELS[slot.slot]}</Text>
+        <Text style={{ flex: 1, fontSize: 18, fontWeight: "700", color: ink }} numberOfLines={1}>
+          {m.label}
+        </Text>
+        <Text style={{ fontSize: 24, fontWeight: "800", color: ink }}>{m.mark}</Text>
       </View>
-      {!empty ? <Text style={{ fontSize: next ? 20 : 16, fontWeight: next ? "700" : "400", color: tone }}>{m.label}</Text> : null}
       {slot.doses.map((d) => {
         const t = doseText(d);
         return (
@@ -55,10 +41,12 @@ function SlotCard({ slot, onPick }: { slot: TodaySlot; onPick: (dose: TodayDose)
             accessibilityRole="button"
             accessibilityLabel={`${doseLabel(d)}. ${d.time ? "Tap to change the time" : "Tap to set a time"}`}
             onPress={() => onPick(d)}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            // A dose whose time has gone by, or one already taken, is greyed out.
+            style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8,
+                     opacity: d.passed || d.state === "done" ? 0.5 : 1 }}
           >
-            <Text style={{ fontSize: next ? 24 : 18, fontWeight: next ? "800" : "500", color: ink }}>{t.name}</Text>
-            {t.time ? <Text style={{ fontSize: next ? 20 : 16, fontWeight: next ? "700" : "400", color: ink }}>{t.time}</Text> : null}
+            <Text style={{ flexShrink: 1, fontSize: 22, fontWeight: "800", color: ink }} numberOfLines={1}>{t.name}</Text>
+            {t.time ? <Text style={{ fontSize: 20, fontWeight: "700", color: ink }}>{d.passed ? `${t.time}, passed` : t.time}</Text> : null}
           </Pressable>
         );
       })}
@@ -80,14 +68,17 @@ function SlotChip({ slot }: { slot: TodaySlot }) {
         flexGrow: 1,
         alignItems: "center",
         paddingVertical: 6,
+        paddingHorizontal: 4,
         borderRadius: 10,
         borderWidth: 2,
         borderColor: empty ? colors.border : TONE[m.tone],
         opacity: empty ? 0.5 : 1,
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>{SLOT_LABELS[slot.slot]}</Text>
-      <Text style={{ fontSize: 22, fontWeight: "800", color: TONE[m.tone], minHeight: 26 }}>{m.mark}</Text>
+      <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }} numberOfLines={1} adjustsFontSizeToFit>
+        {SLOT_LABELS[slot.slot]}
+      </Text>
+      {m.mark ? <Text style={{ fontSize: 22, fontWeight: "800", color: TONE[m.tone] }}>{m.mark}</Text> : null}
     </View>
   );
 }

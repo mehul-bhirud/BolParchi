@@ -188,6 +188,10 @@ class _Turn:
             self.say("confirm.expired")
         elif self.text:
             self._route()
+        elif self.event == "notification" and self.role == "patient":
+            # A tapped reminder says what to take, which is what its text promises.
+            self.intent = "what_now"
+            self._what_now({}, "what_now")
         elif self.event in ("app_open", "notification"):
             self.intent = "none"
         else:
@@ -551,13 +555,23 @@ class _Turn:
 
     def _what_now(self, args, tool):
         due = dose_rules.window_doses(self.pending_doses(), self.now, self.slot_times, self.tz)
-        if due:
-            return self.say("what_now.due", items=self.items_of(due))
         active = [m for m in self.meds.values() if m["active"] and m["schedulable"]]
         entries = [(day, slot, self.item(mid).get("times"), mid)
                    for day in (self.today, self.today + timedelta(days=1))
                    for mid, slot in schedule.doses_for_day(active, day)]
+        if due:
+            self.say("what_now.due", items=self.items_of(due))
+            # Then the dose after these, so "and after that?" is already answered.
+            last = max(schedule.dose_datetime(d, self.slot_times, self.tz) for d in due)
+            then = dose_rules.next_doses(max(last, self.now), entries, self.slot_times, self.tz)
+            if then:
+                self.say("what_now.then", slot=then[1], items=[self._timed(mid, then[1]) for mid in then[2]])
+            return
         found = dose_rules.next_doses(self.now, entries, self.slot_times, self.tz)
+        if found and self.text and rules.asks_after_that(rules.tokens(self.text)):
+            after = max(schedule.slot_datetime(found[0], found[1], self.slot_times, self.tz, self.item(mid).get("times"))
+                        for mid in found[2])
+            found = dose_rules.next_doses(after, entries, self.slot_times, self.tz) or found
         if not found:
             return self.say("what_now.nothing_today")
         _, slot, ids = found
@@ -692,19 +706,31 @@ class _Turn:
     def _set_medicine_time(self, args, tool):
         medicines = [m for m in self.meds.values() if m["active"]]
         heard = rules.medicine_time_args(rules.tokens(self.text), medicines, self.text)
-        ids, time = args.get("medicine_ids") or [], str(args.get("time") or "")
-        med = self.meds.get(ids[0]) if heard and ids == heard["medicine_ids"] and time == heard["time"] else None
+        ids = args.get("medicine_ids") or []
+        # Time and period always come from the words heard; a two-period medicine without one asks which.
+        med = self.meds.get(ids[0]) if heard and ids == heard["medicine_ids"] else None
         slots = schedule.item_slots(med["item"]) if med else []
         if not slots or (heard["slot"] and heard["slot"] not in slots):
             self.intent = "not_understood"
             return self.say("not_understood")
-        slot = heard["slot"] or (slots[0] if len(slots) == 1 else None)
-        if slot:
-            return self._ask_medicine_time(med, slot, time)
-        plain = not rules.spoke_am_pm(rules.tokens(self.text))
+        time, plain = heard["time"], not rules.spoke_am_pm(rules.tokens(self.text))
+        fits = schedule.fit_times(time, plain, heard["slot"], slots)
+        if len(fits) == 1:
+            return self._ask_medicine_time(med, *fits[0])
+        if not fits:
+            return self._outside_period(med, time, plain, heard["slot"])
         self.open_pending("medicine_time_slot", {"medicine_id": med["id"], "time": time, "plain": plain},
                           ask=[("medicine_time.which_slot", {"item": med["item"]})])
         self.say("medicine_time.which_slot", item=med["item"])
+
+    def _outside_period(self, med, time, plain, said=None):
+        """A time outside the period said, or outside every period this medicine uses: say so, save nothing."""
+        heard = schedule.fit_times(time, plain, None, list(schedule.SLOTS))
+        at = heard[-1][1] if heard else time
+        self.intent = "medicine_time_outside"
+        if said:
+            return self.say("medicine_time.not_in_slot", slot=said, period=schedule.period_of(at), time=at)
+        self.say("medicine_time.outside", item=med["item"], slot=schedule.period_of(at), time=at)
 
     def _ask_medicine_time(self, med, slot, time):
         fields = {"item": med["item"], "slot": slot, "time": time}
@@ -723,8 +749,10 @@ class _Turn:
         if len(said) != 1 or said[0] not in schedule.item_slots(med["item"]):
             return self._hold(self.pending) if self._off_topic() else self._reask(self.pending)
         if self.claim():
-            time = rules.in_period(payload["time"], said[0]) if payload.get("plain") else payload["time"]
-            self._ask_medicine_time(med, said[0], time)
+            fits = schedule.fit_times(payload["time"], payload.get("plain", False), said[0], [said[0]])
+            if fits:
+                return self._ask_medicine_time(med, *fits[0])
+            self._outside_period(med, payload["time"], payload.get("plain", False), said[0])
 
     def _save_medicine_time(self, payload):
         med = self.meds.get(payload["medicine_id"])

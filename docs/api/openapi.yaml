@@ -737,7 +737,7 @@ components:
     TodayDose:
       type: object
       additionalProperties: false
-      required: [medicine_id, name, strength, time, state]
+      required: [medicine_id, name, strength, time, state, passed]
       properties:
         medicine_id:
           type: string
@@ -754,6 +754,9 @@ components:
           type: string
           enum: [empty, upcoming, due, done, unconfirmed, missed]
           description: The same values as the slot `state`, worked out for this one dose (`empty` for a skipped dose, `done` once taken).
+        passed:
+          type: boolean
+          description: True when this dose is still not taken and its time has gone by.
     TodaySlot:
       type: object
       additionalProperties: false

@@ -26,7 +26,7 @@ interface Options {
 }
 
 // A tap-started listen sends on its own after this much quiet, once something was heard.
-export const PAUSE_SEND_MS = 1200;
+export const PAUSE_SEND_MS = 2000;
 
 export function useVoiceButton({ language, serverStt = "device", onTranscript, onExchange, onError }: Options) {
   const [listening, setListening] = useState(false);
@@ -157,7 +157,10 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   });
   useSpeechRecognitionEvent("error", (event) => {
     if (!owner.current) return;
-    if (event.error !== "no-speech" && event.error !== "aborted") onError?.(event.message);
+    if (event.error === "no-speech" || event.error === "aborted") return;
+    // The mic can still be held by the voice reply that just played; a second tap works.
+    if (event.error === "audio-capture" || event.error === "busy") onError?.("The microphone was busy. Tap Speak again.");
+    else onError?.(event.message);
   });
   useSpeechRecognitionEvent("end", () => {
     clearPause();

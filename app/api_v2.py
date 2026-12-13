@@ -358,7 +358,8 @@ def install(app, *, fail, rate_limiter, client_key):
                 "state": dose_rules.slot_state(mine, slot, now, st, tz), "next": slot == next_slot,
                 "doses": [{"medicine_id": d["medicine_id"], "name": name_of(meds[d["medicine_id"]]),
                            "strength": meds[d["medicine_id"]]["item"].get("strength"),
-                           "time": schedule.own_time(d["times"], slot), "state": states[id(d)]}
+                           "time": schedule.own_time(d["times"], slot), "state": states[id(d)],
+                           "passed": d["status"] == "pending" and schedule.dose_datetime(d, st, tz) < now}
                           for d in mine if d["medicine_id"] in meds]})
         return {"date": day.isoformat(), "slots": slots, "state_version": store().state_version(patient["id"])}
 
@@ -372,6 +373,9 @@ def install(app, *, fail, rate_limiter, client_key):
         unused = [slot for slot in changes if slot not in schedule.item_slots(med["item"])]
         if unused:
             fail(422, "invalid_request", f"this medicine is not taken in the {unused[0]}")
+        wrong = [slot for slot, at in changes.items() if at and schedule.period_of(at) != slot]
+        if wrong:
+            fail(422, "invalid_request", f"pick a time in the {wrong[0]}")
         return medicine_view(store().set_medicine_times(medicine_id, changes))
 
     def medicine_view(med: dict) -> dict:

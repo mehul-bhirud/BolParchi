@@ -124,7 +124,7 @@ def test_no_to_the_family_offer_closes_it_without_an_alert(tmp_path):
 def test_rules_only_request_makes_no_model_call(tmp_path):
     model = Model(obj())
     rig, _ = make_rig(tmp_path, "en", model)
-    assert rig.ids(rig.turn("which medicine now")) == ["what_now.due"] and model.calls == 0
+    assert rig.ids(rig.turn("which medicine now"))[0] == "what_now.due" and model.calls == 0
 
 
 def test_follow_up_with_nothing_to_refer_to_asks_which_medicine(tmp_path):

@@ -5,7 +5,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 
 import { api } from "../api";
 import type { Slot } from "../api";
-import { stepTime, TIME_PRESETS, timeLabel } from "../home/doseTime";
+import { PERIOD_HINT, periodOf, stepTime, TIME_PRESETS, timeLabel } from "../home/doseTime";
 import { Button, colors } from "./ui";
 
 export interface DoseTimeTarget {
@@ -126,8 +126,12 @@ export function DoseTimePanel({
                 </Pressable>
               ))}
             </View>
+            {/* A time outside this dose's period cannot be saved, so the hint turns red. */}
+            <Text style={{ fontSize: 16, color: periodOf(value) === target.slot ? colors.muted : colors.danger }}>
+              {PERIOD_HINT[target.slot]}
+            </Text>
             {error ? <Text style={{ fontSize: 16, color: colors.danger }}>{error}</Text> : null}
-            <Button label="Save" disabled={busy} onPress={() => void submit(value)} />
+            <Button label="Save" disabled={busy || periodOf(value) !== target.slot} onPress={() => void submit(value)} />
             {target.current ? <Button label="Remove time" secondary disabled={busy} onPress={() => void submit(null)} /> : null}
             <Button label="Cancel" secondary disabled={busy} onPress={onClose} />
           </View>

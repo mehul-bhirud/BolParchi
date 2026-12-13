@@ -127,6 +127,7 @@ export interface TodayDose {
   strength: string | null;
   time: string | null;
   state: SlotState;
+  passed: boolean;
 }
 
 export interface TodaySlot {

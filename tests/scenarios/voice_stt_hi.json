@@ -6,7 +6,7 @@
   "stt": {"clip_what_now": "अभी कौन सी दवाई", "clip_took": "ले ली", "clip_yes": "हाँ"},
   "steps": [
     {"do": "turn", "device": "me", "at": "08:10", "audio": "clip_what_now", "say": "device text is not used",
-     "expect": {"reply_ids": ["what_now.due"], "stt": "sarvam"}},
+     "expect": {"reply_ids_include": ["what_now.due"], "stt": "sarvam"}},
     {"do": "turn", "device": "me", "audio": "clip_took",
      "expect": {"reply_ids": ["dose.confirm_prompt"], "stt": "sarvam"}},
     {"do": "turn", "device": "me", "audio": "clip_yes",

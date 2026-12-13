@@ -24,7 +24,7 @@
     {"do": "turn", "device": "me", "say": "skip",
      "expect": {"reply_ids": ["stock.skipped"], "action": "none"}},
     {"do": "turn", "device": "me", "at": "08:10", "say": "which medicine now",
-     "expect": {"reply_ids": ["what_now.due"], "intent": "what_now"}},
+     "expect": {"reply_ids_include": ["what_now.due"], "intent": "what_now"}},
     {"do": "turn", "device": "me", "say": "I took it",
      "expect": {"reply_ids": ["dose.confirm_prompt"], "action": "confirm"},
      "facts": {"pan_morning_today": "pending", "pan_stock": 30}},

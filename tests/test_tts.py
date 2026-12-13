@@ -159,9 +159,11 @@ def test_turn_starts_every_line_synthesis_before_any_audio_get(tmp_path):
     rig.seed(stock=10)
     out = rig.turn("what now", role="patient")
     assert len(out["lines"]) >= 2
-    for _ in out["lines"]:
+    # Repeated lines (one tablet, before food) are synthesized once.
+    texts = {ln["text"] for ln in out["lines"]}
+    for _ in texts:
         assert client.started.acquire(timeout=5)
-    assert sorted(client.calls) == sorted(ln["text"] for ln in out["lines"])
+    assert sorted(client.calls) == sorted(texts)
     client.release.set()
 
 

@@ -132,10 +132,10 @@ export default function Home() {
   return (
     <Screen>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <Text style={styles.title}>BolParchi</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {showFamily ? <Button label="Medicines" secondary onPress={() => setMedsOpen(true)} /> : null}
-          <Button label="Settings" secondary onPress={() => router.push("/settings")} />
+        <Text style={[styles.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>BolParchi</Text>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          {showFamily ? <Pill label="Medicines" onPress={() => setMedsOpen(true)} /> : null}
+          <Pill label="Settings" onPress={() => router.push("/settings")} />
         </View>
       </View>
 
@@ -182,9 +182,9 @@ export default function Home() {
               disabled={voice.busy}
               onPress={voice.toggle}
               style={{
-                width: 160,
-                height: 160,
-                borderRadius: 80,
+                width: 116,
+                height: 116,
+                borderRadius: 58,
                 backgroundColor: voice.listening ? colors.danger : colors.primary,
                 alignItems: "center",
                 justifyContent: "center",
@@ -251,6 +251,20 @@ export default function Home() {
         }}
       />
     </Screen>
+  );
+}
+
+// A small header button, so the title and both buttons fit on one line.
+function Pill({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ borderWidth: 2, borderColor: colors.primary, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8 }}
+    >
+      <Text style={{ fontSize: 17, fontWeight: "700", color: colors.primary }}>{label}</Text>
+    </Pressable>
   );
 }
 
