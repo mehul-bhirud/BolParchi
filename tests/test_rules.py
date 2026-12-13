@@ -173,6 +173,8 @@ def test_verb_particle_do_is_not_a_clock_hour(text, expected):
     ("मुझे चक्कर आ रहा है", "unwell"), ("মাথা ঘুরছে", "unwell"), ("मला ताप आहे", "unwell"),
     ("meri dawai khatam ho gayi", "medicine_out"), ("medicine ran out", "medicine_out"),
     ("dawai nahi mil rahi", "medicine_out"), ("औषध संपले", "medicine_out"),
+    ("I have a rash", "unwell"), ("mujhe khujli ho rahi hai", "unwell"), ("मुझे खुजली हो रही है", "unwell"),
+    ("stock khatam ho gaya", "medicine_out"), ("goli khatam", "medicine_out"), ("out of stock", "medicine_out"),
     ("mujhe madad chahiye", "need_help"), ("help me", "need_help"), ("मला मदत हवी", "need_help"),
     ("main theek hoon, family ko bata do", "doing_well"), ("tell my family I am fine", "doing_well"),
     ("tell my family I'm doing well", "doing_well"), ("sab badhiya hai parivar ko batao", "doing_well"),

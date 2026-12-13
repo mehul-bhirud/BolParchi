@@ -236,6 +236,7 @@ def test_slow_model_times_out_to_the_rules_answer():
     ("adherence summary", "en", "patient", "not_allowed", 1),
     ("aaj ki dawai le li", "hi", "patient", "help", 1),
     ("parchi record mat karo", "hi", "patient", "help", 1),
+    ("kal subah kaun si dawai", "hi", "patient", "what_now", 1),
 ])
 def test_rules_answer_simple_requests_before_the_model(text, lang, role, tool, calls):
     client, seen = client_for(call(tool, {"chat_line": None, **({"taken": True} if tool == "log_dose" else {})}))

@@ -37,6 +37,7 @@ _NEGATION = _phrases(_W["negation"])
 _NEG_SUFFIX = tuple(_W["negation_suffix"])
 _CORRECTION = _phrases(_W["correction"])
 _SKIP = _phrases(_W["skip"])
+_DAY_SHIFT = _phrases(_W["day_shift"])
 _INTENTS["log_dose"] += _NOT_TAKEN
 _WELL = _phrases(_W["messages"]["well"])
 _KIND_WORDS = {kind: _phrases(words) for kind, words in _W["messages"]["kinds"].items()}
@@ -65,6 +66,11 @@ def _negations(toks):
     """End positions of negation words, including Bengali verbs ending in the negative suffix."""
     ends = [e for _, e in _spans(toks, _NEGATION)]
     return ends + [i + 1 for i, t in enumerate(toks) if len(t) > len(_NEG_SUFFIX[0]) and t.endswith(_NEG_SUFFIX)]
+
+
+def has_day_shift(toks):
+    """True when the tokens name another day, such as kal or tomorrow."""
+    return _has(toks, _DAY_SHIFT)
 
 
 def has_negation_or_correction(toks):
