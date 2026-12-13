@@ -17,6 +17,7 @@
   "none": "কিছু নেই",
   "dose_line": "{name}: {dose}।",
   "name_only": "{name}।",
+  "at_time": "{time} টায়।",
   "replies": {
     "what_now.due": {
       "head": "এখন এই ওষুধগুলো খাওয়ার সময়।"
@@ -83,6 +84,9 @@
     },
     "stock.confirm_prompt": "এই মজুত কি সেভ করব? হ্যাঁ বা না বলুন।",
     "adherence.summary": "গত {days} দিনে: {taken} খাওয়া হয়েছে, {missed} বাদ গেছে, {not_confirmed} নিশ্চিত নয়।",
+    "medicine_time.confirm_prompt": "{name} এর {slot} এর সময় {time} করব? হ্যাঁ বা না বলুন।",
+    "medicine_time.changed": "{name} এর {slot} এর সময় এখন {time}।",
+    "medicine_time.which_slot": "{name} কখন খেতে হবে? সকাল, দুপুর, সন্ধ্যা বা রাত বলুন।",
     "slot.time_changed": "{slot} এর সময় এখন {time}।",
     "slot.confirm_prompt": "{slot} এর সময় {time} করব? হ্যাঁ বা না বলুন।",
     "confirm.ask_again": "আমি বুঝতে পারিনি। অনুগ্রহ করে হ্যাঁ বা না বলুন।",

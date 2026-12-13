@@ -408,6 +408,16 @@ class Store:
         rows = self._run(sql + " ORDER BY created_at, id", (patient_id,), "all")
         return [self._medicine(r) for r in rows]
 
+    def set_medicine_times(self, medicine_id: str, changes: dict) -> dict:
+        """Set or clear (None) a medicine's own HH:MM per slot; other slots stay as they are."""
+        med = self.get_medicine(medicine_id)
+        times = {**(med["item"].get("times") or {}), **changes}
+        times = {slot: at for slot, at in times.items() if at}
+        item = {**med["item"], "times": times}
+        self._run("UPDATE medicines SET item = ? WHERE id = ?", (json.dumps(item, ensure_ascii=False), medicine_id))
+        self._bump(med["patient_id"])
+        return self.get_medicine(medicine_id)
+
     def deactivate_medicine(self, medicine_id: str, now: datetime) -> None:
         """Stop a medicine: end it today and skip its doses that have not yet come due."""
         med = self.get_medicine(medicine_id)
@@ -417,6 +427,7 @@ class Store:
                   (today.isoformat(), medicine_id))
         for dose in self._run("SELECT * FROM dose_events WHERE medicine_id = ? AND status = 'pending'",
                               (medicine_id,), "all"):
+            dose["times"] = med["item"].get("times")
             if schedule.dose_datetime(dose, patient["slot_times"], patient["tz"]) > now:
                 self._run("UPDATE dose_events SET status = 'skipped', answered_at = ?, source = 'system'"
                           " WHERE id = ?", (_iso(now), dose["id"]))
@@ -430,7 +441,8 @@ class Store:
                   if m["starts_at"] and schedule.as_date(m["start_date"]) == day}
         for medicine_id, slot in schedule.doses_for_day(meds, day):
             begin = starts.get(medicine_id)
-            if begin and schedule.slot_datetime(day, slot, patient["slot_times"], patient["tz"]) < begin:
+            own = next(m["item"].get("times") for m in meds if m["id"] == medicine_id)
+            if begin and schedule.slot_datetime(day, slot, patient["slot_times"], patient["tz"], own) < begin:
                 continue
             self._run("INSERT INTO dose_events (patient_id, medicine_id, dose_date, slot, status)"
                       " VALUES (?, ?, ?, ?, 'pending') ON CONFLICT (medicine_id, dose_date, slot) DO NOTHING",
@@ -441,6 +453,10 @@ class Store:
         rows = self._run("SELECT * FROM dose_events WHERE patient_id = ? AND dose_date >= ?"
                          " AND dose_date <= ? ORDER BY dose_date, id",
                          (patient_id, start.isoformat(), end.isoformat()), "all")
+        own = {r["id"]: json.loads(r["item"]).get("times") for r in self._run(
+            "SELECT id, item FROM medicines WHERE patient_id = ?", (patient_id,), "all")}
+        for row in rows:
+            row["times"] = own.get(row["medicine_id"])
         order = {slot: n for n, slot in enumerate(schedule.SLOTS)}
         return sorted(rows, key=lambda r: (r["dose_date"], order[r["slot"]], r["id"]))
 

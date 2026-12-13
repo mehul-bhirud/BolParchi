@@ -514,7 +514,8 @@
    "मदद",
    "सहायता",
    "সাহায্য"
-  ]
+  ],
+  "set_medicine_time": []
  },
  "rules_only": {
   "intents": [
@@ -552,6 +553,29 @@
   "কাল",
   "আগামীকাল",
   "গতকাল"
+ ],
+ "medicine_time_words": [
+  "baje",
+  "bje",
+  "बजे",
+  "वाजता",
+  "वाजले",
+  "টায়",
+  "টার",
+  "am",
+  "pm",
+  "at",
+  "for",
+  "to",
+  "oclock",
+  "clock"
+ ],
+ "strength_units": [
+  "mg",
+  "ml",
+  "mcg",
+  "gm",
+  "g"
  ],
  "slot_time_words": [
   "time",

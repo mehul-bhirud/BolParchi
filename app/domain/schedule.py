@@ -42,14 +42,21 @@ def end_date(start, item: dict) -> date | None:
     return as_date(start) + timedelta(days=int(days) - 1)
 
 
-def slot_datetime(day, slot: str, slot_times: dict | None, tz) -> datetime:
-    text = (slot_times or {}).get(slot) or DEFAULT_SLOT_TIMES[slot]
+def own_time(times: dict | None, slot: str) -> str | None:
+    """A medicine's own HH:MM for a slot, or None when it has none."""
+    return (times or {}).get(slot) or None
+
+
+def slot_datetime(day, slot: str, slot_times: dict | None, tz, own: dict | None = None) -> datetime:
+    """When a slot falls on `day`: the medicine's own time if set, else the patient's slot time."""
+    text = own_time(own, slot) or (slot_times or {}).get(slot) or DEFAULT_SLOT_TIMES[slot]
     hour, minute = (int(part) for part in text.split(":"))
     return datetime.combine(as_date(day), time(hour, minute), tzinfo=zone(tz))
 
 
 def dose_datetime(dose: dict, slot_times: dict | None, tz) -> datetime:
-    return slot_datetime(dose["dose_date"], dose["slot"], slot_times, tz)
+    """When a dose is due. Dose rows carry their medicine's own `times` when it has any."""
+    return slot_datetime(dose["dose_date"], dose["slot"], slot_times, tz, dose.get("times"))
 
 
 def doses_for_day(medicines: list[dict], day) -> list[tuple]:

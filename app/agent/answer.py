@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 # Fail over to the rules router when the model has not replied in about 4 s.
 AGENT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 TOOLS = ("what_now", "day_schedule", "log_dose", "start_prescription", "start_add_stock", "stock_status",
-         "adherence_summary", "notify_guardian", "set_slot_time", "stop_medicine", "help", "not_understood")
+         "adherence_summary", "notify_guardian", "set_slot_time", "set_medicine_time", "stop_medicine", "help", "not_understood")
 MAX_TOKENS = 300
 MAX_FREE_TEXT = 160
 HISTORY = 6
@@ -80,7 +80,10 @@ def _medicine_line(row, stock_days):
     item = row.get("item") or {}
     dose = sentences.dose_phrase(item, "en") or "dose not set"
     slots = [s for s in SLOTS if (item.get("slots") or {}).get(s)]
+    own = {s: t for s, t in (item.get("times") or {}).items() if t}
     line = f"{row['id']}: {_name(row)}, {dose}, times: {', '.join(slots) or 'none'}"
+    if own:
+        line += f", own clock times: {', '.join(f'{s} {t}' for s, t in own.items())}"
     days = (stock_days or {}).get(row["id"])
     return line + (f", stock days left: {days}" if days is not None else "")
 

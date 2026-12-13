@@ -16,6 +16,7 @@
   "none": "कुछ नहीं",
   "dose_line": "{name}: {dose}।",
   "name_only": "{name}।",
+  "at_time": "{time} बजे।",
   "replies": {
     "what_now.due": {
       "head": "अब ये दवाइयाँ लेने का समय है।"
@@ -82,6 +83,9 @@
     },
     "stock.confirm_prompt": "क्या यह स्टॉक सेव कर दूँ? हाँ या नहीं बोलिए।",
     "adherence.summary": "पिछले {days} दिनों में: {taken} ली गईं, {missed} छूटीं, {not_confirmed} की पुष्टि नहीं हुई।",
+    "medicine_time.confirm_prompt": "{name} का {slot} का समय {time} कर दूँ? हाँ या नहीं बोलिए।",
+    "medicine_time.changed": "{name} का {slot} का समय अब {time} है।",
+    "medicine_time.which_slot": "{name} कब लेनी है? सुबह, दोपहर, शाम या रात बोलिए।",
     "slot.time_changed": "{slot} का समय अब {time} है।",
     "slot.confirm_prompt": "{slot} का समय {time} कर दूँ? हाँ या नहीं बोलिए।",
     "confirm.ask_again": "मैं समझा नहीं। कृपया हाँ या नहीं बोलिए।",

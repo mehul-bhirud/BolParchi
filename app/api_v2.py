@@ -71,6 +71,23 @@ class PatientUpdate(_Strict):
         return self
 
 
+class MedicineTimes(_Strict):
+    morning: Clock | None = None
+    afternoon: Clock | None = None
+    evening: Clock | None = None
+    night: Clock | None = None
+
+
+class MedicineUpdate(_Strict):
+    times: MedicineTimes
+
+    @model_validator(mode="after")
+    def _not_empty(self):
+        if not self.times.model_fields_set:
+            raise ValueError("nothing to update")
+        return self
+
+
 class PairRequest(_Strict):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
@@ -97,12 +114,22 @@ def _utc(moment: datetime) -> str:
 
 
 def _contract_item(item):
-    """The item with `conflicts` as {field: {voice, photo}}, the shape the API contract defines."""
+    """The item with `conflicts` as {field: {voice, photo}} and without `times` (served on the medicine)."""
+    item = {k: v for k, v in item.items() if k != "times"}
     found = item.get("conflicts")
     if found is None or isinstance(found, dict):
         return item
     return {**item, "conflicts": {c["field"]: {"voice": c.get("voice"), "photo": c.get("photo")}
                                   for c in found}}
+
+
+def _next_slot(rows, states, now, slot_times, tz):
+    """The slot of the earliest pending dose that is due or upcoming, else of any pending one; None if none."""
+    pending = [d for d in rows if d["status"] == "pending"]
+    ahead = [d for d in pending if states[id(d)] in ("due", "upcoming")] or pending
+    if not ahead:
+        return None
+    return min(ahead, key=lambda d: schedule.dose_datetime(d, slot_times, tz))["slot"]
 
 
 def install(app, *, fail, rate_limiter, client_key):
@@ -318,32 +345,52 @@ def install(app, *, fail, rate_limiter, client_key):
             rows = [{"medicine_id": mid, "slot": slot, "status": "pending", "dose_date": day.isoformat()}
                     for mid, slot in schedule.doses_for_day(
                         [m for m in meds.values() if m["active"] and m["schedulable"]], day)]
+        for row in rows:
+            row["times"] = (meds[row["medicine_id"]]["item"].get("times") if row["medicine_id"] in meds else None)
+        st, tz = patient["slot_times"], patient["tz"]
+        states = {id(d): dose_rules.slot_state([d], d["slot"], now, st, tz) for d in rows}
+        next_slot = _next_slot(rows, states, now, st, tz) if day == local else None
         slots = []
         for slot in schedule.SLOTS:
             mine = [d for d in rows if d["slot"] == slot]
             slots.append({
-                "slot": slot, "time": patient["slot_times"].get(slot) or schedule.DEFAULT_SLOT_TIMES[slot],
-                "state": dose_rules.slot_state(mine, slot, now, patient["slot_times"], patient["tz"]),
+                "slot": slot, "time": st.get(slot) or schedule.DEFAULT_SLOT_TIMES[slot],
+                "state": dose_rules.slot_state(mine, slot, now, st, tz), "next": slot == next_slot,
                 "doses": [{"medicine_id": d["medicine_id"], "name": name_of(meds[d["medicine_id"]]),
-                           "status": d["status"]} for d in mine if d["medicine_id"] in meds]})
+                           "strength": meds[d["medicine_id"]]["item"].get("strength"),
+                           "time": schedule.own_time(d["times"], slot), "state": states[id(d)]}
+                          for d in mine if d["medicine_id"] in meds]})
         return {"date": day.isoformat(), "slots": slots, "state_version": store().state_version(patient["id"])}
+
+    @router.patch("/medicines/{medicine_id}")
+    def update_medicine(medicine_id: str, body: MedicineUpdate, device: dict = Depends(auth)):
+        patient = linked_patient(device)
+        med = store().get_medicine(medicine_id)
+        if med is None or med["patient_id"] != patient["id"] or not med["active"]:
+            fail(404, "not_found", "no such medicine")
+        changes = {slot: getattr(body.times, slot) for slot in body.times.model_fields_set}
+        unused = [slot for slot in changes if slot not in schedule.item_slots(med["item"])]
+        if unused:
+            fail(422, "invalid_request", f"this medicine is not taken in the {unused[0]}")
+        return medicine_view(store().set_medicine_times(medicine_id, changes))
+
+    def medicine_view(med: dict) -> dict:
+        item = _contract_item(med["item"])
+        countable = stock_rules.is_countable(item)
+        units = store().stock_get(med["id"]) if countable else None
+        added = countable and store().stock_added(med["id"])
+        return {
+            "id": med["id"], "brand": med["brand"], "generic": med["generic"],
+            "schedulable": med["schedulable"], "as_needed": bool(item.get("as_needed")),
+            "source": med["source"], "start_date": med["start_date"], "end_date": med["end_date"],
+            "item": item, "times": med["item"].get("times") or {}, "units": units,
+            "days_left": stock_rules.days_left(units, item) if units is not None and added else None,
+            "countable": countable, "stock_added": added}
 
     @router.get("/medicines")
     def medicines(device: dict = Depends(auth)):
         patient = linked_patient(device)
-        out = []
-        for med in store().list_medicines(patient["id"]):
-            item = _contract_item(med["item"])
-            countable = stock_rules.is_countable(item)
-            units = store().stock_get(med["id"]) if countable else None
-            added = countable and store().stock_added(med["id"])
-            out.append({
-                "id": med["id"], "brand": med["brand"], "generic": med["generic"],
-                "schedulable": med["schedulable"], "as_needed": bool(item.get("as_needed")),
-                "source": med["source"], "start_date": med["start_date"], "end_date": med["end_date"],
-                "item": item, "units": units,
-                "days_left": stock_rules.days_left(units, item) if units is not None and added else None,
-                "countable": countable, "stock_added": added})
+        out = [medicine_view(m) for m in store().list_medicines(patient["id"])]
         return {"medicines": out, "state_version": store().state_version(patient["id"])}
 
     @router.get("/alerts")

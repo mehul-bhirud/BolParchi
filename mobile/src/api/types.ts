@@ -118,20 +118,23 @@ export interface TurnInput {
   context: TurnContext;
 }
 
-export type DoseStatus = "pending" | "taken" | "missed" | "skipped";
+export type SlotState = "empty" | "upcoming" | "due" | "done" | "unconfirmed" | "missed";
 
+// One medicine's dose in a slot; time is set only when the medicine has its own time for that slot.
 export interface TodayDose {
   medicine_id: string;
   name: string;
-  status: DoseStatus;
+  strength: string | null;
+  time: string | null;
+  state: SlotState;
 }
-
-export type SlotState = "empty" | "upcoming" | "due" | "done" | "unconfirmed" | "missed";
 
 export interface TodaySlot {
   slot: Slot;
   time: string;
   state: SlotState;
+  // True on exactly one slot: the next one that still has a pending dose today.
+  next: boolean;
   doses: TodayDose[];
 }
 
@@ -170,6 +173,9 @@ export interface MedicineItem {
   conflicts?: Record<string, { voice: unknown; photo: unknown }>;
 }
 
+// A medicine's own dose time per slot ("HH:MM"); a missing or null slot uses the patient's slot time.
+export type MedicineTimes = Partial<Record<Slot, string | null>>;
+
 export interface Medicine {
   id: string;
   brand: string | null;
@@ -184,6 +190,7 @@ export interface Medicine {
   days_left: number | null;
   countable: boolean;
   stock_added: boolean;
+  times: MedicineTimes;
 }
 
 export interface MedicineList {

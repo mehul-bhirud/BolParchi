@@ -57,15 +57,19 @@ function checkToday(t: Today): void {
   check(t.slots.length === 4, "today.slots length");
   const states = ["empty", "upcoming", "due", "done", "unconfirmed", "missed"];
   for (const s of t.slots) {
-    keysExactly(s, ["slot", "time", "state", "doses"], "today.slot");
+    keysExactly(s, ["slot", "time", "state", "next", "doses"], "today.slot");
+    check(typeof s.next === "boolean", "today.slot.next");
     check(SLOT_NAMES.includes(s.slot), "today.slot.slot");
     check(HHMM.test(s.time), "today.slot.time");
     check(states.includes(s.state), "today.slot.state");
     for (const d of s.doses) {
-      keysExactly(d, ["medicine_id", "name", "status"], "today.dose");
-      check(["pending", "taken", "missed", "skipped"].includes(d.status), "today.dose.status");
+      keysExactly(d, ["medicine_id", "name", "strength", "time", "state"], "today.dose");
+      check(d.strength === null || typeof d.strength === "string", "today.dose.strength");
+      check(d.time === null || HHMM.test(d.time), "today.dose.time");
+      check(states.includes(d.state), "today.dose.state");
     }
   }
+  check(t.slots.filter((s) => s.next).length <= 1, "today: at most one next slot");
 }
 
 function checkTurn(r: TurnResponse): void {
@@ -239,6 +243,25 @@ async function endToEnd(): Promise<void> {
   check(Array.isArray(meds.medicines) && meds.medicines.length > 0, "e2e: guardian sees the medicines");
   for (const m of meds.medicines) check(m.days_left === null || Number.isInteger(m.days_left), "e2e: medicine days_left");
   for (const m of meds.medicines) check(typeof m.stock_added === "boolean", "e2e: medicine stock_added");
+  for (const m of meds.medicines) {
+    check(isObj(m.times), "e2e: medicine times is an object");
+    for (const [slot, v] of Object.entries(m.times)) {
+      check(SLOT_NAMES.includes(slot) && (v === null || HHMM.test(v as string)), "e2e: medicine times values");
+    }
+  }
+  const timed = meds.medicines.find((m) => m.schedulable && SLOT_NAMES.some((s) => m.item.slots[s as keyof typeof m.item.slots]));
+  if (timed) {
+    const slot = SLOT_NAMES.find((s) => timed.item.slots[s as keyof typeof timed.item.slots]) as keyof typeof timed.item.slots;
+    const set = await api.setMedicineTime(timed.id, slot, "08:45");
+    check(set.times[slot] === "08:45", "e2e: medicine own time saved");
+    token = patientToken;
+    // Only that slot carries the own time; a slot already past today may have no dose.
+    const inSlot = (await api.today()).slots.find((s) => s.slot === slot)?.doses.find((d) => d.medicine_id === timed.id);
+    check(inSlot === undefined || inSlot.time === "08:45", "e2e: today dose shows the medicine's own time");
+    token = guardianToken;
+    const cleared = await api.setMedicineTime(timed.id, slot, null);
+    check(!cleared.times[slot], "e2e: medicine own time removed");
+  }
   check(Array.isArray(await api.alerts()), "e2e: guardian alert list");
 }
 

@@ -28,7 +28,7 @@ STOCK_KINDS = ("stock_entry", "stock_units", "confirm_stock")
 _DEFAULT_ASK = {"dictation": [("regimen.speak_now", {})], "photo_prescription": [("regimen.take_photo", {})],
                 "stock_entry": [("stock.ask_home", {})]}
 YES_NO_KINDS = ("retro", "confirm_dose", "confirm_regimen", "confirm_stock", "confirm_stop",
-                "confirm_slot_time", "offer_family")
+                "confirm_slot_time", "confirm_medicine_time", "offer_family")
 DOSE_KINDS = ("retro", "confirm_dose")
 ADHERENCE_DAYS = 7
 WELL_PER_DAY = 2
@@ -111,12 +111,18 @@ class _Turn:
         return self.meds[medicine_id]["item"]
 
     def items_of(self, dose_rows):
+        """One item per medicine; an item gets `at_time` when it has its own time for that dose's slot."""
         seen, out = set(), []
         for d in dose_rows:
             if d["medicine_id"] not in seen and d["medicine_id"] in self.meds:
                 seen.add(d["medicine_id"])
-                out.append(self.item(d["medicine_id"]))
+                out.append(self._timed(d["medicine_id"], d["slot"]))
         return out
+
+    def _timed(self, medicine_id, slot):
+        item = self.item(medicine_id)
+        at = schedule.own_time(item.get("times"), slot)
+        return {**item, "at_time": at} if at else item
 
     def open_pending(self, kind, payload, ask=None):
         """Store the question. `ask` is [(reply_id, fields)], kept so the question can be asked again."""
@@ -325,6 +331,7 @@ class _Turn:
                 return self.say("confirm.ask_again")
             return self._answer(kind, payload, answer == "yes")
         handler = {"dictation": self._dictation, "photo_prescription": self._photo_prescription,
+                   "medicine_time_slot": self._medicine_time_slot,
                    "rx_missing": self._rx_missing, "photo_pack": self._photo_pack, "units": self._units,
                    "stock_entry": self._stock_entry, "stock_units": self._stock_units}[kind]
         handler(payload)
@@ -394,6 +401,8 @@ class _Turn:
             return self._save_stock(payload)
         if kind == "confirm_slot_time":
             return self._save_slot_time(payload)
+        if kind == "confirm_medicine_time":
+            return self._save_medicine_time(payload)
         if kind == "offer_family":
             return self._notify_guardian({"kind": "need_help", "words": payload["words"]}, "notify_guardian")
         medicine_id = payload["medicine_id"]
@@ -545,14 +554,14 @@ class _Turn:
         if due:
             return self.say("what_now.due", items=self.items_of(due))
         active = [m for m in self.meds.values() if m["active"] and m["schedulable"]]
-        slots = {s for m in active for s in schedule.item_slots(m["item"])}
-        if not slots:
+        entries = [(day, slot, self.item(mid).get("times"), mid)
+                   for day in (self.today, self.today + timedelta(days=1))
+                   for mid, slot in schedule.doses_for_day(active, day)]
+        found = dose_rules.next_doses(self.now, entries, self.slot_times, self.tz)
+        if not found:
             return self.say("what_now.nothing_today")
-        day, slot = dose_rules.next_slot(self.now, self.slot_times, self.tz, slots)
-        items = [self.item(mid) for mid, s in schedule.doses_for_day(active, day) if s == slot]
-        if not items:
-            return self.say("what_now.nothing_today")
-        self.say("what_now.next", slot=slot, items=items)
+        _, slot, ids = found
+        self.say("what_now.next", slot=slot, items=[self._timed(mid, slot) for mid in ids])
 
     def _day_schedule(self, args, tool):
         only = args.get("slot")
@@ -679,6 +688,50 @@ class _Turn:
         times = {**self.patient["slot_times"], payload["slot"]: payload["time"]}
         self.store.update_patient(self.pid, slot_times=times)
         self.say("slot.time_changed", slot=payload["slot"], time=payload["time"])
+
+    def _set_medicine_time(self, args, tool):
+        medicines = [m for m in self.meds.values() if m["active"]]
+        heard = rules.medicine_time_args(rules.tokens(self.text), medicines, self.text)
+        ids, time = args.get("medicine_ids") or [], str(args.get("time") or "")
+        med = self.meds.get(ids[0]) if heard and ids == heard["medicine_ids"] and time == heard["time"] else None
+        slots = schedule.item_slots(med["item"]) if med else []
+        if not slots or (heard["slot"] and heard["slot"] not in slots):
+            self.intent = "not_understood"
+            return self.say("not_understood")
+        slot = heard["slot"] or (slots[0] if len(slots) == 1 else None)
+        if slot:
+            return self._ask_medicine_time(med, slot, time)
+        plain = not rules.spoke_am_pm(rules.tokens(self.text))
+        self.open_pending("medicine_time_slot", {"medicine_id": med["id"], "time": time, "plain": plain},
+                          ask=[("medicine_time.which_slot", {"item": med["item"]})])
+        self.say("medicine_time.which_slot", item=med["item"])
+
+    def _ask_medicine_time(self, med, slot, time):
+        fields = {"item": med["item"], "slot": slot, "time": time}
+        self.open_pending("confirm_medicine_time", {"medicine_id": med["id"], "slot": slot, "time": time},
+                          ask=[("medicine_time.confirm_prompt", fields)])
+        self.say("medicine_time.confirm_prompt", **fields)
+
+    def _medicine_time_slot(self, payload):
+        """The answer to 'which time of day': a period this medicine uses leads to the yes/no."""
+        med = self.meds.get(payload["medicine_id"])
+        said = rules.slots_in(rules.tokens(self.text))
+        if not med or not med["active"]:
+            if self.claim():
+                self.say("not_understood")
+            return
+        if len(said) != 1 or said[0] not in schedule.item_slots(med["item"]):
+            return self._hold(self.pending) if self._off_topic() else self._reask(self.pending)
+        if self.claim():
+            time = rules.in_period(payload["time"], said[0]) if payload.get("plain") else payload["time"]
+            self._ask_medicine_time(med, said[0], time)
+
+    def _save_medicine_time(self, payload):
+        med = self.meds.get(payload["medicine_id"])
+        if not med or not med["active"] or payload["slot"] not in schedule.item_slots(med["item"]):
+            return self.say("not_understood")
+        saved = self.store.set_medicine_times(med["id"], {payload["slot"]: payload["time"]})
+        self.say("medicine_time.changed", item=saved["item"], slot=payload["slot"], time=payload["time"])
 
     def _stop_medicine(self, args, tool):
         med = self.meds.get(args.get("medicine_id"))
@@ -1087,6 +1140,8 @@ def _args_of(action):
         args = {"medicine_id": ids[0] if ids else None}
     elif tool == "set_slot_time":
         args = {"slot": action["slot"], "time": action["time"]}
+    elif tool == "set_medicine_time":
+        args = {"medicine_ids": ids, "slot": action["slot"], "time": action["time"]}
     elif tool == "notify_guardian":
         args = {"kind": action["kind"]}
     elif tool == "day_schedule":
@@ -1096,13 +1151,15 @@ def _args_of(action):
     return {k: v for k, v in args.items() if v not in (None, [])}
 
 
-_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock", "set_slot_time")
+_OPENS_PENDING = ("stop_medicine", "start_prescription", "start_add_stock", "set_slot_time",
+                  "set_medicine_time")
 
 _HANDLERS = {
     "what_now": "_what_now", "day_schedule": "_day_schedule", "log_dose": "_log_dose",
     "start_prescription": "_start_prescription", "start_add_stock": "_start_add_stock",
     "stock_status": "_stock_status", "adherence_summary": "_adherence_summary",
     "notify_guardian": "_notify_guardian", "set_slot_time": "_set_slot_time",
+    "set_medicine_time": "_set_medicine_time",
     "stop_medicine": "_stop_medicine", "help": "_say_only", "not_understood": "_say_only",
     "not_allowed": "_say_only", "ask_again": "_say_again",
 }

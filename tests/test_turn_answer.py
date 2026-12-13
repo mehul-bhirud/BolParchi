@@ -223,3 +223,15 @@ def test_model_failure_still_gives_the_rules_answer(tmp_path):
     model.client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500, json={})))
     rig, _ = make_rig(tmp_path, "en", model)
     assert rig.ids(rig.turn("Pan kitni bachi hai kya"))[0].startswith("stock.")
+
+
+def test_model_can_choose_set_medicine_time_but_only_with_what_the_caller_said(tmp_path):
+    model = Model(obj())
+    rig, mid = make_rig(tmp_path, "en", model)
+    model.answers = [obj(act("set_medicine_time", medicine_ids=[mid], slot="morning", time="08:30"))]
+    assert rig.ids(rig.turn("could you put Pan at 8:30 in the morning please")) == ["medicine_time.confirm_prompt"]
+    assert rig.ids(rig.turn("yes")) == ["medicine_time.changed"]
+    assert rig.store.get_medicine(mid)["item"]["times"] == {"morning": "08:30"}
+    model.answers = [obj(act("set_medicine_time", medicine_ids=[mid], slot="morning", time="09:45"))]
+    assert rig.ids(rig.turn("could you move Pan to 8:30 in the morning please")) == ["medicine_time.confirm_prompt"]
+    assert "08:30" in rig.store.pending_get(rig.pid, rig.clock.now())["payload"]["time"]

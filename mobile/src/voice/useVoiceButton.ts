@@ -25,6 +25,9 @@ interface Options {
   onError?: (message: string) => void;
 }
 
+// A tap-started listen sends on its own after this much quiet, once something was heard.
+export const PAUSE_SEND_MS = 1200;
+
 export function useVoiceButton({ language, serverStt = "device", onTranscript, onExchange, onError }: Options) {
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,6 +37,11 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
   const owner = useRef(false);
   const autoStop = useRef(false);
   const audioUri = useRef<string | undefined>(undefined);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPause = () => {
+    if (pauseTimer.current) clearTimeout(pauseTimer.current);
+    pauseTimer.current = null;
+  };
   const [session] = useState(createPressSession);
   const [flight] = useState(createSingleFlight);
   // Set after the first granted permission; auto-listen follow-ups then skip the request.
@@ -58,6 +66,7 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     audioUri.current = undefined;
     setInterim("");
     setListening(false);
+    clearPause();
     ExpoSpeechRecognitionModule.abort();
   }, [session]);
 
@@ -134,6 +143,14 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
       partial.current = text;
     }
     setInterim(`${finals.current} ${partial.current}`.trim());
+    // Each new word restarts the pause timer; a quiet gap stops and sends.
+    clearPause();
+    if (`${finals.current} ${partial.current}`.trim()) {
+      pauseTimer.current = setTimeout(() => {
+        pauseTimer.current = null;
+        if (owner.current) ExpoSpeechRecognitionModule.stop();
+      }, PAUSE_SEND_MS);
+    }
   });
   useSpeechRecognitionEvent("audioend", (event) => {
     if (owner.current) audioUri.current = event.uri ?? undefined;
@@ -143,6 +160,7 @@ export function useVoiceButton({ language, serverStt = "device", onTranscript, o
     if (event.error !== "no-speech" && event.error !== "aborted") onError?.(event.message);
   });
   useSpeechRecognitionEvent("end", () => {
+    clearPause();
     if (!owner.current) return;
     owner.current = false;
     session.ended();

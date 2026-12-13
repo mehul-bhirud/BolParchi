@@ -16,7 +16,8 @@ export function useNotifications(me: Me | null): void {
   const router = useRouter();
   const role = me?.device.role;
   const patient = me?.patient ?? null;
-  const slotKey = patient ? JSON.stringify([patient.active_slots, patient.slot_times]) : "";
+  // A new state_version also covers a medicine time changed by voice or on another phone.
+  const slotKey = patient ? JSON.stringify([patient.active_slots, patient.slot_times, me?.state_version]) : "";
 
   useEffect(() => {
     if (role !== "patient" || !patient) {

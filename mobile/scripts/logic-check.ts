@@ -19,9 +19,10 @@ function fail(msg: string): never {
 }
 
 import { resizeTarget } from "../src/camera/resize.ts";
-import { alertText, nextCursor, planReminders } from "../src/notify/plan.ts";
-import type { Alert, TurnResponse } from "../src/api/types.ts";
-import { alertLine, asksPhoto, daysLeftText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, slotMark, sortAlerts } from "../src/home/view.ts";
+import { alertText, nextCursor, planMedicines, planReminders } from "../src/notify/plan.ts";
+import type { Alert, Medicine, TodayDose, TodaySlot, TurnResponse } from "../src/api/types.ts";
+import { stepTime, timeLabel } from "../src/home/doseTime.ts";
+import { alertLine, asksPhoto, daysLeftText, doseLabel, doseText, isLowStock, isUrgentAlert, languageChanged, needsRefresh, nextSlotName, slotMark, sortAlerts } from "../src/home/view.ts";
 import { nextStep, sendTurn, shouldSubmit } from "../src/voice/sendTurn.ts";
 import type { Api } from "../src/api/client.ts";
 import { createSpeakingFlag, shouldRunNextStep, tapIntent } from "../src/voice/flow.ts";
@@ -42,6 +43,50 @@ assert.deepEqual(planReminders(["morning", "night"], times), [
 ]);
 assert.deepEqual(planReminders(["morning"], { ...times, morning: "8am" }), []);
 assert.deepEqual(planReminders([], times), []);
+
+// A medicine's own time adds a reminder; the slot time stays while any medicine in it lacks one.
+const med = (slots: Record<string, boolean>, own: Record<string, string | null>) => ({ slots, times: own });
+assert.deepEqual(planReminders(["morning"], times, [med({ morning: true }, { morning: "08:30" }), med({ morning: true }, {})]), [
+  { slot: "morning", hour: 8, minute: 0 },
+  { slot: "morning", hour: 8, minute: 30 },
+]);
+// Every medicine with its own time drops the slot time; equal times make one reminder.
+assert.deepEqual(
+  planReminders(["morning"], times, [med({ morning: true }, { morning: "09:15" }), med({ morning: true }, { morning: "09:15" })]),
+  [{ slot: "morning", hour: 9, minute: 15 }],
+);
+// A medicine time equal to another slot's time does not repeat it; a bad own time is ignored.
+assert.deepEqual(
+  planReminders(["morning", "night"], times, [med({ morning: true, night: true }, { morning: "21:05", night: "bad" })]),
+  [{ slot: "morning", hour: 21, minute: 5 }],
+);
+// Medicines in other slots do not change a slot's reminder; as-needed ones are left out of planning.
+assert.deepEqual(planReminders(["night"], times, [med({ morning: true }, { morning: "07:00" })]), [{ slot: "night", hour: 21, minute: 5 }]);
+const listed = (as_needed: boolean) => ({ schedulable: true, as_needed, times: { morning: "07:45" }, item: { slots: { morning: true } } }) as unknown as Medicine;
+assert.equal(planMedicines([listed(false), listed(true)]).length, 1);
+
+// Times read as 12 hour; the hour wraps and the minute moves in fives.
+assert.equal(timeLabel("08:30"), "8:30 AM");
+assert.equal(timeLabel("00:05"), "12:05 AM");
+assert.equal(timeLabel("12:00"), "12:00 PM");
+assert.equal(timeLabel("21:05"), "9:05 PM");
+assert.equal(stepTime("23:10", "hour", 1), "00:10");
+assert.equal(stepTime("00:10", "hour", -1), "23:10");
+assert.equal(stepTime("08:32", "minute", 1), "08:35");
+assert.equal(stepTime("08:32", "minute", -1), "08:30");
+assert.equal(stepTime("08:55", "minute", 1), "08:00");
+assert.equal(stepTime("08:00", "minute", -1), "08:55");
+
+// The server's next flag picks the highlighted card; none is highlighted when nothing is left.
+const slotRow = (slot: TodaySlot["slot"], next: boolean): TodaySlot => ({ slot, time: "08:00", state: "upcoming", next, doses: [] });
+assert.equal(nextSlotName([slotRow("morning", false), slotRow("afternoon", true), slotRow("evening", false)]), "afternoon");
+assert.equal(nextSlotName([slotRow("morning", false), slotRow("night", false)]), null);
+// A medicine line shows a time only when the medicine has its own.
+const dose = (time: string | null, strength: string | null): TodayDose => ({ medicine_id: "m1", name: "Pan", strength, time, state: "due" });
+assert.deepEqual(doseText(dose(null, "40 mg")), { name: "Pan 40 mg", time: null });
+assert.deepEqual(doseText(dose("08:30", null)), { name: "Pan", time: "8:30 AM" });
+assert.equal(doseLabel(dose(null, "40 mg")), "Pan 40 mg, due");
+assert.equal(doseLabel(dose("20:00", null)), "Pan, at 8:00 PM, due");
 
 // Notification wording is generic for every alert kind.
 for (const kind of ["missed_doses", "low_stock", "patient_request", "doing_well", "medicine_out", "unwell", "need_help"] as const) {

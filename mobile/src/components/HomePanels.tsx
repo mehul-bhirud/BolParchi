@@ -1,40 +1,119 @@
 // Today strip for the patient and medicines plus alerts for the guardian.
 
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import type { Alert, Medicine, Today } from "../api";
-import { alertLine, daysLeftText, isLowStock, isUrgentAlert, slotMark } from "../home/view";
+import type { Alert, Medicine, Today, TodayDose, TodaySlot } from "../api";
+import { alertLine, daysLeftText, doseLabel, doseText, isLowStock, isUrgentAlert, slotMark } from "../home/view";
+import { DoseTimePanel, type DoseTimeTarget } from "./DoseTimePanel";
 import { colors, styles } from "./ui";
 
 const SLOT_LABELS = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" } as const;
 const TONE = { ok: "#1B6B34", due: colors.primary, alert: colors.danger, quiet: colors.muted };
 
-export function TodayStrip({ today }: { today: Today }) {
+// The next card is filled and large with white text; the others stay quiet.
+function SlotCard({ slot, onPick }: { slot: TodaySlot; onPick: (dose: TodayDose) => void }) {
+  const m = slotMark(slot.state);
+  const next = slot.next;
+  if (!next) return <SlotChip slot={slot} />;
+  const ink = next ? colors.primaryInk : colors.ink;
+  const tone = next ? colors.primaryInk : TONE[m.tone];
+  const empty = slot.state === "empty";
+  const names = slot.doses.map((d) => doseLabel(d)).join("; ");
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityLabel="Today">
-      {today.slots.map((s) => {
-        const m = slotMark(s.state);
+    <View
+      accessible={slot.doses.length === 0}
+      accessibilityLabel={`${next ? "Next. " : ""}${SLOT_LABELS[slot.slot]}, ${m.label}${names ? `. ${names}` : ""}`}
+      style={{
+        flexBasis: "100%",
+        flexGrow: 1,
+        paddingVertical: next ? 16 : 8,
+        paddingHorizontal: 12,
+        gap: next ? 8 : 4,
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: next ? colors.primary : empty ? colors.border : TONE[m.tone],
+        backgroundColor: next ? colors.primary : colors.bg,
+        opacity: empty ? 0.6 : 1,
+      }}
+    >
+      {next ? (
+        <View style={{ alignSelf: "flex-start", backgroundColor: colors.primaryInk, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 2 }}>
+          <Text style={{ fontSize: 18, fontWeight: "800", color: colors.primary }}>Next</Text>
+        </View>
+      ) : null}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Text style={{ fontSize: next ? 30 : 20, fontWeight: next ? "800" : "400", color: ink }}>{SLOT_LABELS[slot.slot]}</Text>
+        <Text style={{ fontSize: next ? 30 : 24, fontWeight: "800", color: tone }}>{m.mark}</Text>
+      </View>
+      {!empty ? <Text style={{ fontSize: next ? 20 : 16, fontWeight: next ? "700" : "400", color: tone }}>{m.label}</Text> : null}
+      {slot.doses.map((d) => {
+        const t = doseText(d);
         return (
-          <View
-            key={s.slot}
-            accessible
-            accessibilityLabel={`${SLOT_LABELS[s.slot]} ${s.time}, ${m.label}`}
-            style={{
-              flexBasis: "47%",
-              flexGrow: 1,
-              alignItems: "center",
-              paddingVertical: 8,
-              borderRadius: 12,
-              borderWidth: 2,
-              borderColor: s.state === "empty" ? colors.border : TONE[m.tone],
-            }}
+          <Pressable
+            key={d.medicine_id}
+            accessibilityRole="button"
+            accessibilityLabel={`${doseLabel(d)}. ${d.time ? "Tap to change the time" : "Tap to set a time"}`}
+            onPress={() => onPick(d)}
+            style={{ minHeight: 44, justifyContent: "center" }}
           >
-            <Text style={{ fontSize: 20, color: colors.ink }}>{SLOT_LABELS[s.slot]}</Text>
-            <Text style={{ fontSize: 18, color: colors.muted }}>{s.time}</Text>
-            <Text style={{ fontSize: 28, fontWeight: "800", color: TONE[m.tone], minHeight: 36 }}>{m.mark}</Text>
-          </View>
+            <Text style={{ fontSize: next ? 24 : 18, fontWeight: next ? "800" : "500", color: ink }}>{t.name}</Text>
+            {t.time ? <Text style={{ fontSize: next ? 20 : 16, fontWeight: next ? "700" : "400", color: ink }}>{t.time}</Text> : null}
+          </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+// A small chip for a period that is not next: its name and how it went, in large text.
+function SlotChip({ slot }: { slot: TodaySlot }) {
+  const m = slotMark(slot.state);
+  const empty = slot.state === "empty";
+  const names = slot.doses.map((d) => doseLabel(d)).join("; ");
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${SLOT_LABELS[slot.slot]}, ${m.label}${names ? `. ${names}` : ""}`}
+      style={{
+        flexBasis: "22%",
+        flexGrow: 1,
+        alignItems: "center",
+        paddingVertical: 6,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: empty ? colors.border : TONE[m.tone],
+        opacity: empty ? 0.5 : 1,
+      }}
+    >
+      <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>{SLOT_LABELS[slot.slot]}</Text>
+      <Text style={{ fontSize: 22, fontWeight: "800", color: TONE[m.tone], minHeight: 26 }}>{m.mark}</Text>
+    </View>
+  );
+}
+
+// onChanged runs after a medicine time is saved or removed, so the caller can reload.
+export function TodayStrip({ today, onChanged }: { today: Today; onChanged: () => void }) {
+  const [target, setTarget] = useState<DoseTimeTarget | null>(null);
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityLabel="Today">
+      {[...today.slots].sort((a, b) => Number(b.next) - Number(a.next)).map((s) => (
+        <SlotCard
+          key={s.slot}
+          slot={s}
+          onPick={(d) =>
+            setTarget({
+              medicineId: d.medicine_id,
+              name: doseText(d).name,
+              slot: s.slot,
+              slotLabel: SLOT_LABELS[s.slot],
+              current: d.time,
+              start: s.time,
+            })
+          }
+        />
+      ))}
+      <DoseTimePanel target={target} onClose={() => setTarget(null)} onSaved={onChanged} />
     </View>
   );
 }

@@ -10,7 +10,8 @@ import { needsRefresh, sortAlerts } from "../home/view";
 const GUARDIAN_POLL_MS = 30_000;
 
 // Reloads /today when the server's state_version differs from the loaded copy, and when the app returns.
-export function useToday(enabled: boolean, version: number): Today | null {
+// `reload` fetches it again at once, for after a change made on the strip itself.
+export function useToday(enabled: boolean, version: number): { today: Today | null; reload: () => Promise<void> } {
   const [today, setToday] = useState<Today | null>(null);
   const loaded = useRef<number | null>(null);
 
@@ -36,7 +37,7 @@ export function useToday(enabled: boolean, version: number): Today | null {
     return () => sub.remove();
   }, [enabled, load]);
 
-  return today;
+  return { today, reload: load };
 }
 
 // Medicines with days left and the alert list, refreshed on version change, focus, return and a timer.

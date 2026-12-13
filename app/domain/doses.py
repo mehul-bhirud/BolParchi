@@ -1,8 +1,8 @@
 """Dose timing: what is due now, what was never confirmed, and what is too old to ask about."""
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
-from app.domain.schedule import SLOTS, dose_datetime, slot_datetime, zone
+from app.domain.schedule import dose_datetime, slot_datetime
 
 WINDOW_BEFORE = timedelta(hours=1)
 WINDOW_AFTER = timedelta(hours=3)
@@ -18,23 +18,17 @@ def window_doses(pending: list, now: datetime, slot_times, tz) -> list:
             if -WINDOW_BEFORE <= _age(d, now, slot_times, tz) <= WINDOW_AFTER]
 
 
-def next_slot(now: datetime, slot_times, tz, has_doses=None) -> tuple[date, str]:
-    """First slot after `now` that has doses, today or tomorrow.
+def next_doses(now: datetime, entries: list, slot_times, tz):
+    """Earliest (day, slot, keys) still ahead of `now`, or None.
 
-    `has_doses` is a collection of slot names or a predicate; empty means every slot counts.
+    `entries` are (day, slot, own_times, key); `keys` are those of that slot whose own time is also ahead.
     """
-    if callable(has_doses):
-        wanted = [s for s in SLOTS if has_doses(s)]
-    else:
-        wanted = [s for s in SLOTS if s in set(has_doses or [])]
-    wanted = wanted or list(SLOTS)
-    local_today = now.astimezone(zone(tz)).date()
-    for offset in (0, 1):
-        day = local_today + timedelta(days=offset)
-        for slot in wanted:
-            if slot_datetime(day, slot, slot_times, tz) > now:
-                return day, slot
-    return local_today + timedelta(days=1), wanted[0]
+    ahead = [(slot_datetime(day, slot, slot_times, tz, own), day, slot, key) for day, slot, own, key in entries]
+    ahead = [a for a in ahead if a[0] > now]
+    if not ahead:
+        return None
+    _, day, slot, _ = min(ahead, key=lambda a: a[0])
+    return day, slot, [key for _, d, s, key in ahead if (d, s) == (day, slot)]
 
 
 def unconfirmed(pending: list, now: datetime, slot_times, tz) -> list:
@@ -54,7 +48,7 @@ def slot_state(doses: list, slot: str, now: datetime, slot_times, tz) -> str:
         return "empty"
     pending = [d for d in mine if d["status"] == "pending"]
     if pending:
-        age = _age(pending[0], now, slot_times, tz)
+        age = _age(min(pending, key=lambda d: dose_datetime(d, slot_times, tz)), now, slot_times, tz)
         if age < -WINDOW_BEFORE:
             return "upcoming"
         if age <= WINDOW_AFTER:

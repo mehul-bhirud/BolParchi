@@ -7,13 +7,16 @@ import type {
   DeviceUpdate,
   Device,
   Language,
+  Medicine,
   MedicineList,
+  MedicineTimes,
   Me,
   PairingCode,
   Patient,
   PatientUpdate,
   RegisterResponse,
   Role,
+  Slot,
   Today,
   TurnInput,
   TurnResponse,
@@ -152,6 +155,12 @@ export function createApi(options: ApiOptions) {
     today: (date?: string) => request<Today>("/today", { query: { date } }),
 
     medicines: () => request<MedicineList>("/medicines"),
+
+    // Sets or clears (time null) one medicine's own time for a slot.
+    setMedicineTime: (id: string, slot: Slot, time: string | null) => {
+      const times: MedicineTimes = { [slot]: time };
+      return request<Medicine>(`/medicines/${encodeURIComponent(id)}`, { method: "PATCH", json: { times } });
+    },
 
     alerts: (since?: string) =>
       request<{ alerts: Alert[] }>("/alerts", { query: { since } }).then((r) => r.alerts),

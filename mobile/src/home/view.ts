@@ -1,6 +1,7 @@
 // Pure display rules for the today strip and the guardian view. No native imports.
 
-import type { Alert, Medicine, SlotState } from "../api/types.ts";
+import type { Alert, Medicine, SlotState, TodayDose, TodaySlot } from "../api/types.ts";
+import { timeLabel } from "./doseTime.ts";
 
 export interface SlotMark {
   mark: string;
@@ -24,6 +25,20 @@ export function slotMark(state: SlotState): SlotMark {
     default:
       return { mark: "", label: "none", tone: "quiet" };
   }
+}
+
+// The slot the server marks as next, or null when nothing is left today.
+export const nextSlotName = (slots: Pick<TodaySlot, "slot" | "next">[]): TodaySlot["slot"] | null =>
+  slots.find((s) => s.next)?.slot ?? null;
+
+// A medicine line on a card: name and strength, plus the time only when the medicine has its own.
+export function doseText(d: Pick<TodayDose, "name" | "strength" | "time">): { name: string; time: string | null } {
+  return { name: d.strength ? `${d.name} ${d.strength}` : d.name, time: d.time ? timeLabel(d.time) : null };
+}
+
+export function doseLabel(d: Pick<TodayDose, "name" | "strength" | "time" | "state">): string {
+  const t = doseText(d);
+  return `${t.name}${t.time ? `, at ${t.time}` : ""}, ${slotMark(d.state).label}`;
 }
 
 export const needsRefresh = (loadedVersion: number | null, seenVersion: number): boolean =>

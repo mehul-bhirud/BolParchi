@@ -144,7 +144,7 @@ def test_today_and_medicines(api):
     slots = {s["slot"]: s for s in r.json()["slots"]}
     assert len(slots) == 4 and slots["morning"]["doses"][0]["name"] == "Pan"
     assert slots["afternoon"]["state"] == "empty" and slots["morning"]["state"] == "due"
-    assert api.call("patient", "GET", "/today?date=2026-12-06").json()["slots"][0]["doses"][0]["status"] == "pending"
+    assert api.call("patient", "GET", "/today?date=2026-12-06").json()["slots"][0]["doses"][0]["state"] == "upcoming"
     r = api.call("patient", "GET", "/medicines")
     assert r.status_code == 200
     check_schema("Medicine", r.json()["medicines"][0])
@@ -253,3 +253,56 @@ def test_urgent_turn_pushes_to_the_paired_guardian_after_the_reply(api):
     api.call("guardian", "PATCH", "/device", json={"push_token": "ExponentPushToken[abc]"})
     assert api.turn("patient", "I feel sick").status_code == 200
     assert len(api.push.messages) == 1
+
+
+def _two_slot_medicine(api, name="Pan", **kw):
+    pid = api.call("patient", "GET", "/me").json()["patient"]["id"]
+    return api.store.save_medicines(pid, [{"item": pill(name, slots=("morning", "night"), **kw),
+                                           "schedulable": True, "source": "voice"}], api.clock.now().date())[0]
+
+
+def test_medicine_times_patch_validates_slot_time_and_who_may_call(api):
+    api.register("guardian", "guardian")
+    api.register("other", "patient")
+    api.register("stranger", "guardian")
+    api.pair()
+    api.pair("other", "stranger")
+    med = _two_slot_medicine(api)
+    url = f"/medicines/{med['id']}"
+    assert api.call("patient", "GET", "/medicines").json()["medicines"][0]["times"] == {}
+    before = api.call("patient", "GET", "/me").json()["state_version"]
+    r = api.call("guardian", "PATCH", url, json={"times": {"morning": "08:30"}})
+    assert r.status_code == 200 and r.json()["times"] == {"morning": "08:30"}
+    check_schema("Medicine", r.json())
+    assert api.call("patient", "GET", "/me").json()["state_version"] > before
+    r = api.call("patient", "PATCH", url, json={"times": {"night": "22:15"}})
+    assert r.json()["times"] == {"morning": "08:30", "night": "22:15"}
+    assert api.call("patient", "GET", "/medicines").json()["medicines"][0]["times"] == r.json()["times"]
+    assert "times" not in r.json()["item"]
+    r = api.call("patient", "PATCH", url, json={"times": {"morning": None}})
+    assert r.status_code == 200 and r.json()["times"] == {"night": "22:15"}
+    for bad in ({"times": {"afternoon": "13:00"}}, {"times": {"morning": "25:00"}}, {"times": {"morning": "8:30"}},
+                {"times": {"noon": "12:00"}}, {"times": {}}, {}, {"times": {"morning": "08:30"}, "x": 1}):
+        assert api.call("patient", "PATCH", url, json=bad).status_code == 422, bad
+    assert api.call(None, "PATCH", url, json={"times": {"morning": "08:30"}}).status_code == 401
+    assert api.call("stranger", "PATCH", url, json={"times": {"morning": "08:30"}}).status_code == 404
+    assert api.call("patient", "PATCH", "/medicines/nope", json={"times": {"morning": "08:30"}}).status_code == 404
+
+
+def test_today_marks_the_next_slot_and_shows_a_dose_time_only_when_set(api):
+    med = _two_slot_medicine(api, strength="40 mg")
+    api.store.set_medicine_times(med["id"], {"morning": "09:30"})
+    slots = {s["slot"]: s for s in api.call("patient", "GET", "/today").json()["slots"]}
+    check_schema("Today", api.call("patient", "GET", "/today").json())
+    assert [s["slot"] for s in slots.values() if s["next"]] == ["morning"]
+    assert slots["morning"]["time"] == "08:00" and slots["morning"]["state"] == "upcoming"
+    morning, night = slots["morning"]["doses"][0], slots["night"]["doses"][0]
+    assert (morning["time"], morning["strength"], morning["state"]) == ("09:30", "40 mg", "upcoming")
+    assert (night["time"], night["state"]) == (None, "upcoming")
+    dose = api.store.list_doses(med["patient_id"], api.clock.now().date(), api.clock.now().date())[0]
+    api.store.set_dose_status(dose["id"], "taken", api.clock.now(), "voice")
+    again = {s["slot"]: s for s in api.call("patient", "GET", "/today").json()["slots"]}
+    assert [s["slot"] for s in again.values() if s["next"]] == ["night"]
+    assert again["morning"]["doses"][0]["state"] == "done"
+    other = api.call("patient", "GET", "/today?date=2026-12-06").json()["slots"]
+    assert not any(s["next"] for s in other)

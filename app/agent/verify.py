@@ -30,6 +30,9 @@ def _action(raw, toks, medicines, role, named):
     if tool == "stop_medicine":
         one = rules._named_medicine(toks, medicines)
         return {**out, "medicine_ids": [one]} if one else {**out, "tool": "not_understood"}
+    if tool == "set_medicine_time":
+        args = rules.medicine_time_args(heard, medicines, "")
+        return {**out, **args} if args else {**out, "tool": "not_understood"}
     if tool == "set_slot_time":
         args = rules._time_args(heard)
         return {**out, **args} if args else {**out, "tool": "not_understood"}

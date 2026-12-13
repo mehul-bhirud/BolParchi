@@ -265,3 +265,27 @@ def test_follow_up_lead_word_is_flagged():
     ("haan, Pan 80 hai", "hi", False), ("না, ৭ দিন", "bn", False), ("नाही, सात दिवस", "mr", False)])
 def test_bare_answer_is_only_yes_or_no_words(text, lang, bare):
     assert bare_answer(text, lang) is bare
+
+
+@pytest.mark.parametrize("text,slot,time", [
+    ("Pan 40 subah 8:30 baje", "morning", "08:30"),
+    ("set Pan 40 for 8:30 in the morning", "morning", "08:30"),
+    ("Dolo raat 10 baje", "night", "22:00"),
+    ("Pan 40 सुबह साढ़े 8 बजे", "morning", "08:30"),
+    ("Pan 40 at 8 pm", None, "20:00"),
+])
+def test_one_medicine_with_a_clock_time_routes_to_set_medicine_time(text, slot, time):
+    ids = [7] if text.startswith(("Pan", "set Pan")) else [8]
+    assert route(text, "hi", "patient", MEDS) == {
+        "tool": "set_medicine_time", "args": {"medicine_ids": ids, "slot": slot, "time": time}}
+
+
+@pytest.mark.parametrize("text,tool", [
+    ("kya Pan 40 subah 8 baje lena hai?", "not_understood"),
+    ("Pan le li subah 8 baje", "log_dose"),
+    ("Pan 40 kal subah 8 baje", "not_understood"),
+    ("Pan 40 band karo", "stop_medicine"),
+    ("raat ka time badlo 9 baje", "set_slot_time"),
+])
+def test_medicine_time_does_not_swallow_questions_logs_or_slot_times(text, tool):
+    assert route(text, "hi", "patient", MEDS)["tool"] == tool

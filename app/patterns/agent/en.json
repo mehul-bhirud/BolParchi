@@ -16,6 +16,7 @@
   "none": "nothing",
   "dose_line": "{name}: {dose}.",
   "name_only": "{name}.",
+  "at_time": "At {time}.",
   "replies": {
     "what_now.due": {
       "head": "It is time for these medicines."
@@ -82,6 +83,9 @@
     },
     "stock.confirm_prompt": "Shall I save this stock? Say yes or no.",
     "adherence.summary": "In the last {days} days: {taken} taken, {missed} missed, {not_confirmed} not confirmed.",
+    "medicine_time.confirm_prompt": "Set {name} for the {slot} at {time}? Say yes or no.",
+    "medicine_time.changed": "{name} for the {slot} is now at {time}.",
+    "medicine_time.which_slot": "Which time of day is {name} for? Say morning, afternoon, evening or night.",
     "slot.time_changed": "The {slot} time is now {time}.",
     "slot.confirm_prompt": "Change the {slot} time to {time}? Say yes or no.",
     "confirm.ask_again": "I did not catch that. Please say yes or no.",

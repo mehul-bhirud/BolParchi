@@ -60,6 +60,9 @@ _REQUIRED = {
     "notify.well_limit": (),
     "notify.already_sent": (),
     "notify.ask_what": (),
+    "medicine_time.confirm_prompt": ("item", "slot", "time"),
+    "medicine_time.changed": ("item", "slot", "time"),
+    "medicine_time.which_slot": ("item",),
     "slot.time_changed": ("slot", "time"),
     "slot.confirm_prompt": ("slot", "time"),
     "confirm.ask_again": (),
@@ -129,11 +132,13 @@ def _num(lang, value):
 
 
 def dose_lines(item, lang):
-    """Fact lines for one medicine: its name and dose, then the food rule when known."""
+    """Fact lines for one medicine: its name and dose, its own time if `at_time` is set, then the food rule."""
     a = _agent(lang)
     name = _name(item)
     dose = sentences.dose_phrase(item, lang)
     out = [a["dose_line"].format(name=name, dose=dose) if dose else a["name_only"].format(name=name)]
+    if item.get("at_time"):
+        out.append(a["at_time"].format(time=item["at_time"]))
     food = item.get("food")
     if food and "food" not in (item.get("not_said") or []):
         out.append(sentences._cap(sentences._pat(lang)["food"][food]))
@@ -241,6 +246,8 @@ def _compose(rid, a, lang, f):
         return [a.format(missed=_num(lang, f["missed"]), not_confirmed=_num(lang, f["not_confirmed"]))]
     if rid == "alert.words":
         return [a.format(words=f["words"])]
+    if rid in ("medicine_time.confirm_prompt", "medicine_time.changed"):
+        return [a.format(name=_name(f["item"]), slot=_slot(_agent(lang), f["slot"]), time=f["time"])]
     if rid in ("slot.time_changed", "slot.confirm_prompt"):
         return [a.format(slot=_slot(_agent(lang), f["slot"]), time=f["time"])]
     if rid == "pair.code_shown":

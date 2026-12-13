@@ -1,6 +1,7 @@
 // Pure reminder and alert wording and schedule planning. No native imports.
 
-import type { Alert, Slot, SlotTimes } from "../api/types.ts";
+import type { Alert, Medicine, MedicineTimes, Slot, SlotTimes } from "../api/types.ts";
+import { parseHHMM } from "../home/doseTime.ts";
 
 export interface ReminderPlanItem {
   slot: Slot;
@@ -8,12 +9,35 @@ export interface ReminderPlanItem {
   minute: number;
 }
 
-// One daily reminder per active slot at its time; a bad time string is skipped.
-export function planReminders(activeSlots: Slot[], slotTimes: SlotTimes): ReminderPlanItem[] {
+// A scheduled medicine reduced to the slots it uses and its own times.
+export interface PlanMedicine {
+  slots: Partial<Record<Slot, boolean>>;
+  times: MedicineTimes;
+}
+
+// Medicines that take part in daily reminders; as-needed and unschedulable ones do not.
+export function planMedicines(list: Pick<Medicine, "schedulable" | "as_needed" | "times" | "item">[]): PlanMedicine[] {
+  return list
+    .filter((m) => m.schedulable && !m.as_needed)
+    .map((m) => ({ slots: m.item.slots, times: m.times ?? {} }));
+}
+
+// One daily reminder per distinct time. A slot keeps its own time unless every medicine in it has one;
+// each medicine's own time adds a reminder. A bad time string is skipped.
+export function planReminders(activeSlots: Slot[], slotTimes: SlotTimes, medicines: PlanMedicine[] = []): ReminderPlanItem[] {
   const items: ReminderPlanItem[] = [];
+  const seen = new Set<string>();
+  const add = (slot: Slot, value: string | null | undefined) => {
+    const t = parseHHMM(value);
+    if (!t || seen.has(`${t.hour}:${t.minute}`)) return;
+    seen.add(`${t.hour}:${t.minute}`);
+    items.push({ slot, hour: t.hour, minute: t.minute });
+  };
   for (const slot of activeSlots) {
-    const m = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(slotTimes[slot] ?? "");
-    if (m) items.push({ slot, hour: Number(m[1]), minute: Number(m[2]) });
+    const using = medicines.filter((m) => m.slots[slot]);
+    const own = using.map((m) => m.times[slot]).filter((v): v is string => !!parseHHMM(v));
+    if (using.length === 0 || own.length < using.length) add(slot, slotTimes[slot]);
+    for (const v of [...own].sort()) add(slot, v);
   }
   return items;
 }

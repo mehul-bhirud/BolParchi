@@ -1,24 +1,32 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 
 import { api, type Config } from "../src/api";
-import { AlertBanner, GuardianPanel, TodayStrip } from "../src/components/HomePanels";
+import { AlertBanner, TodayStrip } from "../src/components/HomePanels";
+import { MedicinesModal } from "../src/components/MedicinesModal";
 import { Button, colors, Screen, styles } from "../src/components/ui";
 import { bannerText, BANNER_MS, newAlerts } from "../src/home/alertBanner";
 import { addPhotos as queuePhotos, asksStock, photoCountText, queueForAction, roomLeft } from "../src/home/photoQueue";
 import { asksPhoto, homeHint, languageChanged, shouldSendAppOpen, submittedText } from "../src/home/view";
+import { syncReminders } from "../src/notify/reminders";
 import { onNotificationTurn, takeNotificationTurn } from "../src/notify/tapBus";
 import { useGuardianData, useToday } from "../src/state/homeData";
 import { useSession } from "../src/state/session";
 import { useVoiceButton, type Exchange } from "../src/voice/useVoiceButton";
 
 const REFRESH_MS = 30_000;
+const CHAT_KEEP = 50;
 
 export default function Home() {
   const { me, reloadMe } = useSession();
   const router = useRouter();
   const [exchange, setExchange] = useState<Exchange | null>(null);
+  // The whole conversation stays on screen while the app is open, newest last.
+  const [history, setHistory] = useState<Exchange[]>([]);
+  const [medsOpen, setMedsOpen] = useState(false);
+  const chat = useRef<ScrollViewInstance>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Photos waiting to be sent together while the stock step is open.
@@ -38,6 +46,7 @@ export default function Home() {
     onExchange: (e) => {
       setError(null);
       setExchange(e);
+      setHistory((h) => [...h, e].slice(-CHAT_KEEP));
       setTurns((n) => n + 1);
       // The server switched languages: reload so the recognizer and voice follow it next turn.
       if (languageChanged(me?.device.language, e.response.language)) void reloadMe();
@@ -76,7 +85,7 @@ export default function Home() {
   const paired = !!me?.device.patient_id;
   const unpaired = isGuardian && !paired;
   const version = Math.max(me?.state_version ?? 0, exchange?.response.state_version ?? 0);
-  const today = useToday(!!me && !isGuardian, version);
+  const { today, reload: reloadToday } = useToday(!!me && !isGuardian, version);
   // The patient phone shows the family panel too, so one phone shows everything.
   const showFamily = isPatient || (isGuardian && paired);
   const guardian = useGuardianData(showFamily, version, turns);
@@ -122,29 +131,42 @@ export default function Home() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <Text style={styles.title}>BolParchi</Text>
-        <Button label="Settings" secondary onPress={() => router.push("/settings")} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {showFamily ? <Button label="Medicines" secondary onPress={() => setMedsOpen(true)} /> : null}
+          <Button label="Settings" secondary onPress={() => router.push("/settings")} />
+        </View>
       </View>
 
       {banner ? <AlertBanner text={banner} onDismiss={() => setBanner(null)} /> : null}
 
-      {today && !isGuardian ? <TodayStrip today={today} /> : null}
+      {today && !isGuardian ? <TodayStrip
+          today={today}
+          onChanged={() => {
+            void reloadToday();
+            if (me?.patient) void syncReminders(me.patient).catch(() => undefined);
+          }}
+        /> : null}
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
-        {exchange ? (
-          <>
-            {exchange.said ? <Bubble text={exchange.said} mine /> : null}
-            {exchange.response.lines.map((line) => (
-              <Bubble key={line.key} text={line.text} />
-            ))}
-          </>
+      <ScrollView
+        ref={chat}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 12 }}
+        onContentSizeChange={() => chat.current?.scrollToEnd({ animated: true })}
+      >
+        {history.length > 0 ? (
+          history.map((e, i) => (
+            <View key={i} style={{ gap: 8 }}>
+              {e.said ? <Bubble text={e.said} mine /> : null}
+              {e.response.lines.map((line, j) => (
+                <Bubble key={`${i}-${j}-${line.key}`} text={line.text} />
+              ))}
+            </View>
+          ))
         ) : (
           <Text style={{ fontSize: 20, color: colors.muted }}>{homeHint({ isGuardian, paired })}</Text>
         )}
-        {showFamily ? (
-          <GuardianPanel medicines={guardian.medicines} alerts={guardian.alerts} failed={guardian.failed} />
-        ) : null}
         {voice.listening && voice.interim ? <Bubble text={voice.interim} mine /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
@@ -216,6 +238,18 @@ export default function Home() {
           </View>
         </>
       )}
+      <MedicinesModal
+        visible={medsOpen}
+        onClose={() => setMedsOpen(false)}
+        medicines={guardian.medicines}
+        alerts={guardian.alerts}
+        slotTimes={me?.patient?.slot_times ?? null}
+        onChanged={() => {
+          setTurns((n) => n + 1);
+          void reloadToday();
+          if (me?.patient) void syncReminders(me.patient).catch(() => undefined);
+        }}
+      />
     </Screen>
   );
 }

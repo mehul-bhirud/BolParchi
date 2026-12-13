@@ -162,3 +162,15 @@ def test_overlapping_sweeps_raise_one_missed_alert(api, monkeypatch):
     sweep(api, at(5, 12))
     sweep(api, at(5, 12, 1))
     assert len(alerts(api, "missed_doses")) == 1
+
+
+def test_a_medicines_own_time_moves_its_missed_dose_sweep_and_alert_count_only(api):
+    regimen(api, pill("Pan", slots=("morning",), duration_days=30), start_day=5)
+    late = regimen(api, pill("Dolo", slots=("morning",), duration_days=30), start_day=5)
+    api.store.set_medicine_times(late["id"], {"morning": "10:30"})
+    assert sweep(api, at(5, 12))["alerts_created"] == 0 and alerts(api) == []
+    assert sweep(api, at(6, 9))["doses_marked_missed"] == 1
+    pid = api.store.list_patients()[0]["id"]
+    rows = {d["medicine_id"]: d["status"] for d in api.store.list_doses(pid, DAY.date(), DAY.date())}
+    assert rows == {late["id"]: "pending", **{m["id"]: "missed" for m in api.store.list_medicines(pid)
+                                              if m["id"] != late["id"]}}

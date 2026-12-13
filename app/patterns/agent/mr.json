@@ -17,6 +17,7 @@
   "none": "काही नाही",
   "dose_line": "{name}: {dose}.",
   "name_only": "{name}.",
+  "at_time": "{time} वाजता.",
   "replies": {
     "what_now.due": {
       "head": "आता ही औषधे घेण्याची वेळ आहे."
@@ -83,6 +84,9 @@
     },
     "stock.confirm_prompt": "हा साठा सेव्ह करू का? हो किंवा नाही म्हणा.",
     "adherence.summary": "मागील {days} दिवसांत: {taken} घेतली, {missed} चुकली, {not_confirmed} ची खात्री झाली नाही.",
+    "medicine_time.confirm_prompt": "{name} साठी {slot} ची वेळ {time} करू का? हो किंवा नाही म्हणा.",
+    "medicine_time.changed": "{name} साठी {slot} ची वेळ आता {time} आहे.",
+    "medicine_time.which_slot": "{name} कधी घ्यायचे आहे? सकाळ, दुपार, संध्याकाळ किंवा रात्र म्हणा.",
     "slot.time_changed": "{slot} ची वेळ आता {time} आहे.",
     "slot.confirm_prompt": "{slot} ची वेळ {time} करू का? हो किंवा नाही म्हणा.",
     "confirm.ask_again": "मला समजले नाही. कृपया हो किंवा नाही म्हणा.",

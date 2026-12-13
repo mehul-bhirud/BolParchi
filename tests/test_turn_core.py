@@ -1,4 +1,5 @@
 """Turn core: pending answers, dose handlers and the retro question, through the real turn code."""
+import re
 from dataclasses import replace
 from datetime import datetime, timedelta
 
@@ -378,3 +379,55 @@ def test_urgent_push_stays_inline_on_vercel(pushrig):
     queued = []
     _urgent_turn(pushrig, defer=queued.append)
     assert queued == [] and len(pushrig.push.messages) == 1
+
+
+def test_spoken_medicine_time_is_read_back_then_saved_on_yes(rig):
+    med = rig.seed(pill("Pan", strength="40 mg"))
+    before = rig.store.state_version(rig.pid)
+    result = rig.turn("Pan 40 subah 8:30 baje")
+    assert rig.ids(result) == ["medicine_time.confirm_prompt"] and result["action"]["type"] == "confirm"
+    assert "08:30" in result["lines"][0]["text"] and rig.store.get_medicine(med["id"])["item"].get("times") is None
+    assert rig.ids(rig.turn("nahi")) == ["regimen.cancelled"]
+    assert rig.store.get_medicine(med["id"])["item"].get("times") is None
+    rig.turn("set Pan 40 for 8:30 in the morning")
+    result = rig.turn("haan")
+    assert rig.ids(result) == ["medicine_time.changed"] and result["state_version"] > before
+    assert rig.store.get_medicine(med["id"])["item"]["times"] == {"morning": "08:30"}
+    assert rig.store.get_patient(rig.pid)["slot_times"] == rig.patient["slot_times"]
+
+
+def test_a_two_period_medicine_without_a_period_asks_which_then_confirms(rig):
+    med = rig.seed(pill("Dolo", slots=("morning", "night")))
+    assert rig.ids(rig.turn("Dolo 10 baje")) == ["medicine_time.which_slot"]
+    assert rig.ids(rig.turn("kuch bhi")) == ["medicine_time.which_slot"]
+    assert rig.ids(rig.turn("raat")) == ["medicine_time.confirm_prompt"]
+    assert rig.ids(rig.turn("haan")) == ["medicine_time.changed"]
+    assert rig.store.get_medicine(med["id"])["item"]["times"] == {"night": "22:00"}
+
+
+def test_a_period_the_medicine_is_not_taken_in_changes_nothing(rig):
+    med = rig.seed(pill("Pan", slots=("morning",)))
+    assert rig.ids(rig.turn("Pan raat 10 baje")) == ["not_understood"]
+    assert rig.store.get_medicine(med["id"])["item"].get("times") is None
+
+
+def test_what_now_names_the_period_only_without_an_own_time_and_the_time_with_one(rig):
+    med = rig.seed(pill("Pan", slots=("evening",)))
+    rig.clock.at(5, 0)
+    text = " ".join(line["text"] for line in rig.turn("which medicine now")["lines"])
+    assert "evening" in text and not re.search(r"\d:\d", text) and "At " not in text
+    rig.store.set_medicine_times(med["id"], {"evening": "19:30"})
+    result = rig.turn("which medicine now")
+    assert rig.ids(result) == ["what_now.next"]
+    assert " ".join(line["text"] for line in result["lines"]).endswith("At 19:30.")
+
+
+def test_own_time_moves_when_a_medicine_is_due_and_says_the_time(rig):
+    med = rig.seed(pill("Pan", slots=("morning",)))
+    rig.clock.at(7, 0)
+    assert rig.ids(rig.turn("which medicine now")) == ["what_now.due"]
+    rig.store.set_medicine_times(med["id"], {"morning": "09:30"})
+    assert rig.ids(rig.turn("which medicine now")) == ["what_now.next"]
+    rig.clock.at(9, 40)
+    result = rig.turn("which medicine now")
+    assert rig.ids(result) == ["what_now.due"] and any(line["text"] == "At 09:30." for line in result["lines"])
