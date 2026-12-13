@@ -214,7 +214,6 @@ export default function Home() {
               autoCorrect={false}
             />
           </View>
-          <Button label="Pairing" secondary onPress={() => router.push("/pair")} />
         </>
       )}
     </Screen>
