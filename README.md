@@ -86,16 +86,18 @@ In their own words, from published studies and news (not our interviews): a 75-y
 The doctor is already explaining the medicines. BolParchi turns those same words into a numbered card that **speaks in the patient's language** and opens from **one QR code**. Then the phone voice app and the guardian's phone take over for the days after the visit.
 
 ```mermaid
-flowchart LR
-    A["Doctor speaks<br>(Wispr Flow types)"] --> B["Reader builds<br>a review card"]
-    B --> C{"Doctor checks<br>and confirms"}
-    C --> D["Spoken card<br>QR or 6-digit code"]
-    D --> E["Patient phone app<br>one voice button"]
-    E --> F["Reminders, dose log,<br>medicine questions"]
-    F -. "missed dose" .-> G["Guardian on<br>another phone"]
-    E --> H["Stock at home<br>by voice or pack photo"]
-    H -. "low stock" .-> G
-    E -. "urgent words" .-> G
+flowchart TB
+    subgraph CL["In the clinic"]
+        direction LR
+        A["Doctor speaks<br>(Wispr Flow types)"] --> B["Reader builds<br>a review card"]
+        B --> C{"Doctor checks<br>and confirms"}
+        C --> D["Spoken card<br>QR or 6-digit code"]
+    end
+    subgraph HM["At home"]
+        direction LR
+        E["Patient phone app<br>doses, stock, questions"] -. "missed dose, low stock,<br>urgent words" .-> G["Guardian on<br>another phone"]
+    end
+    CL --> HM
 
     classDef doctor fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#0f172a
     classDef check fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#0f172a
@@ -103,7 +105,7 @@ flowchart LR
     classDef family fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#0f172a
     class A,B doctor
     class C check
-    class D,E,F,H patient
+    class D,E patient
     class G family
 ```
 
