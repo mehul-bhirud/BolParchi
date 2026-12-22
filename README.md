@@ -15,6 +15,9 @@
 
 [Overview](docs/overview.md) &nbsp;|&nbsp; [All docs](docs/README.md) &nbsp;|&nbsp; [Technical design](docs/architecture/technical-design.md) &nbsp;|&nbsp; [Decisions](docs/architecture/decisions.md) &nbsp;|&nbsp; [Pitch deck](docs/pitch/bolparchi-pitch-deck.pdf) &nbsp;|&nbsp; [First pitch deck](docs/pitch/bolparchi-first-pitch-deck.pdf)
 
+**Try the web card:** [bolparchi.vercel.app](https://bolparchi.vercel.app)<br>
+<sub>This link runs an older version: the web card only, without the phone app or the latest fixes. For the current version, [run it yourself](#run-it-in-one-command).</sub>
+
 <sub>Built for the Scaler x Wispr Flow hackathon "India Runs on Voice", theme Healthcare access</sub>
 
 </div>
