@@ -280,39 +280,30 @@ All numbers are from live runs of the built app, December 2026.
 ## How it works and what it depends on
 
 ```mermaid
-flowchart LR
-    W["Doctor's browser<br>web card"]
-    P["Patient's browser<br>spoken card by QR"]
-    M["Phone app<br>one voice button"]
-    G["Guardian's phone"]
-
-    subgraph S["FastAPI service"]
-        R["Web card API<br>rule-based reader"]
-        Q["Pending question<br>answered first"]
-        RU["Rules and signals"]
-        AI["One AI answer<br>action and fact ids"]
-        V["Verifier<br>checks every field"]
-        F["Fixed sentences<br>and vetted facts"]
-        SW["Sweeper<br>missed doses, low stock"]
-        DB[("Postgres or SQLite")]
+flowchart TB
+    subgraph C["Phones and browsers"]
+        direction LR
+        W["Doctor's browser<br>web card"] ~~~ P["Patient's browser<br>spoken card"] ~~~ M["Phone app<br>one voice button"] ~~~ G["Guardian's phone<br>alerts"]
     end
-
-    SV["Sarvam<br>speech, voices, translation"]
-    OR["OpenRouter<br>Claude Haiku 5.5, Gemini"]
-    EX["Expo push"]
-
-    W --> R
-    R --> P
-    M --> Q --> RU --> AI --> V --> F --> M
-    RU -->|urgent and simple| F
-    R --> DB
-    F --> DB
-    SW --> DB
-    SW --> EX --> G
-    F -->|urgent words| EX
-    M -.->|audio| SV
-    AI -.->|model call| OR
-    F -.->|voice| SV
+    subgraph S["One FastAPI service"]
+        direction TB
+        subgraph T["Voice turn"]
+            direction LR
+            RU["Pending question,<br>then rules"] --> AI["One AI answer:<br>action, fact ids"] --> V["Code checks<br>every field"] --> F["Fixed sentences,<br>vetted facts"]
+        end
+        subgraph B["Cards, records and alerts"]
+            direction LR
+            R["Rule-based reader<br>for the web card"] --> DB[("Postgres<br>or SQLite")]
+            DB --> SW["Sweeper: missed<br>doses, low stock"]
+        end
+        T --> B
+    end
+    subgraph X["Outside services, all optional"]
+        direction LR
+        SV["Sarvam<br>speech, voices"] ~~~ OR["OpenRouter<br>Claude, Gemini"] ~~~ EX["Expo<br>push alerts"]
+    end
+    C <--> S
+    S -.-> X
 
     classDef client fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#0f172a
     classDef core fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#0f172a
@@ -320,13 +311,13 @@ flowchart LR
     classDef data fill:#e5e7eb,stroke:#374151,stroke-width:2px,color:#0f172a
     classDef ext fill:#fce7f3,stroke:#be185d,stroke-width:2px,color:#0f172a
     class W,P,M,G client
-    class R,Q,RU,V,F,SW core
+    class RU,V,F,R,SW core
     class AI ai
     class DB data
     class SV,OR,EX ext
 ```
 
-Every outside service (dotted lines and push) is optional: without keys the phone's own speech and voices, the rules router and canned photo results keep the app working.
+The full diagram, with every connection, is in the [technical design](docs/architecture/technical-design.md). Every outside service is optional: without keys the phone's own speech and voices, the rules router and canned photo results keep the app working.
 
 - **Backend:** Python, FastAPI. Cards and voice app data are stored in Postgres when `DATABASE_URL` is set, otherwise in a local SQLite file.
 - **Web card:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
