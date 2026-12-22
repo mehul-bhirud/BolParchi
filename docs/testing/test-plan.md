@@ -74,15 +74,26 @@ Run all automated tests with `pytest` from the repository root.
 
 ### 2.5 Keyed paths
 
-Tested only with a fake client injected in place of the real one:
+Tested only with fake clients injected in place of the real ones (speech to text, agent model, photo reading, hosted voice, push):
 
-| Test | Expectation |
+| Test | Files |
 |---|---|
-| Model agrees with rules | No `readers_disagree` flag |
-| Model differs on one field | Rule value kept; alternative attached; flag raised on that field |
-| Model supplies a field rules left empty | Field stays empty; suggestion attached |
-| Model times out or returns invalid output | Rule result returned; no error |
-| Hosted speech succeeds twice for the same text | Second call served from cache |
+| Hosted voice: cache, daily character cap, fallback to the phone voice | `tests/test_tts.py` |
+| Speech to text: long audio in pieces, language detection, fallback to the device transcript | `tests/test_stt.py`, `tests/test_language.py` |
+| The one structured model answer and the checks on it | `tests/test_answer.py`, `tests/test_verify.py`, `tests/test_chatfilter.py` |
+| Photo reading and its fusion with the dictation | `tests/test_ocr_providers.py`, `tests/test_ocr_fixture.py`, `tests/test_fusion.py` |
+| Push delivery and the sweeper | `tests/test_push.py`, `tests/test_sweeper.py` |
+
+### 2.6 Phone app API and voice turns
+
+| Test | Files |
+|---|---|
+| Devices, pairing, medicines, today, alerts | `tests/test_api_v2.py`, `tests/test_store_v2.py` |
+| Rules router, yes and no, signals, memory | `tests/test_rules.py`, `tests/test_memory.py` |
+| Whole turns: questions, dose log, prescription flow, stock flow | `tests/test_turn_core.py`, `tests/test_turn_answer.py`, `tests/test_turn_flows.py`, `tests/test_turn_stock.py` |
+| Doses, schedule and stock maths | `tests/test_domain_*.py` |
+| Config-driven conversations | `tests/test_scenarios.py` with `tests/scenarios/*.json` |
+| Phone app logic and API contract | `mobile/scripts/logic-check.ts`, `mobile/scripts/contract-check.ts` |
 
 ## 3. Manual checks
 
@@ -108,10 +119,10 @@ Do these in Chrome on a desktop and on one Android phone.
 | C16 | View page source and network panel | No third-party requests; no personal data |
 | C17 | First visit: choose doctor; reload | Choice remembered; S1 shows doctor wording |
 | C18 | Doctor mode, Bengali chosen | "The patient will hear this" shows each Bengali line with English beside it |
+| C19 | Family mode: confirm with "said yes", then make another with "from memory" | Opening line and doctor-view label differ as specified; the unconfirmed card shows the amber band and speaks the caution first |
 | C20 | Print a three-medicine card on a black-and-white printer, or to PDF | One page; numbers and day strips clear; no buttons printed |
 | C21 | Private card: open the patient page, play it, print it, view page source | No medicine name anywhere |
 | C22 | Play here only | No QR code or short code on the hand-off screen; Play and Print work |
-| C19 | Family mode: confirm with "said yes", then make another with "from memory" | Opening line and doctor-view label differ as specified; the unconfirmed card shows the amber band and speaks the caution first |
 
 Record the outcome of C6 and C7 per device in `docs/architecture/decisions.md`. Voice availability is an unverified assumption of the design.
 

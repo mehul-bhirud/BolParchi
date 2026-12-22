@@ -2,6 +2,8 @@
 
 BolParchi ("the slip that speaks") turns a doctor's spoken prescription into a medicine card that speaks to the patient in their own language. The doctor says the medicines once, the app reads them back as a numbered card for confirmation, and the patient hears the card in Hindi, Marathi, Bengali or English. A phone app adds a voice assistant for elderly patients and a family view for the people who look after them: dose check-ins, stock tracking, and alerts when a dose is missed or a medicine is running out. No AI model ever says a medicine, a dose or a time; those come from fixed sentence patterns built by code.
 
+Start with the [project overview](overview.md): what it is, how it is built and why, in one read.
+
 ## Product
 
 | File | What it settles |
@@ -40,8 +42,8 @@ BolParchi ("the slip that speaks") turns a doctor's spoken prescription into a m
 
 | File | What it holds |
 |---|---|
-| [pitch/BolParchi_Pitch_Deck.pdf](pitch/BolParchi_Pitch_Deck.pdf) | The first pitch deck (PDF): problem, solution and the spoken card |
-| [pitch/BolParchi Round 1 Finale Pitch Deck.pptx](<pitch/BolParchi Round 1 Finale Pitch Deck.pptx>) | The latest pitch deck: market, competition, technical depth, risks |
+| [pitch/bolparchi-pitch-deck.pdf](pitch/bolparchi-pitch-deck.pdf) | The current pitch deck: market, competition, technical depth, risks |
+| [pitch/bolparchi-first-pitch-deck.pdf](pitch/bolparchi-first-pitch-deck.pdf) | The first pitch deck: problem, solution and the spoken card |
 
 ## Screenshots
 

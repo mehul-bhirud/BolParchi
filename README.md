@@ -1,15 +1,19 @@
 <div align="center">
 
-<img src="app/static/icons/logo.svg" width="88" alt="BolParchi logo">
+<img src="docs/assets/banner.png" width="100%" alt="BolParchi, the prescription that speaks. A torn slip reads Tab Pan 40, 1-0-0, AC, 10d. Below it is what the patient hears: one tablet, in the morning, on an empty stomach, for 10 days, in Hindi, Marathi, Bengali and English.">
 
 # BolParchi
 
-**The prescription that speaks.**<br>
-Said once by the doctor. Heard again at home, in the patient's own language, with the family in the loop.
+**A doctor says the medicines once. BolParchi makes them speak again at home, in the patient's own language, with the family in the loop.**
 
-[Finale pitch deck](docs/pitch/BolParchi%20Round%201%20Finale%20Pitch%20Deck.pptx) &nbsp;·&nbsp; [First pitch deck (PDF)](docs/pitch/BolParchi_Pitch_Deck.pdf) &nbsp;·&nbsp; [Run it locally](#run-it-in-one-command)
+![Languages: Hindi, Marathi, Bengali, English](https://img.shields.io/badge/speaks-Hindi%20%7C%20Marathi%20%7C%20Bengali%20%7C%20English-0f5b45?style=flat-square)
+![Backend: Python and FastAPI](https://img.shields.io/badge/backend-Python%20%2B%20FastAPI-0f5b45?style=flat-square)
+![Phone app: Expo and React Native](https://img.shields.io/badge/phone%20app-Expo%20%2B%20React%20Native-0f5b45?style=flat-square)
+![Tests: 999 passing](https://img.shields.io/badge/tests-999%20passing-f2a516?style=flat-square)
 
-[Docs index](docs/README.md) &nbsp;·&nbsp; [Product brief](docs/product/product-brief.md) &nbsp;·&nbsp; [Technical design](docs/architecture/technical-design.md) &nbsp;·&nbsp; [Voice app](docs/architecture/voice-app.md) &nbsp;·&nbsp; [AI assistant](docs/architecture/ai-assistant.md) &nbsp;·&nbsp; [Decisions](docs/architecture/decisions.md) &nbsp;·&nbsp; [API](docs/api/openapi.yaml) &nbsp;·&nbsp; [Test plan](docs/testing/test-plan.md)
+[The problem](#the-problem) &nbsp;|&nbsp; [What it does](#what-bolparchi-does) &nbsp;|&nbsp; [See it](#see-it) &nbsp;|&nbsp; [How the AI works](#how-the-ai-works) &nbsp;|&nbsp; [Why it is different](#why-it-is-different) &nbsp;|&nbsp; [Results](#measured-results) &nbsp;|&nbsp; [Run it](#run-it-in-one-command)
+
+[Overview](docs/overview.md) &nbsp;|&nbsp; [All docs](docs/README.md) &nbsp;|&nbsp; [Technical design](docs/architecture/technical-design.md) &nbsp;|&nbsp; [Decisions](docs/architecture/decisions.md) &nbsp;|&nbsp; [Pitch deck](docs/pitch/bolparchi-pitch-deck.pdf) &nbsp;|&nbsp; [First pitch deck](docs/pitch/bolparchi-first-pitch-deck.pdf)
 
 <sub>Built for the Scaler x Wispr Flow hackathon "India Runs on Voice", theme Healthcare access</sub>
 
@@ -35,26 +39,30 @@ Said once by the doctor. Heard again at home, in the patient's own language, wit
 
 ## The problem
 
-In the clinic the instruction is said once. At home it is gone. The numbers behind that, all from published studies (sources and caveats below the grid):
+In the clinic the instruction is said once. At home it is gone. The slip can be perfectly readable and still not be understood:
+
+<img src="docs/assets/gap.png" width="100%" alt="Two charts of 100 tablets. 96 of 100 prescriptions could be read. 40 of 100 patients understood how often to take the medicine. One public hospital in Kolkata, 380 patients and caregivers of all ages, Indian Journal of Pharmacology, 2025.">
+
+The people it hits hardest, all from published studies (sources and caveats below the grid):
 
 <table>
   <tr>
-    <td align="center" width="25%"><h2>15 crore</h2>Indians were <b>60 or older</b> in 2022. About 35 crore by 2050.</td>
-    <td align="center" width="25%"><h2>1 in 2</h2>older patients in hospital studies take <b>5 to 9 medicines</b> at once.</td>
-    <td align="center" width="25%"><h2>64%</h2>of 310 patients aged 60+ at one North India hospital said they <b>forget doses</b>.</td>
-    <td align="center" width="25%"><h2>56.5%</h2>of Indians aged 60+ <b>never went to school</b>.</td>
+    <td align="center" valign="top" width="25%"><h3>15 crore</h3>Indians were <b>60 or older</b> in 2022. About 35 crore by 2050.</td>
+    <td align="center" valign="top" width="25%"><h3>1 in 2</h3>older patients in hospital studies take <b>5 to 9 medicines</b> at once.</td>
+    <td align="center" valign="top" width="25%"><h3>64%</h3>of 310 patients aged 60+ at one North India hospital said they <b>forget doses</b>.</td>
+    <td align="center" valign="top" width="25%"><h3>56.5%</h3>of Indians aged 60+ <b>never went to school</b>.</td>
   </tr>
   <tr>
-    <td align="center"><h2>96% vs 40%</h2>of prescriptions were legible, yet only 40% of patients understood how often to take them (one Kolkata hospital).</td>
-    <td align="center"><h2>1 in 4</h2>patients at a rural Puducherry health centre left <b>without knowing the correct dose</b>. Dispensing took about 20 seconds.</td>
-    <td align="center"><h2>16%</h2>of patients in a Mumbai hospital study got <b>any</b> medicine information from the doctor.</td>
-    <td align="center"><h2>1 in 3</h2>older Indians have <b>no child living at home</b> (31.7%).</td>
+    <td align="center" valign="top"><h3>1 in 10</h3>Indians speaks <b>any English</b>. The slip is written in it.</td>
+    <td align="center" valign="top"><h3>1 in 4</h3>patients at a rural Puducherry health centre left <b>without knowing the correct dose</b>. Dispensing took about 20 seconds.</td>
+    <td align="center" valign="top"><h3>16%</h3>of patients in a Mumbai hospital study got <b>any</b> medicine information from the doctor.</td>
+    <td align="center" valign="top"><h3>1 in 3</h3>older Indians have <b>no child living at home</b> (31.7%).</td>
   </tr>
 </table>
 
 In their own words, from published studies and news (not our interviews): a 75-year-old patient on oral medicines in Tamil Nadu said "None of my family members live with me now" (Cureus, 2024). A neurologist at Apollo Hospital, Hyderabad said patients who do not understand their prescriptions may skip doses (The South First, 2025).
 
-<sub>Sources: UNFPA India Ageing Report 2023 (population, 2022); Frontiers in Pharmacology 2021 meta-analysis of 21 studies (5 to 9 medicines; mostly hospital studies); North India geriatric hospital study, PMC6967230, 2019 (64%, one hospital, a "sometimes forget" question, not national); LASI Wave 1, IIPS, fieldwork 2017 to 18 (schooling, living arrangements); Indian Journal of Pharmacology 2025, Kolkata public hospital (96% and 40%, patients of all ages and their caregivers, not only older patients); rural Puducherry health centre, n = 1,200 (published 2024); KEM Hospital Mumbai, n = 145 (2019); the two quotes are from Cureus 2024 and The South First 2025. These are mostly single-hospital exit interviews. How much patients understand at home days later has not been measured.</sub>
+<sub>Sources: UNFPA India Ageing Report 2023 (population, 2022); Frontiers in Pharmacology 2021 meta-analysis of 21 studies (5 to 9 medicines; mostly hospital studies); North India geriatric hospital study, PMC6967230, 2019 (64%, one hospital, a "sometimes forget" question, not national); LASI Wave 1, IIPS, fieldwork 2017 to 18 (schooling, living arrangements); Indian Journal of Pharmacology 2025, Kolkata public hospital (96% and 40%, patients of all ages and their caregivers, not only older patients); rural Puducherry health centre, n = 1,200 (published 2024); Census 2011 (English speakers); KEM Hospital Mumbai, n = 145 (2019); the two quotes are from Cureus 2024 and The South First 2025. These are mostly single-hospital exit interviews. How much patients understand at home days later has not been measured.</sub>
 
 ## Who it is for
 
@@ -67,9 +75,9 @@ In their own words, from published studies and news (not our interviews): a 75-y
 | Indians aged 60+ on long-term medicines | **5 to 11 crore** | 14.9 crore aged 60+ (2022) times 35% (diagnosed cardiovascular disease) to 75% (a MoHFW press figure) |
 | In our four languages, seeing private doctors | **1.1 to 2.5 crore** | The step above times 58.5% (four-language share), 59.2% (sought outpatient care in the past year) and 63.3% (went private) |
 
-The doctor is the door: 63% of older Indians used a private clinic or hospital for their last outpatient visit (LASI Wave 1, 2017 to 18). Government outpatient departments, where a doctor has about two minutes per patient, are not the first target.
+63% of older Indians used a private clinic or hospital for their last outpatient visit (LASI Wave 1, 2017 to 18).
 
-- **Speakers:** private GPs and small clinics first, where a consultation runs longer than in government outpatient departments (about 8 minutes in one Tamil Nadu private-clinic study). Then family caregivers with a smartphone. Later, charitable and migrant clinics.
+- **Speakers:** doctors in private and small clinics, and family caregivers with a smartphone.
 - **Listeners:** elderly patients on several medicines, patients who cannot read the slip, and migrants treated in a language they do not speak (for example 12 lakh registered migrant workers in Tamil Nadu alone, Tamil Nadu labour registry figures as reported, Nov 2025).
 - **Guardians:** the family member on another phone.
 
@@ -84,10 +92,10 @@ flowchart LR
     C --> D["Spoken card<br>QR or 6-digit code"]
     D --> E["Patient phone app<br>one voice button"]
     E --> F["Reminders, dose log,<br>medicine questions"]
-    F --> G["Guardian on<br>another phone"]
+    F -. "missed dose" .-> G["Guardian on<br>another phone"]
     E --> H["Stock at home<br>by voice or pack photo"]
-    H --> G
-    G -. "missed dose, low stock,<br>urgent words" .-> E
+    H -. "low stock" .-> G
+    E -. "urgent words" .-> G
 
     classDef doctor fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#0f172a
     classDef check fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#0f172a
@@ -106,23 +114,23 @@ flowchart LR
 | **3** | **Hand over** | The phone speaks the card aloud. A QR code or 6-digit code gives the patient the same card to replay at home and share with family. |
 | **4** | **Live with it** | In the phone app the patient asks what is due, logs doses, asks about a medicine, and stock is tracked so nothing runs out unnoticed. The guardian hears about trouble early. |
 
+<img src="docs/assets/web-card.png" width="100%" alt="Four views of the web card. Check: the doctor's words become rows and gaps are marked. Hand over: a QR code or a 6-digit code. Hear it: the patient plays all medicines or one at a time, in Bengali. No phone: a printed picture slip with a QR code.">
+
 ### One sentence in, one card out
 
 > **The doctor says:** *"Pan 40 ek goli subah khali pet 10 din."*
 >
-> **The patient hears, in Hindi:** दवा नंबर दो: Pan 40। एक गोली, सुबह। खाली पेट। 10 दिन तक।
+> **The patient hears, in Hindi:** दवा नंबर एक: Pan 40। एक गोली, सुबह। खाली पेट। 10 दिन तक।
 >
 > **The patient sees:** a numbered card with a sun-to-moon day strip, the food rule and the number of days, readable without reading.
 
 ## See it
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/mobile/home.png" width="240" alt="Phone app home screen with the next-dose card, period chips and the Speak button"><br><sub><b>Home.</b> The next dose in large type, the other periods as chips, one big Speak button.</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/mobile/assistant.png" width="240" alt="Chat where the app answers what Pan 40 is for and says no stock was added yet"><br><sub><b>Ask anything.</b> Medicine answers come from vetted facts; stock it does not know is never guessed.</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/mobile/stock-readback.png" width="240" alt="Add-stock flow reading back Pan 40: add 30 and asking for a yes or no"><br><sub><b>Spoken yes.</b> Stock by voice or pack photos, read back and saved only on a yes.</sub></td>
-  </tr>
-</table>
+<img src="docs/assets/phone-app.png" width="100%" alt="Three phone app screens. The first shows the next dose, the other periods and one Speak button. The second answers what Pan 40 is for and says no stock was added yet. The third reads back Pan 40, add 30, and asks for a yes or no.">
+
+- **Home.** The next dose in large type, the other periods as chips, one big Speak button.
+- **Ask anything.** Medicine answers come from vetted facts. Stock it does not know is never guessed.
+- **Spoken yes.** Stock is added by voice or pack photos, read back, and saved only on a yes.
 
 ## The voice app
 
@@ -172,6 +180,9 @@ What happens on one press of the voice button:
 
 **Vetted drug facts.** A table (`app/data/drug_facts.json`) covers 32 generic medicines, including the tricky ones (methotrexate once a week, levothyroxine on an empty stomach). Each medicine has six fields: uses, how to take, missed dose, side effects, "see a doctor now if", and what to avoid. Each fact has a **fact id** (a stable name such as `metformin.missed_dose`), one short sentence paraphrased in our own words, a source link and a checked date. Sources are NHS Medicines A to Z (UK Open Government Licence) and DailyMed (US National Library of Medicine, public domain); manufacturer leaflets only cross-check. Sarvam Translate turned each fact into Hindi, Marathi and Bengali once, at build time (561 translations, 71.62 rupees), so the AI never translates live. Each translation is marked "machine translated, not reviewed" until a native speaker checks it.
 
+<details>
+<summary><b>More: unanswered questions, language switching, memory and signals</b></summary>
+
 **Ask the doctor.** A clinical question the table does not cover gets a fixed "please ask your doctor" line and an offer to tell the family. The AI can choose a fact, never add one.
 
 **Language.** Sarvam detects the spoken language, and typed text is detected by its script. A stability guard stops one stray word from flipping the language: it switches only when confident (probability 0.9 or more with at least three words) or after the same language twice in a row, never on one-word answers like "OK".
@@ -179,6 +190,8 @@ What happens on one press of the voice button:
 **Memory.** The last 6 turns are kept per device and expire after 30 minutes, so "and the evening one?" works. A question asked while the app waits for a yes or no is answered, then the pending question is asked again.
 
 **Strong and weak signals.** The rules layer reads the transcript for signals. A **strong signal** is a clear match, such as an exact intent phrase or an urgent word. A **weak signal** is a hint, such as a medicine name, a time word, a negation, a correction or a question word. A strong signal with no conflicting weak signal gets a rules-only answer. Everything else goes to the AI with the signals attached.
+
+</details>
 
 Details: [`docs/architecture/voice-app.md`](docs/architecture/voice-app.md), [`docs/architecture/ai-assistant.md`](docs/architecture/ai-assistant.md) and [`docs/architecture/patient-messages.md`](docs/architecture/patient-messages.md).
 
@@ -191,6 +204,7 @@ Details: [`docs/architecture/voice-app.md`](docs/architecture/voice-app.md), [`d
 | Tata 1mg, Eka Care (10M+ installs each) | No | No (text reminders) | No | No (text reminders the patient sets up; photo upload) |
 | Alexa, Gemini | Yes | Hindi and more | No family alert in India | No link to the prescription |
 | Emoha (from ₹1,999 a month) | Yes | Yes | Yes | No |
+| TextMyPill | No (WhatsApp text) | Hindi and Marathi, as text | Yes, on WhatsApp | From a photo of the prescription |
 | GoDavaii, KnowUrMedicine | Yes | Yes | No | From a pack or a photo |
 | **BolParchi** | **Yes** | **Hindi, Marathi, Bengali, English** | **Yes** | **Yes** |
 
@@ -203,7 +217,7 @@ Other voice and medicine apps exist, and we do not claim nobody speaks medicine 
 - **Stock at home**, so alerts use real counts.
 - **No-guess safety**: fixed sentences, vetted facts, a spoken yes before anything saves.
 
-**Honest moat.** It is not the technology: a large app such as Tata 1mg could add Hindi voice quickly, and doctor-voice capture already exists in clinic software. Our moat is distribution through doctors (the way in for older patients), the family in every loop, and an assistant that never guesses.
+Hindi voice on its own is not new. What matters is whose words it speaks, who else hears about trouble, and that it never guesses.
 
 ## Safety by design
 
@@ -315,7 +329,7 @@ Every outside service (dotted lines and push) is optional: without keys the phon
 - **Backend:** Python, FastAPI. Cards and voice app data are stored in Postgres when `DATABASE_URL` is set, otherwise in a local SQLite file.
 - **Web card:** plain HTML, CSS and JavaScript. No build step, no CDN, strict Content Security Policy.
 - **Phone app:** Expo (React Native) in `mobile/`, talking to the `/api/v2` API.
-- **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 37-brand drug list (`app/data/drugs.csv`).
+- **Reader:** rule-based (`app/reader.py`, `app/vocab.py`), with a 38-brand drug list (`app/data/drugs.csv`).
 - **Speech:** natural Indian voices from Sarvam (Bulbul v3) when a key is set. Each line is made once and cached, so a repeated sentence costs nothing. Without a key, the phone's own voices speak.
 - **Agent and photos:** Claude Haiku 5.5 reads what the patient says and Gemini 4 Hydrogen reads photos, both through OpenRouter (`AGENT_MODEL`, `OCR_MODEL`).
 
@@ -349,17 +363,13 @@ Sarvam voice cost is about ₹3 per 1,000 characters. Each line is made once, th
 - **Are the sentences right?** Hindi, Marathi and Bengali sentences and fact translations await native-speaker review. Bengali is marked "not yet reviewed" in the app.
 - **Does it change behaviour?** In 22 Indian trials (Front Public Health 2023), reminders alone had unclear effects; education plus follow-up worked. We bring the doctor's own words and a known family member, not reminders alone, but this is untested.
 - **Is it a medical device?** Whether CDSCO (India's drug and device regulator) counts it as one is an open question. We relay what the doctor said and never prescribe or counsel.
-- **How many will adopt it?** The adoption figures below are our assumptions, to test in a pilot.
 
-## Launch plan and adoption estimate
+## What comes next
 
-1. **First users.** Three to five private clinic doctors near us, reached in person, plus our own families using family mode.
-2. **What we measure.** Seconds per card; self-check answers on dose, timing, duration and food; replays and family shares per card; doses logged and alerts raised in the phone app.
-3. **Then grow.** Charitable and migrant clinics, then partnership with the clinic software doctors already use. Patients never pay.
+1. **Make it safe to use.** Native speakers review the Hindi, Marathi and Bengali. A pharmacist checks the drug list and facts. A new language is added only after a native speaker reviews its sentences.
+2. **Pilot it with a few clinics.** We measure seconds per card, self-check answers on dose, timing, duration and food, replays and family shares per card, and doses logged and alerts raised in the phone app.
 
-Paid for by a small clinic subscription, health missions, CSR funds and NGOs. A new language is added only after a native speaker reviews its sentences.
-
-**Adoption, our estimate.** Per clinic: 25 patients a day, 20% over 60, about 4 visits a year, the app used for half of those, and 25% opting in gives about 47 patients a year, of whom about 37 are still active at 3 months. At 1,000 clinics that is about 47,000 patients a year, or about 94,000 if the doctor uses it for every older patient. These are our assumptions, to test in the pilot.
+**Patients never pay.**
 
 ## Run it in one command
 
@@ -399,6 +409,9 @@ Say each medicine in this order: name and strength, how much, when, food, days.
 
 Optional settings are listed in [`.env.example`](.env.example). Set `PUBLIC_BASE_URL` (and `TRUSTED_PROXY=1`) when hosting, so QR codes point to the public address.
 
+<details>
+<summary><b>Run the phone app (backend, Android, iOS, real phone)</b></summary>
+
 ### Run the backend for the phone app
 
 ```
@@ -407,7 +420,7 @@ python -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-`--host 0.0.0.0` lets a phone on the same Wi-Fi reach it.
+On Windows use `.venv\Scripts\python`. `--host 0.0.0.0` lets a phone on the same Wi-Fi reach it.
 
 | Variable | What it turns on |
 |---|---|
@@ -415,22 +428,20 @@ python -m venv .venv
 | `SARVAM_API_KEY` | Hosted speech to text and Indian voices |
 | `RUN_SWEEPER=1`, `SWEEP_SECRET` | Missed-dose and low-stock alerts. The **sweeper** is the job that checks doses and stock every few minutes; it runs inside the server, or you call its endpoint on a schedule |
 
-With **no keys at all** the app still works: the phone's own speech recognition and voice, a keyword router for what the patient says, and canned photo results. For a demo with no key, set `OCR_FIXTURE_DEFAULT=1` so any photo reads as a sample prescription or pack. Leave it off otherwise, or a real photo gets a canned answer.
+With **no keys at all** the app still works: the phone's own speech recognition and voice, a keyword router for what the patient says, and canned photo results. To try the photo step with no key, set `OCR_FIXTURE_DEFAULT=1` so any photo reads as a sample prescription or pack. Leave it off otherwise, or a real photo gets a canned answer.
 
 ### Run the app on Android
 
-The app is a development build (your own copy of the app with the Expo dev tools inside, not Expo Go). It needs Node 22.18 or newer (the mobile check scripts run `.ts` files directly; older 22.x needs `--experimental-strip-types`).
+The app is a development build (your own copy of the app with the Expo dev tools inside, not Expo Go). It needs Node 22.18 or newer (the mobile check scripts run `.ts` files directly; older 22.x needs `--experimental-strip-types`). Point `JAVA_HOME` at a JDK 17 and `ANDROID_HOME` at your Android SDK first.
 
 ```
 cd mobile
 npm install
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-export ANDROID_HOME=~/Library/Android/sdk
 npx expo run:android
 npx expo start --dev-client
 ```
 
-The first command builds and installs the app on an emulator or a connected phone. The last starts the dev server the app loads from. The Android emulator reaches the backend at `http://10.0.2.2:8000` without any setting.
+`run:android` builds and installs the app on an emulator or a connected phone. `start` runs the dev server the app loads from. The Android emulator reaches the backend at `http://10.0.2.2:8000` without any setting.
 
 ### Run the app on iOS
 
@@ -447,6 +458,8 @@ The simulator reaches the backend at `http://localhost:8000`. Push notifications
 1. Install the development build once (the Android or iOS command above, with the phone connected).
 2. Start the dev server and scan its QR code with the phone.
 3. In the app, open **Settings** and set the server address to the laptop's address on your Wi-Fi, for example `http://192.168.1.20:8000`. The phone and laptop must be on the same network.
+
+</details>
 
 <details>
 <summary><b>Deploy on Vercel + Neon (free, no sleep)</b></summary>
@@ -476,7 +489,7 @@ Free limits: the service sleeps after 15 minutes idle and takes about a minute t
 
 - The medicine name must come first in each sentence of a web dictation. Only the word lists in `app/vocab.py` are understood. Input is Hindi, Hinglish or English.
 - Device voices vary. Many desktop browsers have no Marathi or Bengali voice; the card then stays readable and printable.
-- The bundled drug list (37 brands) and the vetted facts table (32 generics) were written for the prototype and must be checked against product labels and by a pharmacist before real use.
+- The bundled drug list (38 brands) and the vetted facts table (32 generics) were written for the prototype and must be checked against product labels and by a pharmacist before real use.
 - Machine-translated facts and sentences await native-speaker review.
 - Push notifications on a real iPhone need a paid Apple developer account.
 - Not tested with real doctors or patients yet.
@@ -502,14 +515,19 @@ python -m venv .venv
 | `mobile/` | Expo phone app |
 | `tests/` | Automated tests |
 | `scripts/` | One-off tools, such as the fact translation script |
+| `docs/overview.md` | What BolParchi is, how it is built and why, in one read |
 | `docs/product/` | Product brief, UX spec, language templates |
 | `docs/architecture/` | Technical design, voice app, AI assistant, decisions, interfaces |
 | `docs/testing/` | Test plan and manual checks |
 | `docs/api/` | OpenAPI contract |
 | `docs/pitch/` | Pitch decks |
-| `docs/screenshots/` | App screenshots |
+| `docs/screenshots/`, `docs/assets/` | App screenshots, README images |
 
 Start with [`docs/README.md`](docs/README.md).
+
+## License
+
+Copyright 2026 Mehul Bhirud and Dashank Doshi. The code is public to read and to try on your own machine; any other use needs permission. See [`LICENSE`](LICENSE).
 
 <div align="center">
 <br>

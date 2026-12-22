@@ -120,7 +120,7 @@ Mode is decided per feature at start-up from environment variables. There is no 
     ocr/               # prescription and pack photo reading
       __init__.py      # read_image(kind, bytes, mime)
       openrouter.py    # vision model through OpenRouter
-      fixture.py       # canned results for tests and key-free demos
+      fixture.py       # canned results for tests and runs with no key
       fusion.py        # merges dictation with the photo, keeps conflicts
       prompts.py, schemas.py, errors.py
     domain/            # pure rules, no storage and no clock reads
@@ -164,8 +164,8 @@ Mode is decided per feature at start-up from environment variables. There is no 
     architecture/      # technical-design, voice-app, decisions, ai-assistant, module-interfaces, patient-messages, reader-spec, seed-data
     product/           # product-brief, ux-spec, language-templates
     testing/           # test-plan, manual-checks
-    screenshots/       # web/
-    pitch/             # pitch deck files
+    screenshots/       # web/, mobile/
+    pitch/             # pitch decks (PDF)
 ```
 
 ## 4. Data model
@@ -298,7 +298,7 @@ Rule for `POST /api/preview`: each line's `text` and `english` are produced by c
 3. Run the rule-based reader on each segment to produce an item and a list of unused words.
 4. Match the name against the drug list.
 5. Raise flags.
-6. Keyed mode only: send the same text to the language model with a strict output schema matching section 4.1. Compare field by field with the rule result. Where they differ, keep the rule value, attach the model value as an alternative and raise `readers_disagree` for that field. Where the rule value is empty and the model has one, show the model value as a suggestion that the speaker must accept by tapping; it is not filled in silently.
+6. Keyed mode only (designed, not built; D18): send the same text to the language model with a strict output schema matching section 4.1. Compare field by field with the rule result. Where they differ, keep the rule value, attach the model value as an alternative and raise `readers_disagree` for that field. Where the rule value is empty and the model has one, show the model value as a suggestion that the speaker must accept by tapping; it is not filled in silently.
 7. Return items, unused words and reader mode.
 
 The model is given this instruction in substance: copy only what is present in the text; leave any field not stated empty; never infer a dose, frequency or duration; return nothing outside the schema. A model failure, timeout over 6 seconds or invalid output falls back to the rule result with no error shown beyond a small note.
@@ -345,7 +345,7 @@ The model is given this instruction in substance: copy only what is present in t
 | `DATA_DIR` | `/data` | Folder for the SQLite file |
 | `PUBLIC_BASE_URL` | empty | Base URL used in QR codes. When empty, use the scheme and host of the incoming request |
 | `OPENROUTER_API_KEY` | empty | Turns on the phone app's AI answer and photo reading (not used by the web card reader, which is rule-based) |
-| `OPENROUTER_BASE_URL`, `AGENT_MODEL`, `OCR_MODEL`, `OCR_PROVIDER`, `OCR_FIXTURE_DEFAULT` | see `.env.example` | Phone app model names (`AGENT_MODEL` is the answer model), provider choice and the demo-only photo fallback |
+| `OPENROUTER_BASE_URL`, `AGENT_MODEL`, `OCR_MODEL`, `OCR_PROVIDER`, `OCR_FIXTURE_DEFAULT` | see `.env.example` | Phone app model names (`AGENT_MODEL` is the answer model), provider choice and the sample-photo fallback for runs with no key |
 | `SWEEP_SECRET`, `RUN_SWEEPER`, `SWEEP_INTERVAL_S`, `MISSED_ALERT_THRESHOLD`, `LOW_STOCK_DAYS` | see `.env.example` | Phone app guardian alerts |
 | `SARVAM_API_KEY` | empty | Enables hosted voices |
 | `CLINIC_NAME` | empty | Optional name shown on the doctor view of cards entered at the clinic |
@@ -390,7 +390,7 @@ The model is given this instruction in substance: copy only what is present in t
 | Patient page first load on a slow phone connection | Under 150 KB total, usable within 3 seconds |
 | Start of browser speech after tapping Play | Under 1 second |
 
-## 15. The v2 phone app (added 12 December)
+## 15. The v2 phone app
 
 Everything above describes the web card, which is unchanged. The phone app in `mobile/` talks to the same FastAPI process under `/api/v2`. Full design: `docs/architecture/voice-app.md`. Contract: `docs/api/openapi.yaml`. Decisions: `docs/architecture/decisions.md` D19 onward.
 
@@ -404,7 +404,7 @@ Everything above describes the web card, which is unchanged. The phone app in `m
 
 **Providers.** Speech to text: Sarvam. Voice out: Sarvam Bulbul, cached per line, with the phone voice as fallback. Answer model and photo reading: OpenRouter. Push: Expo. Each has a fake in tests.
 
-**No-key mode.** With no keys the whole app still works: device speech recognition, the keyword router, the fixture photo reader (canned results from `app/fixtures/ocr`, searched first, then `tests/fixtures/ocr`; `OCR_FIXTURE_DEFAULT=1` makes any unknown photo read as a sample, for demos only) and phone voices. Each keyed feature turns on by itself when its key is set.
+**No-key mode.** With no keys the whole app still works: device speech recognition, the keyword router, the fixture photo reader (canned results from `app/fixtures/ocr`, searched first, then `tests/fixtures/ocr`; `OCR_FIXTURE_DEFAULT=1` makes any unknown photo read as a sample, only for trying the app with no key) and phone voices. Each keyed feature turns on by itself when its key is set.
 
 **Guided questions (D62).** After the photo step, `rx_questions.next_question` asks for each empty field (name, amount, times, food, days) once, in the `rx_missing` pending inside the locked flow; answers only fill gaps (`rx_questions.fill_gaps`), then the list is read back with strengths and confirmed.
 

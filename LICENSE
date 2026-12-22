@@ -1,0 +1,26 @@
+Copyright (c) 2026 Mehul Bhirud and Dashank Doshi. All rights reserved.
+
+This source code is public so that people can read it and learn from it.
+
+You may view it, and run it on your own machine to evaluate it. Any other use,
+including copying it into another project, distributing it, hosting it for
+others or using it commercially, needs written permission from the copyright
+holders.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IT IS A PROTOTYPE. IT IS NOT A MEDICAL DEVICE, IT DOES NOT GIVE MEDICAL
+ADVICE, AND IT MUST NOT BE USED FOR REAL PATIENTS. IN NO EVENT SHALL THE
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE SOFTWARE OR ITS USE.
+
+Third-party material keeps its own license and is not covered by the notice
+above:
+
+- Baloo 2 font (app/static/fonts/): SIL Open Font License 1.1, see
+  app/static/fonts/OFL.txt.
+- Drug facts (app/data/drug_facts.json): paraphrased from NHS Medicines A to Z
+  and DailyMed. Contains public sector information licensed under the Open
+  Government Licence v3.0. DailyMed is published by the US National Library of
+  Medicine.
+- Packages listed in requirements.txt and mobile/package.json, and the patch in
+  mobile/patches/: their own licenses.

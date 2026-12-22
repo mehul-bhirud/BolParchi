@@ -8,7 +8,6 @@
 *.db
 __pycache__
 .pytest_cache
-/reports
-/research_notes
+/private
 /tests
 /docs

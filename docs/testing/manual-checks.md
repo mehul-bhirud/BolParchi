@@ -31,8 +31,8 @@ Things the automated tests and the layout checker cannot cover. Do them on a rea
 | # | Test | Why |
 |---|---|---|
 | C1 | A fluent Hindi, Marathi and Bengali speaker reads every line in `app/patterns/*.json` | All non-English text is a draft |
-| C2 | Check the 37 rows in `app/data/drugs.csv` against real labels | The generic names shown to the next doctor must be right |
-| C3 | Two or three real people try it (a doctor if possible, and an older relative as the listener) | Real use is unproven; even 3 users give a quote and a number |
+| C2 | Check the 38 rows in `app/data/drugs.csv` against real labels | The generic names shown to the next doctor must be right |
+| C3 | Two or three real people try it (a doctor if possible, and an older relative as the listener) | Real use is unproven; a few people already show what confuses a first-time user |
 | C4 | Time a real card from first word to Confirm | The product claim is about 15 to 20 seconds added; replace it with the measured number |
 
 ## D. Release

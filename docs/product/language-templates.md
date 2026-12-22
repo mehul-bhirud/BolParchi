@@ -6,8 +6,8 @@ Every sentence a patient hears or reads is built from this file. No other source
 
 | Code | Language | Status | Shown to speaker as |
 |---|---|---|---|
-| `hi` | Hindi | Drafted here; **must be read by a fluent team member before release** | Reviewed, once checked |
-| `mr` | Marathi | Drafted here; **must be read by a fluent team member before release** | Reviewed, once checked |
+| `hi` | Hindi | Drafted here; **a fluent reader must check it before release** | Reviewed, once checked |
+| `mr` | Marathi | Drafted here; **a fluent reader must check it before release** | Reviewed, once checked |
 | `en` | English | Final | Reviewed |
 | `bn` | Bengali | Drafted here; no native review available | "Unreviewed" label on the language button |
 

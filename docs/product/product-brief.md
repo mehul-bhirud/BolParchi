@@ -34,7 +34,7 @@ The screens are the same. Three things differ:
 - At step 5 the caregiver chooses one of two buttons: "Doctor or chemist heard this and said yes", or "I wrote this from memory".
 - The card carries that choice as a visible label and as its spoken opening line.
 
-This is one flow with a setting, not a second product. The demo shows the doctor flow.
+This is one flow with a setting, not a second product.
 
 ## 4. How the card states its source
 
@@ -106,7 +106,6 @@ These hold for the web card. The phone app (section 9) lifts the three marked it
 | A12 | With a key missing, each keyed feature shows "key not set" and the flow still completes |
 | A13 | Before Confirm, every patient-language line is shown with its English equivalent, and both come from the same stored item |
 | A14 | A card made in family mode cannot be confirmed until one of the two source buttons is chosen; the spoken opening line and the doctor-view label match the choice |
-
 | A15 | The print view fits one page for up to six medicines, shows numbers, day strips, food and duration, and prints legibly in black and white |
 | A16 | A private card's patient page, audio, slip and API response contain no medicine name, no generic name and no dictated text; the server does not store them |
 | A17 | A "play here only" card has no QR code and no short code; it can still be played and printed from the doctor's device |
@@ -131,9 +130,9 @@ These are stored against the card only. No identity is attached.
 | Caregiver enters wrong details from memory | Labelled and spoken as unconfirmed. Not prevented |
 | Patient with no caregiver and no smartphone | Playback in the clinic, then a printed picture slip with numbers matching the strips. Pictures alone are weak without the spoken playback first. A call-in phone line is left for the full version |
 | Sensitive medicines on a shared phone | Private card and "play here only". Anyone holding both the strips and the phone can still work it out |
-| Existing clinic software adds the same feature | Possible, and not preventable. What is hard to copy quickly: reviewed sentence patterns per language, self-check data, and family mode, which needs no clinic software. Long-term route is to become the patient-understanding layer inside that software |
+| Existing clinic software adds the same feature | Possible, and not preventable. What is hard to copy quickly: reviewed sentence patterns per language, self-check data, and family mode, which needs no clinic software. |
 
-## 9. The phone app (added 12 December)
+## 9. The phone app
 
 The web card above still works as described. Beside it there is now a phone app (Expo, in `mobile/`) with one big voice button, for the days after the clinic visit.
 

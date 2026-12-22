@@ -1,6 +1,6 @@
 # BolParchi AI assistant with vetted drug facts: design
 
-Built: drug facts, signals and memory, and the AI answer mode (structured answer, verifier, renderer, ask the doctor and offer, pending interrupt; see D58 in `docs/architecture/decisions.md`). Still planned: language auto-detect.
+Built: drug facts, signals and memory, and the AI answer mode (structured answer, verifier, renderer, ask the doctor and offer, pending interrupt; see D58 in `docs/architecture/decisions.md`), and replies that follow the language the patient speaks (D59).
 
 ## Intent and why
 
@@ -8,7 +8,7 @@ The patient should be able to talk to BolParchi like a real assistant. Follow-up
 
 The aim: helpful like a chatbot, safe like a pharmacist's leaflet.
 
-Where we are today (built, on main):
+What is built:
 
 - One voice button. Speech to text comes from the phone recognizer or Sarvam.
 - A pending-question state machine (yes/no, dictation, photo) answers follow-up replies with no AI.
@@ -16,7 +16,7 @@ Where we are today (built, on main):
 - Replies are built only from fixed sentence patterns in four languages (en, hi, mr, bn), stored drug facts, and a short filtered free text spoken only beside a fact.
 - Photo reading, check-ins, urgent alerts to the guardian, stock tracking and missed-dose alerts all work.
 
-The gap that motivated this work (now closed by the built answer mode):
+The gaps this design closed:
 
 - The blind chat line once contradicted the facts ("Well done for taking it" when no dose was due). It is removed.
 - Any question outside the 12 tools got "Sorry, I did not understand". Questions now get a stored fact or an ask-the-doctor line.
@@ -41,7 +41,7 @@ Anti-goals (outcomes we refuse to ship):
 
 - An AI that sounds helpful but states a wrong dose.
 - Facts that drift from their source (every fact carries its source and checked date, and a fact is read from the store, never retyped by the AI).
-- A demo that burns the Sarvam budget (translation happens once at build time with a hard cap).
+- A translation bill that grows with use (translation happens once at build time with a hard cap).
 
 ## Approaches
 
@@ -53,7 +53,7 @@ Which knowledge the AI may use:
 
 Which language the facts are spoken in:
 
-- Translate once at build time with Sarvam Translate and store the result. Chosen. Demo runs cost nothing and the sentence is fixed and inspectable.
+- Translate once at build time with Sarvam Translate and store the result. Chosen. Speaking a stored fact needs no new translation, and the sentence is fixed and inspectable.
 - Live AI translation. Rejected: nobody can verify it before the patient hears it.
 - English only. Rejected: the patients speak Hindi, Marathi and Bengali.
 
@@ -117,19 +117,18 @@ Sources and licences:
 Sarvam translation (build time only):
 
 - Sarvam lists translation at 2 rupees per 1000 characters, and credits are counted in rupees.
-- Sarvam credit available: 80 rupees. The hard cap is 75 rupees, which is about 37,500 translated characters.
+- The hard cap is 75 rupees, which is about 37,500 translated characters.
 - Three target languages means the English source must stay under about 12,500 characters. We aim for under 12,000, about 375 per medicine across the 32 generics.
 - Request limits: 1000 characters per call for model `mayura:v1`, 2000 for `sarvam-translate:v1`. Endpoint: POST `https://api.sarvam.ai/translate`.
 - The build script counts characters before each call and stops at the cap. It skips facts that are already translated, so a rerun costs nothing.
 
-OpenRouter (live): one AI answer turn costs about 0.0003 dollars. A full demo of a few hundred turns stays at a few cents.
+OpenRouter (live): one AI answer turn costs about 0.0003 dollars, so 300 turns cost about 9 cents.
 
 ## Open points
 
 - `sarvam-translate:v1` was picked after one test call. The run cost 71.62 rupees.
-- Done: the facts are written and checked by an independent reviewer. Methotrexate weekly dosing and levothyroxine timing were checked. Stored fact text holds time words ("once a week"), so the verifier must not run the number-word filter on it.
+- Done: the facts are written and were checked in a second review pass. They still need a pharmacist's check before real use. Methotrexate weekly dosing and levothyroxine timing were checked. Stored fact text holds time words ("once a week"), so the verifier must not run the number-word filter on it.
 - Find a person who reads hi, mr and bn to review the translations. Until then the review status stays "machine translated, not reviewed" and the product says so.
 - Done: the guardian wording for the offer is "Shall I tell your family you have a question?". The "no" reply reuses "Nothing was saved.", which may want its own line.
 - Done: the live check ran 19 calls for about 0.005 dollars (D58).
 - Marathi and Bengali suffixed evening forms such as "संध्याकाळची" and "সন্ধ্যারটা" are not yet slot words, so a follow-up using them does not resolve the slot.
-- Language auto-detect is still planned and not built.

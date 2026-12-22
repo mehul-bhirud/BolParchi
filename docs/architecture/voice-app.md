@@ -39,7 +39,7 @@ Anti-goals (outcomes the design must make impossible):
 
 - Backend stays Python and FastAPI in `app/`, same SQLite or Postgres choice as today (`app/store.py`).
 - The patient is often elderly, speaks Hindi, Hinglish or English, and may be unsteady with a touch screen. Text must be large, the mic button must be the obvious control, and every answer must be spoken as well as shown.
-- Hosted voice (Sarvam Bulbul v3) has a daily character budget and terms that forbid sharing generated audio as files (DECISIONS D16). Push notifications never carry audio.
+- Hosted voice (Sarvam Bulbul v3) has a daily character budget and terms that forbid sharing generated audio as files (D16). Push notifications never carry audio.
 
 ## 5. Decisions and approaches considered
 
@@ -75,7 +75,7 @@ The product promise changes with this choice. Before: "No AI writes what the pat
 **Chosen: hosted for the prototype, behind one interface** so an on device model can replace it later without touching the callers. The interface is `read_image(kind, image_bytes, mime) -> dict` where `kind` is `prescription` or `pack`. Providers:
 
 - `openrouter`: every hosted model call goes through OpenRouter (`POST {OPENROUTER_BASE_URL}/chat/completions`, OpenAI compatible, bearer key). One user message holds the instruction text and one `image_url` part carrying the photo as a base64 data URL. `response_format` is `json_schema` with `strict` true and our schema, and `provider.require_parameters` is true so the request only reaches providers that honour it. The model is `OCR_MODEL`, default `google/gemini-4-hydrogen`; a different vision model is a config change. The schema stays inside the strict `json_schema` subset (types, enums, items, properties, required, anyOf, additionalProperties); no regex patterns. Calls use `httpx`; there is no Google or Anthropic SDK.
-- `fixture`: returns canned JSON found by image hash or file name, from `app/fixtures/ocr/` (inside the Docker image) and then `tests/fixtures/ocr/*.json`. Used in tests and in key free emulator demos. With `OCR_FIXTURE_DEFAULT=1` (demo only), an image that matches no fixture reads as the sample `demo_prescription.json` or `demo_pack.json`, so a phone or emulator camera photo still works without a key.
+- `fixture`: returns canned JSON found by image hash or file name, from `app/fixtures/ocr/` (inside the Docker image) and then `tests/fixtures/ocr/*.json`. Used in tests and on emulators with no keys. With `OCR_FIXTURE_DEFAULT=1` (off by default, only for trying the app with no key), an image that matches no fixture reads as the sample `demo_prescription.json` or `demo_pack.json`, so a phone or emulator camera photo still works without a key.
 
 `OCR_PROVIDER` is `auto`, `openrouter` or `fixture`. With `auto`: openrouter if `OPENROUTER_API_KEY` is set, else fixture. No fine tuning is done now; the reason is cost and the lack of labelled Indian slips. The photo is sent for reading and is not stored. Only the dictation audio is kept (as a recording, for the doctor's later review).
 
@@ -89,11 +89,11 @@ The product promise changes with this choice. Before: "No AI writes what the pat
 
 ### 5.5 Spoken yes for every state change
 
-A new regimen, added stock and a dose logged by answering a "did you take it?" question are each read back by a fixed pattern and need a spoken yes. Yes and no are recognised first by deterministic word lists in all four languages. If the answer is neither, or is both, the app asks again. Pending confirmations are stored on the server per patient and expire after 5 minutes. The "did you take it?" question for an unconfirmed dose is itself the readback, so a yes to it is the confirmation. A dose the patient volunteers ("I took the morning tablet") is read back as a question and needs a yes too, so there is one rule, not two (decision D24).
+A new regimen, added stock and a dose logged by answering a "did you take it?" question are each read back by a fixed pattern and need a spoken yes. Yes and no are recognised first by deterministic word lists in all four languages. If the answer is neither, or is both, the app asks again. Pending confirmations are stored on the server per patient and expire after 5 minutes (15 minutes for the add-medicine steps, D61). The "did you take it?" question for an unconfirmed dose is itself the readback, so a yes to it is the confirmation. A dose the patient volunteers ("I took the morning tablet") is read back as a question and needs a yes too, so there is one rule, not two (decision D24).
 
 ### 5.6 Reminders are in, photo reading is in
 
-Two earlier "Never" items are reversed (see DECISIONS D20 and D21). Reminders: the guardian needs them. Photo reading: pack photos are the only practical way for a family to add stock, and a prescription photo cross checks the dictation. Both reversals come with the checks in this document.
+Two earlier "Never" items are reversed (see D20 and D21). Reminders: the guardian needs them. Photo reading: pack photos are the only practical way for a family to add stock, and a prescription photo cross checks the dictation. Both reversals come with the checks in this document.
 
 ## 6. Architecture
 
@@ -161,14 +161,14 @@ The tool list sent to the model is filtered by the caller's role, so a guardian 
 
 ### 6.4 The turn response
 
-`POST /api/v2/turn` takes multipart form data: optional `audio` (WAV), optional `transcript` (from the device), optional `image`, and a JSON `context` field with `event` (`press`, `app_open`, `notification`, `image`) and an optional `pending_id`. The response has:
+`POST /api/v2/turn` takes multipart form data: optional `audio` (WAV), optional `transcript` (from the device), optional `image` or repeated `images`, and a JSON `context` field with `event` (`press`, `app_open`, `notification`, `image`) and an optional `pending_id`. The response has:
 
 - `lines`: items of `{key, kind (fact or chat), language, text, audio_url optional}`;
-- `action`: `{type (none, confirm, start_dictation, open_camera), camera_kind (prescription or pack), pending_id}`;
+- `action`: `{type (none, confirm, start_dictation, open_camera, ask_photo, ask_stock), camera_kind (prescription or pack), pending_id}`;
 - `state_version`: an integer that rises on every state change, so the phone knows when to refresh its day strip;
 - `debug`: `{intent, router (llm or rules), stt (sarvam, device or none), ocr (provider), reply_ids}`. `reply_ids` lists the template ids used, which the scenario tests check.
 
-Limits: audio up to 6 MB, an image up to 8 MB (JPEG or PNG), the whole request up to 16 MB and at most 3 files. A larger upload gets 413 `too_large`.
+Limits: audio up to 6 MB, up to 6 images of 8 MB each (JPEG or PNG), at most 8 files and 40 MB for the whole request. A larger upload gets 413 `too_large`.
 
 The exact schemas are in `docs/api/openapi.yaml`, which is the contract; the mobile client types are written from it.
 
@@ -205,13 +205,13 @@ Pending action kinds: `dictation`, `photo_prescription`, `confirm_regimen`, `sto
 ### 8.1 Recording a prescription
 
 1. The user says they want to record a prescription. The `start_prescription` tool opens a `dictation` pending action. The reply says "speak the medicines" and the action is `start_dictation`, so the phone starts listening on its own.
-2. The next turn carries the dictation. The transcript goes through the existing reader and matching (`app/pipeline.read_text`). The audio is stored as a recording. The pending action becomes `photo_prescription` and the action is `open_camera` with kind `prescription`. The user may say "skip".
-3. An image turn runs OCR, then fusion (below). The reply reads back every medicine through the sentence patterns, plus any flags, and opens `confirm_regimen`.
-4. A spoken yes saves the medicines with start date today. A no discards the pending action.
+2. The next turn carries the dictation. The transcript goes through the existing reader and matching (`app/pipeline.read_text`). The audio is stored as a recording. The pending action becomes `photo_prescription` and the action is `ask_photo`: the app asks whether there is a photo of the slip. A yes opens the camera, the phone also shows Camera and Upload buttons, and a no or "skip" goes on with the voice alone (D60).
+3. An image turn runs OCR, then fusion (below). Fields that are still empty are asked for one at a time (D62). The reply reads back every medicine through the sentence patterns, plus any flags, and opens `confirm_regimen`.
+4. A spoken yes saves the medicines with start date today, and the stock step (8.3) opens. A spoken correction is applied and read back again. A bare no asks what to change when the agent model is on, and cancels when it is not. While the flow is open nothing else reaches the assistant until it is saved or cancelled (D61).
 
 ### 8.2 Fusion of dictation and photo
 
-The rules are deterministic and follow the spirit of DECISIONS D9: never resolve silently.
+The rules are deterministic and follow the spirit of D9: never resolve silently.
 
 - Pair a voice medicine with a photo medicine when `matching.match_item` gives the same matched brand, or when the folded names are equal.
 - A field both sources agree on is kept.
@@ -228,7 +228,7 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 
 ### 8.3 Adding stock from a pack photo
 
-`start_add_stock` opens the stock step (`stock_entry`) and the action is `ask_stock` with the pack camera. The patient says or photographs what is at home, the app reads the counts back, and a yes sets the stock to that total and records a stock event. OCR returns brand, strength, units per pack and expiry; the expiry is read back, not stored, and no expiry logic is built. See D61 in docs/architecture/decisions.md.
+`start_add_stock` opens the stock step (`stock_entry`) and the action is `ask_stock` with the pack camera. The patient says or photographs what is at home, the app reads the counts back, and a yes sets the stock to that total and records a stock event. When the patient asked to add stock, the count is added to what is there instead (D67). OCR returns brand, strength, units per pack and expiry; the expiry is read back, not stored, and no expiry logic is built. See D61 in docs/architecture/decisions.md.
 
 ### 8.4 Doses and the day
 
@@ -250,14 +250,15 @@ A missing duration (`duration_missing`) is not blocking. The medicine is saved a
 
 ## 9. Mobile app
 
-Expo SDK 58 with a development build and `expo-router`, in `mobile/`. Android package and iOS bundle id are both `com.bolparchi.app`. The API address comes from `EXPO_PUBLIC_API_URL` (Android emulator `http://10.0.2.2:8000`, iOS simulator `http://localhost:8000`). Cleartext HTTP is enabled so the demo can reach a LAN server: `mobile/app.config.ts` allows it on iOS and Android unless `APP_ENV` is `production`. A production build must set `APP_ENV=production` and use HTTPS. Pinned versions are in the plan; the install uses `npx expo install` so Expo resolves the compatible versions. Node 22.18 or newer is required, because the mobile check scripts run `.ts` files directly (type stripping is on by default from 22.18; older 22.x needs `--experimental-strip-types`).
+Expo SDK 58 with a development build and `expo-router`, in `mobile/`. Android package and iOS bundle id are both `com.bolparchi.app`. The API address comes from `EXPO_PUBLIC_API_URL` (Android emulator `http://10.0.2.2:8000`, iOS simulator `http://localhost:8000`). Cleartext HTTP is enabled so a development build can reach a server on the local network: `mobile/app.config.ts` allows it on iOS and Android unless `APP_ENV` is `production`. A production build must set `APP_ENV=production` and use HTTPS. Pinned versions are in `mobile/package.json`; add packages with `npx expo install` so Expo resolves the compatible versions. Node 22.18 or newer is required, because the mobile check scripts run `.ts` files directly (type stripping is on by default from 22.18; older 22.x needs `--experimental-strip-types`).
 
 Screens:
 
-- **Onboarding**: choose role (patient or guardian) and language.
-- **Home**: one big microphone button (press to talk, release to send; a release that lands while the mic is still starting stops it once it is on), the last exchange as large text bubbles, a today strip of morning, afternoon, evening and night (tick for done, dot for due, exclamation for not confirmed or missed) that reloads `GET /today` whenever `state_version` changes, and a small "type instead" box for emulators and accessibility (it sends the keyboard's own text on return). Patient text is large: strip slot names and times at 18 or more, bubbles at 22 or more. A guardian who is not paired sees "Pair with a patient to begin." and no button. When the patient home becomes active (launch or return to the foreground) the phone sends one turn with event `app_open`, at most once per 10 minutes, so the agent can ask about unconfirmed doses. A paired guardian sees alerts and the medicines with days left (`GET /alerts`, `GET /medicines`) in place of the strip, with the same big button.
-- **Pair**: the patient phone shows the 6 digit code; the guardian speaks or types it.
-- **Settings**: slot times, language, and the server address in development (it must be an `http://` or `https://` address; a bare host gets `http://`). Sign out asks first, because the medicines and history on this phone are no longer reachable afterwards. Sign out and a rejected token cancel the daily reminders, and sign out also clears the device's push token on the server, best effort.
+- **Onboarding**: choose the language. Every phone starts as a patient device (D61).
+- **Home**: one big Speak button. Tap to start, tap again to send; it also sends after 2 seconds of quiet once speech was heard, and a tap while the app is speaking stops the voice and listens. Above it: a large next-dose card with the other periods as small chips (reloads `GET /today` whenever `state_version` changes), a banner for each new alert, and the conversation as large text bubbles (the last 50 exchanges, kept while the app is open). Camera and Upload buttons appear when the app asks for a photo, and pack photos can be queued and sent together. A "Type instead" box serves emulators and accessibility. When the home becomes active (launch or return to the foreground) the phone sends one turn with event `app_open`, at most once per 10 minutes, so the agent can ask about unconfirmed doses.
+- **Medicines** (pop-up from the header): each medicine with strength, dose, food, days left, units at home, course end and family alerts, plus period chips that set its own time (D64).
+- **Pair**: the patient phone shows the 6 digit code; the guardian speaks or types it. The screen is still in the code but nothing links to it for now (D65).
+- **Settings**: language, medicine times, and the server address in development builds (it must be an `http://` or `https://` address; a bare host gets `http://`). Sign out asks first, because the medicines and history on this phone are no longer reachable afterwards. Sign out and a rejected token cancel the daily reminders, and sign out also clears the device's push token on the server, best effort.
 
 Modules under `mobile/src/`: `api` (client and types written from the OpenAPI file), `voice` (the voice button hook and `speak(lines)`, which plays `audio_url` with `expo-audio` and otherwise uses `expo-speech` with `hi-IN`, `en-IN`, `mr-IN` or `bn-IN`, one line after another), `camera` (`capture(kind)` returning a JPEG with the long edge at 1600 px), `notify`, `state`.
 
@@ -265,9 +266,9 @@ The `action` in every response drives the screen: `start_dictation` starts liste
 
 Reminders: the phone schedules a daily local notification for each slot that has medicines, with generic text, using `expo-notifications` daily triggers. Tapping one opens Home and sends a turn with event `notification`. Local reminders do not need a server or push. On Android, exact timing needs the exact alarm permission; without it delivery is best effort, which is acceptable. Guardian phones register an Expo push token if one is available (it needs a development build, an EAS project id and FCM, so it is optional), poll alerts when the app is in the foreground and every 15 minutes while it is open, and show a local notification for each new alert, with per-kind text and no medicine names (the first poll on a device only records a cursor, the newest alert or the epoch when there are none, so old alerts do not appear at once but the next new alert does). If push is not available, polling still works.
 
-## 10. Reader fixes in scope
+## 10. Reader fixes
 
-Review found three reader bugs, all fixed in this build (DECISIONS D30 to D32):
+Three reader bugs were found in review and fixed (D30 to D32):
 
 - Two medicines in one sentence merge ("Pan 40 ek goli subah, Pan D ek goli raat" gives one item). A segment is now split at a comma when both sides carry a name plus a schedule field or a strength. This narrows D2.
 - Generic names in the drug list are not matched ("Losartan 50"). Matching now also considers the generic column.
@@ -277,7 +278,7 @@ Review found three reader bugs, all fixed in this build (DECISIONS D30 to D32):
 
 1. Medicine names, strengths, amounts, times, counts and stock days come only from fixed patterns.
 2. The chat line filter drops, never repairs.
-3. Every saved change needs a spoken yes. Pending actions expire after 5 minutes and cannot be applied twice.
+3. Every saved change needs a spoken yes. Pending actions expire (5 minutes, or 15 in the add-medicine steps) and cannot be applied twice.
 4. Yes or no is decided by per language word lists first. A yes is only a short answer: the whole reply is yes words, or a one or two word yes opens it and no denial, wrong word or question word follows. Questions, mixed and unclear answers ask again.
 5. Fusion never resolves a conflict silently, and a medicine with a gap is never scheduled.
 6. Notifications carry no medicine names. Audio is never shared as a file.
@@ -289,7 +290,7 @@ Review found three reader bugs, all fixed in this build (DECISIONS D30 to D32):
 
 Backend tests are functional only: real behaviour through real code paths, with fake STT, language model, OCR, TTS and push clients. A config driven scenario harness runs `tests/scenarios/*.json`. A scenario is a sequence of turns (role, transcript or fixture image, clock time) with the expected reply ids and expected state facts. Adding a case is a data change. The format is kept general so a repro or verify flag can be added later. The harness sets the clock through an injectable clock, so time based rules are tested without waiting.
 
-Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and the Android emulator (AVD `Baari_Pixel`, android-36 arm64) against a backend in no key mode. Use `JAVA_HOME=/opt/homebrew/opt/openjdk@17` and `ANDROID_HOME=~/Library/Android/sdk`.
+Mobile: `npx tsc --noEmit`, `npx expo-doctor`, `node scripts/logic-check.ts`, `node scripts/contract-check.ts` against a running backend, and runs on the iOS simulator and an Android emulator with a backend in no key mode.
 
 ## 13. Known limits and open points
 
@@ -301,16 +302,7 @@ Mobile: `npx tsc --noEmit`, `npx expo-doctor`, and runs on the iOS simulator and
 - A lost phone means a new identity; there is no recovery by design.
 - Not tested with real patients, guardians or doctors.
 
-## 14. Open implementation details
-
-- Exact Python and npm package versions: check PyPI and the Expo resolver at build time, pin them.
-- Which HTTP client `app/stt.py` and `app/push.py` use. The repo uses the standard library for Sarvam TTS; staying with it is fine.
-- The wording of every reply in the four languages, within the reply ids.
-- The OCR prompt text and the JSON schemas for `prescription` and `pack`, kept inside what each provider accepts.
-- Exact word lists for yes, no, cancel and the intent keywords, kept in data files and extended as real speech is heard.
-- The precise Expo error code that means a push token is dead, so the server can clear it.
-
-## 15. Decisions recorded (full log in `docs/architecture/decisions.md`)
+## 14. Decisions recorded (full log in `docs/architecture/decisions.md`)
 
 | # | Decision |
 |---|---|
