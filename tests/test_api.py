@@ -159,6 +159,7 @@ def test_qr_svg(client):
     card = create(client)
     r = client.get(f"/api/cards/{card['id']}/qr.svg")
     assert r.status_code == 200 and "<svg" in r.text
+    assert "viewBox=" in r.text.split(">", 1)[0]  # without it, CSS sizing crops the code on the print slip
 
 
 def test_audio_without_key(client):
